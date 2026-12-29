@@ -1,10 +1,13 @@
 //! The time machine: every change is written down before it is made, and it can be taken back exactly.
 
-use std::io::Write;
+use std::collections::BTreeSet;
+use std::fs;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::files;
 use crate::system::{PointerSystem, State};
 use crate::{Error, Result};
 
@@ -14,6 +17,9 @@ pub enum Phase {
     /// Written down, and maybe half made if the program died there.
     Pending,
     Applied,
+    Restoring,
+    Conflict,
+    PartlyRestored,
     Undone,
 }
 
@@ -26,6 +32,20 @@ pub struct Change {
     pub phase: Phase,
     pub before: State,
     pub after: State,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub conflicts: BTreeSet<String>,
+}
+
+const MAX_RECORD: u64 = 1024 * 1024;
+const ASIDE: &str = ".aside";
+const UNFINISHED: &str = ".unfinished";
+
+#[derive(Default)]
+pub struct HistoryReport {
+    pub changes: Vec<Change>,
+    pub quarantined: Vec<PathBuf>,
+    pub blocked: Option<PathBuf>,
+    last_id: u64,
 }
 
 pub struct History {
@@ -41,40 +61,142 @@ impl History {
 
     /// The changes from the newest to the oldest.
     pub fn list(&self) -> Result<Vec<Change>> {
-        let mut changes = Vec::new();
-        for entry in std::fs::read_dir(&self.root).map_err(Error::io(&self.root))? {
+        let _lock = self.lock()?;
+        Ok(self.scan(|_| true)?.changes)
+    }
+
+    /// Show healthy changes and preserve unreadable records for inspection.
+    pub fn inspect(&self, system: &dyn PointerSystem) -> Result<HistoryReport> {
+        let _lock = self.lock()?;
+        self.scan(|state| system.valid_record_state(state))
+    }
+
+    fn scan(&self, valid: impl Fn(&State) -> bool) -> Result<HistoryReport> {
+        let mut report = HistoryReport::default();
+        for entry in fs::read_dir(&self.root).map_err(Error::io(&self.root))? {
             let path = entry.map_err(Error::io(&self.root))?.path();
-            if path.extension().is_some_and(|e| e == "json") {
-                changes.push(serde_json::from_slice::<Change>(
-                    &std::fs::read(&path).map_err(Error::io(&path))?,
-                )?);
+            let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            if name.ends_with(ASIDE) {
+                report.quarantined.push(path);
+                continue;
+            }
+            if !name.ends_with(".json") {
+                continue;
+            }
+            let change = read_record(&path, MAX_RECORD)
+                .and_then(|bytes| serde_json::from_slice::<Change>(&bytes).ok());
+            if let Some(change) = change.as_ref().filter(|c| {
+                record_id(name) == Some(c.id)
+                    && !c.before.is_empty()
+                    && c.before.keys().eq(c.after.keys())
+                    && c.conflicts.iter().all(|role| c.before.contains_key(role))
+                    && (matches!(
+                        c.phase,
+                        Phase::Restoring | Phase::Conflict | Phase::PartlyRestored
+                    ) || c.conflicts.is_empty())
+                    && valid(&c.before)
+                    && valid(&c.after)
+            }) {
+                report.changes.push(change.clone());
+            } else {
+                let unfinished =
+                    record_id(name).is_some() && change.is_some_and(|c| c.phase.unfinished());
+                let mut aside = self.root.join(format!(
+                    "{name}{}{ASIDE}",
+                    if unfinished { UNFINISHED } else { "" },
+                ));
+                while aside.symlink_metadata().is_ok() {
+                    aside.as_mut_os_string().push(ASIDE);
+                }
+                files::rename_new(&path, &aside).map_err(Error::io(&path))?;
+                report.quarantined.push(aside);
             }
         }
-        changes.sort_by_key(|c| std::cmp::Reverse(c.id));
-        Ok(changes)
+        report.changes.sort_by_key(|c| std::cmp::Reverse(c.id));
+        report.quarantined.sort();
+        let latest = report.changes.first().map_or(0, |c| c.id);
+        report.last_id = latest;
+        let marker = self.root.join(".active");
+        if marker.symlink_metadata().is_ok() {
+            let active = read_record(&marker, 32)
+                .and_then(|bytes| String::from_utf8(bytes).ok())
+                .and_then(|value| value.parse::<u64>().ok());
+            if !report
+                .changes
+                .iter()
+                .any(|change| Some(change.id) == active)
+            {
+                report.blocked = Some(marker);
+            }
+        }
+        for path in &report.quarantined {
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default();
+            let original = name.trim_end_matches(ASIDE);
+            let id = record_id(original.trim_end_matches(UNFINISHED));
+            if let Some(id) = id {
+                report.last_id = report.last_id.max(id);
+                // Old versions could only leave the newest record pending.
+                if (id >= latest || original.ends_with(UNFINISHED))
+                    && !report.changes.iter().any(|change| change.id == id)
+                {
+                    report.blocked = Some(path.clone());
+                }
+            }
+        }
+        let mut unfinished = report.changes.iter().filter(|c| c.phase.unfinished());
+        if let Some(extra) = unfinished.nth(1) {
+            report.blocked = Some(self.root.join(format!("{:08}.json", extra.id)));
+        }
+        Ok(report)
+    }
+
+    fn usable(&self, system: &dyn PointerSystem) -> Result<HistoryReport> {
+        let report = self.scan(|state| system.valid_record_state(state))?;
+        match report.blocked {
+            Some(path) => Err(Error::HistoryBlocked(path)),
+            None => Ok(report),
+        }
+    }
+
+    fn mark_active(&self, id: u64) -> Result<()> {
+        write_whole(&self.root.join(".active"), id.to_string().as_bytes())
+    }
+
+    fn finish(&self, change: &Change) -> Result<()> {
+        self.save(change)?;
+        let marker = self.root.join(".active");
+        match fs::remove_file(&marker) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(Error::io(&marker)(error)),
+        }
     }
 
     fn save(&self, change: &Change) -> Result<()> {
-        write_whole(
-            &self.root.join(format!("{:08}.json", change.id)),
-            &serde_json::to_vec_pretty(change)?,
-        )
+        let bytes = serde_json::to_vec_pretty(change)?;
+        if bytes.len() as u64 > MAX_RECORD {
+            return Err(Error::TooLarge("the history record"));
+        }
+        write_whole(&self.root.join(format!("{:08}.json", change.id)), &bytes)
     }
 
     /// One process at a time. The file is let go when the guard goes, even if the program dies.
     fn lock(&self) -> Result<std::fs::File> {
-        let path = self.root.join(".lock");
-        let file = std::fs::File::options()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(&path)
-            .map_err(Error::io(&path))?;
-        file.lock().map_err(Error::io(&path))?;
-        Ok(file)
+        files::lock(&self.root.join(".lock"))
     }
 
-    /// Makes a change. If the desktop refuses, everything goes back to how it was before returning.
+    /// Serialize a library edit with desktop changes, without changing any desktop settings.
+    pub fn edit_library<T>(&self, edit: impl FnOnce() -> Result<T>) -> Result<T> {
+        let _lock = self.lock()?;
+        edit()
+    }
+
+    /// Makes a change. If the desktop refuses, try to restore the previous settings.
     pub fn apply(
         &self,
         system: &mut dyn PointerSystem,
@@ -82,10 +204,35 @@ impl History {
         after: State,
         time: u64,
     ) -> Result<Change> {
+        self.apply_with(system, title, time, || Ok(after))
+    }
+
+    /// Prepares the resources under the same lock as the desktop change.
+    pub fn apply_with(
+        &self,
+        system: &mut dyn PointerSystem,
+        title: &str,
+        time: u64,
+        prepare: impl FnOnce() -> Result<State>,
+    ) -> Result<Change> {
         let _lock = self.lock()?;
         self.recover(system)?;
+        let after = prepare()?;
         let before = system.read(&names(&after))?;
-        let id = self.list()?.first().map_or(1, |c| c.id + 1);
+        system.check_resources(&after)?;
+        system.check_resources(&before)?;
+        if after.is_empty()
+            || !before.keys().eq(after.keys())
+            || !system.valid_record_state(&before)
+            || !system.valid_record_state(&after)
+        {
+            return Err(Error::System("invalid settings for the history".into()));
+        }
+        let id = self
+            .usable(system)?
+            .last_id
+            .checked_add(1)
+            .ok_or(Error::TooLarge("the history ID"))?;
         let mut change = Change {
             id,
             time,
@@ -93,91 +240,200 @@ impl History {
             phase: Phase::Pending,
             before,
             after,
+            conflicts: BTreeSet::new(),
         };
         self.save(&change)?;
-        if let Err(cause) = put(system, &change.after) {
-            if let Err(repair) = put(system, &change.before) {
+        self.mark_active(change.id)?;
+        if let Err(cause) =
+            put(system, &change.after).and_then(|()| system.check_resources(&change.after))
+        {
+            if let Err(repair) = self.resume(system, change, None) {
                 return Err(Error::Broken {
                     cause: cause.to_string(),
                     repair: repair.to_string(),
                 });
             }
-            change.phase = Phase::Undone;
-            self.save(&change)?;
             return Err(cause);
         }
         change.phase = Phase::Applied;
-        self.save(&change)?;
+        self.finish(&change)?;
         Ok(change)
     }
 
     /// Takes back one change, only if nobody has touched its settings since.
     pub fn undo(&self, system: &mut dyn PointerSystem, id: u64) -> Result<()> {
         let _lock = self.lock()?;
-        self.recover(system)?;
+        if self.recover(system)? == Some(id) {
+            return Ok(());
+        }
         let change = self
-            .list()?
+            .usable(system)?
+            .changes
             .into_iter()
             .find(|c| c.id == id && c.phase == Phase::Applied)
             .ok_or(Error::NoChange(id))?;
         self.take_back(system, change)
     }
 
+    /// Finish an interrupted restoration, leaving the reviewed settings as they are.
+    pub fn keep_conflicts(
+        &self,
+        system: &mut dyn PointerSystem,
+        id: u64,
+        roles: &BTreeSet<String>,
+    ) -> Result<()> {
+        let _lock = self.lock()?;
+        let change = self
+            .usable(system)?
+            .changes
+            .into_iter()
+            .find(|c| c.id == id && c.phase.unfinished())
+            .ok_or(Error::NoChange(id))?;
+        self.resume(system, change, Some(roles))
+    }
+
     /// Goes back to how things were before a change, taking back the later ones too. It stops at the first conflict.
     pub fn go_before(&self, system: &mut dyn PointerSystem, id: u64) -> Result<usize> {
         let _lock = self.lock()?;
-        self.recover(system)?;
+        let recovered = self.recover(system)?.filter(|restored| *restored >= id);
         let later: Vec<_> = self
-            .list()?
+            .usable(system)?
+            .changes
             .into_iter()
             .filter(|c| c.id >= id && c.phase == Phase::Applied)
             .collect();
-        if later.last().is_none_or(|c| c.id != id) {
+        if later.last().is_none_or(|c| c.id != id) && recovered != Some(id) {
             return Err(Error::NoChange(id));
         }
-        let count = later.len();
+        let count = later.len() + usize::from(recovered.is_some());
         later
             .into_iter()
             .try_for_each(|c| self.take_back(system, c))?;
         Ok(count)
     }
 
-    fn take_back(&self, system: &mut dyn PointerSystem, mut change: Change) -> Result<()> {
+    fn take_back(&self, system: &mut dyn PointerSystem, change: Change) -> Result<()> {
         if system.read(&names(&change.after))? != change.after {
             return Err(Error::Conflict);
         }
-        if let Err(cause) = put(system, &change.before) {
-            return match put(system, &change.after) {
-                Ok(()) => Err(cause),
-                Err(repair) => Err(Error::Broken {
-                    cause: cause.to_string(),
-                    repair: repair.to_string(),
-                }),
-            };
-        }
-        change.phase = Phase::Undone;
-        self.save(&change)
+        self.resume(system, change, None)
     }
 
-    /// Finishes what a dead program left in the middle. Each setting has to be the old one or the new one: otherwise it is of somebody else.
-    fn recover(&self, system: &mut dyn PointerSystem) -> Result<()> {
-        for mut change in self
-            .list()?
+    /// Finishes the operation that may have left live settings halfway through a change.
+    fn recover(&self, system: &mut dyn PointerSystem) -> Result<Option<u64>> {
+        let Some(change) = self
+            .usable(system)?
+            .changes
             .into_iter()
-            .filter(|c| c.phase == Phase::Pending)
-        {
-            let now = system.read(&names(&change.after))?;
-            if now
-                .iter()
-                .all(|(n, v)| change.before.get(n) == Some(v) || change.after.get(n) == Some(v))
-            {
-                put(system, &change.before)?;
+            .find(|c| c.phase.unfinished())
+        else {
+            return Ok(None);
+        };
+        let id = change.id;
+        self.resume(system, change, None)?;
+        Ok(Some(id))
+    }
+
+    fn resume(
+        &self,
+        system: &mut dyn PointerSystem,
+        mut change: Change,
+        reviewed: Option<&BTreeSet<String>>,
+    ) -> Result<()> {
+        let now = system.read(&names(&change.before))?;
+        let conflict_count = change.conflicts.len();
+        for (role, before) in &change.before {
+            let value = now.get(role);
+            if value != Some(before) && value != change.after.get(role) {
+                change.conflicts.insert(role.clone());
             }
-            change.phase = Phase::Undone;
+        }
+        if change.conflicts.len() != conflict_count {
+            change.phase = Phase::Conflict;
             self.save(&change)?;
         }
-        Ok(())
+
+        let target = change
+            .before
+            .iter()
+            .filter(|(role, _)| !change.conflicts.contains(*role))
+            .map(|(role, value)| (role.clone(), value.clone()))
+            .collect();
+        system.check_resources(&target)?;
+
+        // Keep the conflict roles in the journal even if we only restore the rest.
+        change.phase = Phase::Restoring;
+        self.save(&change)?;
+        self.mark_active(change.id)?;
+        for (role, before) in &change.before {
+            if change.conflicts.contains(role) {
+                continue;
+            }
+            let now = system.read(&[role])?;
+            if now.get(role) == Some(before) {
+                continue;
+            }
+            if now.get(role) == change.after.get(role) {
+                system.write(&State::from([(role.clone(), before.clone())]))?;
+            } else {
+                change.conflicts.insert(role.clone());
+                self.save(&change)?;
+            }
+        }
+        let restored: State = target
+            .into_iter()
+            .filter(|(role, _)| !change.conflicts.contains(role))
+            .collect();
+        if !restored.is_empty() {
+            system.announce_restoration(&restored)?;
+        }
+        let now = system.read(&names(&restored))?;
+        let verified: State = restored
+            .into_iter()
+            .filter(|(role, before)| {
+                if now.get(role) == Some(before) {
+                    true
+                } else {
+                    change.conflicts.insert(role.clone());
+                    false
+                }
+            })
+            .collect();
+        if !change.conflicts.is_empty() {
+            change.phase = Phase::Conflict;
+            self.save(&change)?;
+        }
+        system.check_resources(&verified)?;
+        if !change.conflicts.is_empty() {
+            if reviewed == Some(&change.conflicts) {
+                change.phase = Phase::PartlyRestored;
+                self.finish(&change)?;
+                return Err(Error::PartlyRestored(
+                    change.conflicts.into_iter().collect(),
+                ));
+            }
+            return Err(Error::RestoreConflict(
+                change.conflicts.into_iter().collect(),
+            ));
+        }
+        change.phase = Phase::Undone;
+        self.finish(&change)
     }
+}
+
+impl Phase {
+    pub fn unfinished(self) -> bool {
+        matches!(self, Self::Pending | Self::Restoring | Self::Conflict)
+    }
+}
+
+fn record_id(name: &str) -> Option<u64> {
+    let id: u64 = name.strip_suffix(".json")?.parse().ok()?;
+    (id != 0 && name == format!("{id:08}.json")).then_some(id)
+}
+
+fn read_record(path: &Path, max: u64) -> Option<Vec<u8>> {
+    files::read_limited(path, max).ok()
 }
 
 fn names(state: &State) -> Vec<&str> {
@@ -197,15 +453,16 @@ fn put(system: &mut dyn PointerSystem, state: &State) -> Result<()> {
 
 /// A file that is whole or is not there: written beside and moved into its place.
 pub fn write_whole(path: &Path, data: &[u8]) -> Result<()> {
-    let beside = path.with_extension("tmp");
-    let write = || {
-        let mut file = std::fs::File::create(&beside)?;
-        file.write_all(data)?;
-        file.sync_all()?;
-        std::fs::rename(&beside, path)
-    };
-    write().map_err(|e| {
-        let _ = std::fs::remove_file(&beside);
-        Error::io(path)(e)
-    })
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let staging = files::Staging::new(parent)?;
+    let beside = staging.path().join("record");
+    let mut file = fs::File::create_new(&beside).map_err(Error::io(&beside))?;
+    file.write_all(data)
+        .and_then(|()| file.sync_all())
+        .map_err(Error::io(&beside))?;
+    drop(file);
+    fs::rename(&beside, path).map_err(Error::io(path))
 }

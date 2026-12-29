@@ -12,7 +12,7 @@ use crate::{App, Lang, Message};
 
 pub fn page(app: &App) -> Piece<'_> {
     let (l, look) = (app.lang, app.look);
-    if app.changes.is_empty() {
+    if app.changes.is_empty() && app.quarantined.is_empty() {
         return empty(
             app,
             &[Role::Wait],
@@ -28,22 +28,49 @@ pub fn page(app: &App) -> Piece<'_> {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     let list = app.changes.iter().map(|change| {
-        let done = change.phase == Phase::Applied;
         let when = ago(l, now, change.time);
-        let when = if done {
-            when
-        } else {
-            format!("{when} · {}", l.t("deshecho", "undone"))
+        let detail = match change.phase {
+            Phase::Applied => None,
+            Phase::Undone => Some(l.t("deshecho", "undone").to_owned()),
+            Phase::PartlyRestored => Some(format!(
+                "{} {}",
+                l.t(
+                    "Restaurado en parte. Cambios conservados:",
+                    "Partly restored. Changes kept:"
+                ),
+                l.roles(&change.conflicts)
+            )),
+            Phase::Pending | Phase::Restoring if change.conflicts.is_empty() => {
+                Some(l.t("interrumpido", "interrupted").to_owned())
+            }
+            _ => Some(format!(
+                "{} {}",
+                l.t("Conflicto en", "Conflict in"),
+                l.roles(&change.conflicts)
+            )),
         };
-        let back = done.then(|| {
-            action(
-                app,
-                '\u{E7A7}',
+        let when = detail.map_or(when.clone(), |detail| format!("{when} · {detail}"));
+        let (label, message) = match change.phase {
+            Phase::Applied => (
                 l.t("Volver a antes de esto", "Go back to before this"),
-            )
-            .on_press(Message::GoBefore(change.id))
+                Message::GoBefore(change.id),
+            ),
+            _ if !change.conflicts.is_empty() => (
+                l.t("Conservar cambios externos", "Keep external changes"),
+                Message::KeepConflicts(change.id, change.conflicts.clone()),
+            ),
+            _ => (
+                l.t("Reanudar restauración", "Resume restoration"),
+                Message::Undo(change.id),
+            ),
+        };
+        let back = (change.phase == Phase::Applied || change.phase.unfinished())
+            .then(|| action(app, '\u{E7A7}', label).on_press(message));
+        let name = title(&change.title, 14).color(if change.phase != Phase::Undone {
+            look.text
+        } else {
+            look.muted
         });
-        let name = title(&change.title, 14).color(if done { look.text } else { look.muted });
         let words = column![name, text(when).size(12).color(look.quiet)]
             .spacing(2)
             .width(Fill);
@@ -56,7 +83,18 @@ pub fn page(app: &App) -> Piece<'_> {
     sheet(
         app,
         column![heading(app, l.t("Historial", "History"), None, None)],
-        Column::with_children(list).spacing(8),
+        Column::with_children(list)
+            .spacing(8)
+            .extend(app.quarantined.iter().map(|path| {
+                text(format!(
+                    "{} {}",
+                    l.t("Registro apartado:", "Record set aside:"),
+                    path.display()
+                ))
+                .size(12)
+                .color(look.quiet)
+                .into()
+            })),
     )
 }
 

@@ -100,6 +100,7 @@ pub enum Message {
     Front(bool),
     Wear,
     Undo(u64),
+    KeepConflicts(u64, std::collections::BTreeSet<String>),
     GoBefore(u64),
     Quiet,
     /// Takes back what the notice tells.
@@ -176,6 +177,7 @@ pub struct App {
     pub(crate) shown: BTreeMap<Role, Picture>,
     pub(crate) worn: Option<PathBuf>,
     pub(crate) changes: Vec<Change>,
+    pub(crate) quarantined: Vec<PathBuf>,
     pub(crate) page: Page,
     pub(crate) backdrop: Backdrop,
     pub(crate) side: u32,
@@ -250,6 +252,7 @@ impl App {
             shown: BTreeMap::new(),
             worn: None,
             changes: Vec::new(),
+            quarantined: Vec::new(),
             page: Page::Library,
             backdrop: Backdrop::Dark,
             side: 48,
@@ -402,8 +405,14 @@ impl App {
                     .collect()
             })
             .collect();
-        match self.history.list() {
-            Ok(changes) => self.changes = changes,
+        match self.history.inspect(self.system.as_ref()) {
+            Ok(report) => {
+                self.changes = report.changes;
+                self.quarantined = report.quarantined;
+                if let Some(path) = report.blocked {
+                    self.fail(&cursor_core::Error::HistoryBlocked(path));
+                }
+            }
             Err(e) => self.fail(&e),
         }
         // Asked only once: on Linux, every question starts a program.
@@ -651,6 +660,12 @@ impl App {
             Message::Undo(id) => {
                 let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
                 self.went_back(result);
+            }
+            Message::KeepConflicts(id, roles) => {
+                let result = self
+                    .history
+                    .keep_conflicts(self.system.as_mut(), id, &roles);
+                self.went_back(result.map(|()| 1));
             }
             Message::GoBefore(id) => {
                 let result = self.history.go_before(self.system.as_mut(), id);
@@ -1004,7 +1019,10 @@ impl App {
 
     /// The last change that is still in place.
     pub(crate) fn last(&self) -> Option<&Change> {
-        self.changes.iter().find(|c| c.phase == Phase::Applied)
+        self.changes
+            .iter()
+            .find(|c| c.phase.unfinished())
+            .or_else(|| self.changes.iter().find(|c| c.phase == Phase::Applied))
     }
 }
 

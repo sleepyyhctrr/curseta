@@ -10,6 +10,8 @@ pub mod concept;
 pub mod cur;
 mod error;
 mod files;
+#[doc(hidden)]
+pub use files::{Staging, read_limited};
 pub mod history;
 mod image;
 mod import;
