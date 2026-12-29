@@ -14,8 +14,19 @@ use crate::{Error, Pack, PackInfo, Result, Role, write};
 pub struct Installed {
     pub info: PackInfo,
     pub files: BTreeMap<Role, String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    made_here: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    original_info: Option<PackInfo>,
     #[serde(skip)]
     pub folder: PathBuf,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PackDetails {
+    pub name: String,
+    pub author: Option<String>,
+    pub license: Option<String>,
 }
 
 const CARD: &str = "pack.json";
@@ -46,24 +57,76 @@ impl Library {
 
     /// Check that the selected card is still visible and has the same contents.
     pub fn check_visible(&self, pack: &Installed) -> Result<()> {
-        self.check_folder(&pack.folder)?;
-        let card = pack.folder.join(CARD);
-        let saved: Installed =
-            serde_json::from_slice(&files::read_limited(&card, crate::limits::FILE as u64)?)?;
-        if saved.info == pack.info && saved.files == pack.files {
+        if self.read_visible(&pack.folder)? == *pack {
             Ok(())
         } else {
             Err(Error::Pack("the selected pack has changed".into()))
         }
     }
 
+    fn read_visible(&self, folder: &Path) -> Result<Installed> {
+        self.check_folder(folder)?;
+        let mut card: Installed = serde_json::from_slice(&files::read_limited(
+            &folder.join(CARD),
+            crate::limits::FILE as u64,
+        )?)?;
+        card.folder = folder.to_owned();
+        Ok(card)
+    }
+
+    /// Saves only the display details. The original card still identifies the files for deduplication.
+    pub fn edit_details(&self, pack: &Installed, details: PackDetails) -> Result<Installed> {
+        let _lock = self.lock()?;
+        let mut saved = self.read_visible(&pack.folder)?;
+        if !saved.made_here || details.name.trim().is_empty() {
+            return Err(Error::Pack("these pack details cannot be saved".into()));
+        }
+        if saved != *pack {
+            return Err(Error::Conflict);
+        }
+        if saved.details() == details {
+            return Ok(saved);
+        }
+        let original = saved
+            .original_info
+            .take()
+            .unwrap_or_else(|| saved.info.clone());
+        saved.info.name = details.name;
+        saved.info.author = details.author;
+        saved.info.license = details.license;
+        saved.original_info = (saved.info != original).then_some(original);
+        let bytes = serde_json::to_vec_pretty(&saved)?;
+        if bytes.len() as u64 > crate::limits::FILE as u64 {
+            return Err(Error::TooLarge("the saved pack details"));
+        }
+        crate::history::write_whole(&saved.folder.join(CARD), &bytes)?;
+        Ok(saved)
+    }
+
     /// Keeps a pack, always in the form of Windows. The folder depends on what is inside, so the same pack twice is one,
     /// and nothing that the desktop may be using is ever written over.
     pub fn add(&self, pack: &Pack) -> Result<Installed> {
-        self.publish(pack).map(|(card, _)| card)
+        self.publish(pack, false).map(|(card, _)| card)
     }
 
-    fn publish(&self, pack: &Pack) -> Result<(Installed, bool)> {
+    pub fn add_concept(
+        &self,
+        concept: &crate::concept::Concept,
+        name: String,
+    ) -> Result<Installed> {
+        let pointer = concept.draw(&[32, 48, 64, 96])?;
+        let pack = Pack {
+            info: PackInfo {
+                name,
+                ..PackInfo::default()
+            },
+            pointers: BTreeMap::from([(concept.role, pointer)]),
+            ..Pack::default()
+        };
+        self.publish(&pack, true).map(|(card, _)| card)
+    }
+
+    fn publish(&self, pack: &Pack, made_here: bool) -> Result<(Installed, bool)> {
         let mut files = BTreeMap::new();
         let mut bodies = Vec::new();
         for (role, pointer) in &pack.pointers {
@@ -81,6 +144,8 @@ impl Library {
         let mut card = Installed {
             info: pack.info.clone(),
             files,
+            made_here,
+            original_info: None,
             folder: PathBuf::new(),
         };
         let description = serde_json::to_vec_pretty(&card)?;
@@ -96,11 +161,14 @@ impl Library {
             Ok(meta) if files::directory(&meta) => {
                 let shown = card.folder.join(CARD).symlink_metadata().is_ok();
                 let file = card.folder.join(if shown { CARD } else { OUT });
-                let existing: Installed = serde_json::from_slice(&files::read_limited(
+                let mut existing: Installed = serde_json::from_slice(&files::read_limited(
                     &file,
                     crate::limits::FILE as u64,
                 )?)?;
-                if existing.files != card.files || existing.info != card.info {
+                if existing.files != card.files
+                    || existing.made_here != card.made_here
+                    || existing.original_info.as_ref().unwrap_or(&existing.info) != &card.info
+                {
                     return Err(Error::Pack("another pack has this folder".into()));
                 }
                 for (name, body) in &bodies {
@@ -112,7 +180,8 @@ impl Library {
                 if !shown {
                     self.rename(&card.folder, OUT, CARD)?;
                 }
-                return Ok((card, !shown));
+                existing.folder = card.folder;
+                return Ok((existing, !shown));
             }
             Ok(_) => return Err(Error::Pack("another file has this name".into())),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
@@ -233,15 +302,21 @@ impl Library {
             .collect();
         mixed.insert(role, from.info.credit(role));
         pointers.insert(role, pointer);
-        self.publish(&Pack {
-            info: PackInfo {
-                name: name.to_owned(),
-                mixed,
-                ..PackInfo::default()
+        let own_mix = base.made_here && !base.info.mixed.is_empty();
+        self.publish(
+            &Pack {
+                info: PackInfo {
+                    name: name.to_owned(),
+                    mixed,
+                    author: own_mix.then(|| base.info.author.clone()).flatten(),
+                    license: own_mix.then(|| base.info.license.clone()).flatten(),
+                    ..PackInfo::default()
+                },
+                pointers,
+                ..Pack::default()
             },
-            pointers,
-            ..Pack::default()
-        })
+            true,
+        )
     }
 
     /// The packs that there are, by name. A folder that cannot be understood is left alone and not shown.
@@ -275,6 +350,18 @@ impl Library {
 }
 
 impl Installed {
+    pub fn made_here(&self) -> bool {
+        self.made_here
+    }
+
+    pub fn details(&self) -> PackDetails {
+        PackDetails {
+            name: self.info.name.clone(),
+            author: self.info.author.clone(),
+            license: self.info.license.clone(),
+        }
+    }
+
     /// Reads the card of an existing pack, including a card kept for history.
     pub fn read_saved(folder: &Path) -> Result<Self> {
         if !folder

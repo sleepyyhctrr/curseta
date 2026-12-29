@@ -26,7 +26,9 @@ Los cursores de estas imágenes son conceptos propios. **Punterola no incluye pa
 - Enseña los 17 cursores con su animación, sobre oscuro, claro o cuadrícula, y dónde hacen clic.
 - Los prueba dentro de la ventana antes de tocar nada.
 - Toma un cursor de otro pack para hacer tu mezcla, y cada autor conserva su crédito.
-- Aplica un pack en Windows, GNOME y KDE y devuelve exactamente lo que había, con historial. Cinnamon y MATE están escritos, pero solo se han probado con programas simulados.
+- Aplica un pack en Windows, GNOME y KDE y devuelve exactamente lo que había, con historial. Cinnamon, MATE y Xfce están escritos, pero solo se han probado con programas simulados.
+- Cambia el tamaño del cursor en GNOME, KDE, Cinnamon y MATE, y se puede deshacer. En Windows lleva a su ajuste de Accesibilidad.
+- Deja poner nombre, autor y licencia a lo que haces tú.
 - Reúne 37 packs con su autor y su licencia, por estilos, para conseguirlos en su página.
 - Seis temas, ocho acentos, español e inglés, teclado y nada de procesador en reposo.
 
@@ -34,8 +36,8 @@ Los cursores de estas imágenes son conceptos propios. **Punterola no incluye pa
 
 - Instalador, descargas firmadas y actualizaciones.
 - Verla funcionar en más equipos. En Linux se ha probado con los programas auténticos de GNOME y KDE, pero no en un escritorio real. En Windows, no en un Windows 10 físico, ni con varias pantallas, ni con lector de pantalla.
-- XFCE y macOS. Allí la aplicación es solo un ensayo.
-- Elegir el tamaño de los cursores.
+- Lectores de pantalla: la biblioteca de la ventana aún no los admite.
+- macOS. Allí la aplicación es solo un ensayo.
 - Un editor de verdad. *Conceptos* es solo una idea.
 
 ## Compilar

@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use cursor_core::catalogue::{self, Known, Style};
 use cursor_core::concept::Concept;
 use cursor_core::history::{Change, History, Phase};
-use cursor_core::library::{Installed, Library};
+use cursor_core::library::{Installed, Library, PackDetails};
 use cursor_core::system::{PointerSystem, State, Value};
 use cursor_core::{Pack, Result, Role, write};
 use iced::widget::image::Handle;
@@ -54,6 +54,10 @@ pub enum Way {
 pub(crate) enum Back {
     Change(u64),
     Removed(PathBuf),
+    Details {
+        saved: Box<Installed>,
+        before: PackDetails,
+    },
     /// The mixture that was made, the one that it took the place of, and the pack that was chosen.
     Mixed {
         made: Option<Box<Installed>>,
@@ -98,6 +102,9 @@ pub enum Message {
     Over(Role, bool),
     Front(bool),
     Wear,
+    CursorSize(u32),
+    #[cfg(windows)]
+    MouseAccessibility,
     Undo(u64),
     KeepConflicts(u64, std::collections::BTreeSet<String>),
     /// Goes on without the records that cannot be read.
@@ -129,6 +136,11 @@ pub enum Message {
     ConceptBorder(f32),
     ConceptShadow(f32),
     ConceptSave,
+    ConceptKeep,
+    EditDetails,
+    DetailsInput(usize, String),
+    SaveDetails,
+    CancelDetails,
     ConceptSaveIn(Option<PathBuf>),
 }
 
@@ -145,6 +157,7 @@ struct Taste {
 }
 
 /// Below this width there is no room for the words of the side bar.
+pub(crate) const PACK_NAME: &str = "pack-detail-name";
 const NARROW: f32 = 1080.0;
 
 /// How a desktop wears a pack: the state that it needs. The flag lets it install files first.
@@ -177,9 +190,11 @@ pub struct App {
     pub(crate) packs: Vec<Installed>,
     pub(crate) faces: Vec<Vec<Handle>>,
     pub(crate) selected: Option<usize>,
+    pub(crate) details: Option<(Installed, [String; 3])>,
     pub(crate) shown: BTreeMap<Role, Picture>,
     pub(crate) worn: Option<PathBuf>,
     pub(crate) changes: Vec<Change>,
+    pub(crate) cursor_size: Option<(String, Option<String>)>,
     pub(crate) quarantined: Vec<PathBuf>,
     pub(crate) blocked: bool,
     pub(crate) page: Page,
@@ -257,9 +272,11 @@ impl App {
             packs: Vec::new(),
             faces: Vec::new(),
             selected: None,
+            details: None,
             shown: BTreeMap::new(),
             worn: None,
             changes: Vec::new(),
+            cursor_size: None,
             quarantined: Vec::new(),
             blocked: false,
             page: Page::Library,
@@ -424,6 +441,7 @@ impl App {
             }
             Err(e) => self.fail(&e),
         }
+        self.cursor_size = self.system.cursor_size();
         // Asked only once: on Linux, every question starts a program.
         let mut now = None;
         self.worn = self
@@ -435,7 +453,8 @@ impl App {
                         let names: Vec<&str> = state.keys().map(String::as_str).collect();
                         self.system.read(&names).ok()
                     });
-                    now.as_ref() == Some(&state)
+                    now.as_ref()
+                        .is_some_and(|current| self.system.matches_pack(p, current, &state))
                 })
             })
             .map(|p| p.folder.clone());
@@ -473,6 +492,7 @@ impl App {
     }
 
     fn select(&mut self, index: Option<usize>) {
+        self.details = None;
         self.selected = index;
         self.shown.clear();
         let Some(pack) = index.and_then(|i| self.packs.get(i)) else {
@@ -617,6 +637,7 @@ impl App {
             Message::Over(role, false) if self.over == Some(role) => self.over = None,
             Message::Over(..) => {}
             Message::Go(page) => {
+                self.details = None;
                 (self.page, self.role, self.over) = (page, None, None);
                 if page == Page::Concept && self.concept_shown.is_none() {
                     self.draw_concept();
@@ -647,6 +668,13 @@ impl App {
                 }
             }
             Message::Wear => self.wear(),
+            Message::CursorSize(size) => self.resize_pointer(size),
+            #[cfg(windows)]
+            Message::MouseAccessibility => {
+                if let Err(e) = open::that_detached("ms-settings:easeofaccess-mousepointer") {
+                    self.fail(&cursor_core::Error::System(e.to_string()));
+                }
+            }
             Message::Undo(id) => {
                 let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
                 self.went_back(result);
@@ -707,6 +735,32 @@ impl App {
                 self.concept.shadow = shadow;
                 self.draw_concept();
             }
+            Message::ConceptKeep => self.keep_concept(),
+            Message::EditDetails => {
+                if let Some(pack) = self.chosen().filter(|p| p.made_here()).cloned() {
+                    let details = pack.details();
+                    self.details = Some((
+                        pack,
+                        [
+                            details.name,
+                            details.author.unwrap_or_default(),
+                            details.license.unwrap_or_default(),
+                        ],
+                    ));
+                    return iced::widget::operation::focus(PACK_NAME);
+                }
+            }
+            Message::DetailsInput(field, text) => {
+                if let Some(value) = self
+                    .details
+                    .as_mut()
+                    .and_then(|(_, draft)| draft.get_mut(field))
+                {
+                    *value = text;
+                }
+            }
+            Message::SaveDetails => self.save_details(),
+            Message::CancelDetails => self.details = None,
             Message::ConceptSave => {
                 return Task::perform(
                     async {
@@ -734,6 +788,16 @@ impl App {
                 Some(Back::Change(id)) => {
                     let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
                     self.went_back(result);
+                }
+                Some(Back::Details { saved, before }) => {
+                    let done = self
+                        .history
+                        .edit_library(|| self.library.edit_details(&saved, before));
+                    self.reload();
+                    self.open_folder(Some(&saved.folder));
+                    if let Err(e) = done {
+                        self.details_failed(&e);
+                    }
                 }
                 Some(Back::Removed(folder)) => {
                     let done = self.history.edit_library(|| self.library.restore(&folder));
@@ -786,6 +850,7 @@ impl App {
                 return view::focus::search();
             }
             Message::Escape => match (self.page, self.role) {
+                _ if self.details.is_some() => self.details = None,
                 _ if self.notice.is_some() => self.notice = None,
                 (Page::Pack, Some(_)) => self.role = None,
                 (Page::Pack, None) => self.page = Page::Library,
@@ -827,6 +892,113 @@ impl App {
             .and_then(|d| cursor_core::history::write_whole(&self.taste, &d));
         if let Err(e) = kept {
             self.fail(&e);
+        }
+    }
+
+    fn keep_concept(&mut self) {
+        let name = format!(
+            "{} · {}",
+            self.lang.t("Mi concepto", "My concept"),
+            self.lang.role(self.concept.role)
+        );
+        let result = self
+            .history
+            .edit_library(|| self.library.add_concept(&self.concept, name));
+        match result {
+            Ok(pack) => {
+                self.reload();
+                self.open_folder(Some(&pack.folder));
+                (self.page, self.role) = (Page::Library, None);
+                self.search.clear();
+                self.tell(
+                    self.lang.t(
+                        "Concepto en la biblioteca.",
+                        "Concept saved to the library.",
+                    ),
+                    false,
+                    None,
+                );
+            }
+            Err(e) => self.fail(&e),
+        }
+    }
+
+    fn save_details(&mut self) {
+        let Some((pack, [name, author, license])) = &self.details else {
+            return;
+        };
+        if name.trim().is_empty() {
+            return;
+        }
+        let optional = |text: &str| (!text.trim().is_empty()).then(|| text.trim().to_owned());
+        let details = PackDetails {
+            name: name.trim().to_owned(),
+            author: optional(author),
+            license: optional(license),
+        };
+        let before = pack.details();
+        if details == before {
+            self.details = None;
+            return;
+        }
+        let done = self
+            .history
+            .edit_library(|| self.library.edit_details(pack, details));
+        match done {
+            Ok(saved) => {
+                self.reload();
+                self.open_folder(Some(&saved.folder));
+                self.tell(
+                    self.lang.t("Datos guardados.", "Details saved."),
+                    false,
+                    Some(Back::Details {
+                        saved: Box::new(saved),
+                        before,
+                    }),
+                );
+            }
+            Err(e) => self.details_failed(&e),
+        }
+    }
+
+    fn details_failed(&mut self, error: &cursor_core::Error) {
+        if matches!(error, cursor_core::Error::Conflict) {
+            self.tell(
+                self.lang.t(
+                    "La ficha ha cambiado. Ábrela de nuevo.",
+                    "The pack details changed. Open them again.",
+                ),
+                true,
+                None,
+            );
+            self.details = None;
+            self.reload();
+        } else {
+            self.fail(error);
+        }
+    }
+
+    fn resize_pointer(&mut self, size: u32) {
+        let Some((key, current)) = self.cursor_size.as_ref() else {
+            return;
+        };
+        let size_value = size.to_string();
+        if current.as_deref() == Some(&size_value) {
+            return;
+        }
+        let name = self.lang.t("Tamaño del cursor", "Pointer size");
+        let title = format!("{name} · {size} px");
+        let time = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let state = State::from([(key.clone(), Value::Text(size_value))]);
+        let done = self
+            .history
+            .apply(self.system.as_mut(), &title, state, time);
+        self.reload();
+        match done {
+            Ok(change) => self.tell(title, false, Some(Back::Change(change.id))),
+            Err(e) => self.fail(&e),
         }
     }
 
@@ -909,7 +1081,7 @@ impl App {
         let wanted = (self.outfit)(pack, false)?;
         let names = wanted.keys().map(String::as_str).collect::<Vec<_>>();
         let current = self.system.read(&names)?;
-        Ok(current == wanted || current.values().any(|value| {
+        Ok(self.system.matches_pack(pack, &current, &wanted) || current.values().any(|value| {
             matches!(value, Value::Text(path) if Path::new(path).starts_with(&pack.folder))
         }))
     }
@@ -1066,7 +1238,12 @@ impl App {
         self.changes
             .iter()
             .find(|c| c.phase.unfinished())
-            .or_else(|| self.changes.iter().find(|c| c.phase == Phase::Applied))
+            .or_else(|| {
+                self.changes.iter().find(|c| {
+                    c.phase == Phase::Applied
+                        && !c.after.keys().any(|key| key.ends_with(":cursor-size"))
+                })
+            })
     }
 }
 

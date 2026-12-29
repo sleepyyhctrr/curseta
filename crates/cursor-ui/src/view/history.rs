@@ -12,7 +12,7 @@ use crate::{App, Lang, Message};
 
 pub fn page(app: &App) -> Piece<'_> {
     let (l, look) = (app.lang, app.look);
-    if app.changes.is_empty() && app.quarantined.is_empty() {
+    if app.changes.is_empty() && app.quarantined.is_empty() && !app.blocked {
         return empty(
             app,
             &[Role::Wait],
