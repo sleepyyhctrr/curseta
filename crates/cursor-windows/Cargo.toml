@@ -1,0 +1,18 @@
+[package]
+name = "cursor-windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+cursor-core = { path = "../cursor-core" }
+windows-registry = "0.6"
+windows-result = "0.4"
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

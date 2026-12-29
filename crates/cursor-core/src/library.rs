@@ -1,0 +1,173 @@
+//! The packs that the user has brought. Windows reads the files every time it starts, so they need a place that stays.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::history::write_whole;
+use crate::system::{State, Value};
+use crate::{Error, Pack, PackInfo, Result, Role, write};
+
+/// A pack in its place: who made it and the file of each role.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Installed {
+    pub info: PackInfo,
+    pub files: BTreeMap<Role, String>,
+    #[serde(skip)]
+    pub folder: PathBuf,
+}
+
+const CARD: &str = "pack.json";
+
+pub struct Library {
+    root: PathBuf,
+}
+
+impl Library {
+    pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
+        let root = root.into();
+        std::fs::create_dir_all(&root).map_err(Error::io(&root))?;
+        Ok(Self { root })
+    }
+
+    /// Keeps a pack, always in the form of Windows. The folder depends on what is inside, so the same pack twice is one,
+    /// and nothing that the desktop may be using is ever written over.
+    pub fn add(&self, pack: &Pack) -> Result<Installed> {
+        let mut files = BTreeMap::new();
+        let mut bodies = Vec::new();
+        for (role, pointer) in &pack.pointers {
+            let name = format!(
+                "{}.{}",
+                role.name(),
+                if pointer.is_animated() { "ani" } else { "cur" }
+            );
+            bodies.push((name.clone(), write(pointer)?));
+            files.insert(*role, name);
+        }
+        if files.is_empty() {
+            return Err(Error::Pack("there are no pointers inside".into()));
+        }
+        let mut card = Installed {
+            info: pack.info.clone(),
+            files,
+            folder: PathBuf::new(),
+        };
+        let description = serde_json::to_vec_pretty(&card)?;
+        let mut hash = 0xcbf2_9ce4_8422_2325u64;
+        for byte in bodies.iter().flat_map(|(_, b)| b).chain(&description) {
+            hash = (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+        card.folder = self
+            .root
+            .join(format!("{}-{hash:016x}", slug(&pack.info.name)));
+        // The card goes last: a folder without it is a pack that was left in the middle.
+        if card.folder.join(CARD).is_file() {
+            return Ok(card);
+        }
+        std::fs::create_dir_all(&card.folder).map_err(Error::io(&card.folder))?;
+        for (name, body) in &bodies {
+            write_whole(&card.folder.join(name), body)?;
+        }
+        if let Some(text) = &pack.license_text {
+            write_whole(&card.folder.join("LICENSE.txt"), text.as_bytes())?;
+        }
+        write_whole(&card.folder.join(CARD), &description)?;
+        Ok(card)
+    }
+
+    /// The packs that there are, by name. A folder that cannot be understood is left alone and not shown.
+    pub fn list(&self) -> Result<Vec<Installed>> {
+        let mut packs = Vec::new();
+        for entry in std::fs::read_dir(&self.root).map_err(Error::io(&self.root))? {
+            let folder = entry.map_err(Error::io(&self.root))?.path();
+            if let Some(mut pack) = std::fs::read(folder.join(CARD))
+                .ok()
+                .and_then(|d| serde_json::from_slice::<Installed>(&d).ok())
+            {
+                // A card is only text, and a name in it must not lead outside of its folder.
+                if pack
+                    .files
+                    .values()
+                    .all(|f| Path::new(f).components().count() == 1 && folder.join(f).is_file())
+                {
+                    pack.folder = folder;
+                    packs.push(pack);
+                }
+            }
+        }
+        packs.sort_by(|a, b| {
+            a.info
+                .name
+                .to_lowercase()
+                .cmp(&b.info.name.to_lowercase())
+                .then_with(|| a.folder.cmp(&b.folder))
+        });
+        Ok(packs)
+    }
+}
+
+impl Installed {
+    /// Reads one of its pointers, or nothing if it is not there or cannot be read.
+    pub fn pointer(&self, role: Role) -> Option<crate::Pointer> {
+        crate::read(&std::fs::read(self.folder.join(self.files.get(&role)?)).ok()?).ok()
+    }
+
+    /// Reads its pointers again, to show them.
+    pub fn pointers(&self) -> Result<BTreeMap<Role, crate::Pointer>> {
+        self.files
+            .iter()
+            .map(|(role, name)| {
+                let path = self.folder.join(name);
+                Ok((
+                    *role,
+                    crate::read(&std::fs::read(&path).map_err(Error::io(&path))?)?,
+                ))
+            })
+            .collect()
+    }
+
+    /// What Windows has to have for this pack. A role that the pack does not bring gets the one of Windows, so that two packs
+    /// never mix. The size that the user chose in Accessibility is not touched.
+    pub fn windows_state(&self) -> Result<State> {
+        let mut state = State::new();
+        for role in Role::ALL {
+            let value = match self.files.get(&role) {
+                Some(name) => Value::Text(
+                    self.folder
+                        .join(name)
+                        .into_os_string()
+                        .into_string()
+                        .map_err(|_| Error::Pack("a path that is not text".into()))?,
+                ),
+                None => match role.windows_file() {
+                    Some(file) => Value::Expand(format!(r"%SystemRoot%\cursors\{file}")),
+                    None => Value::Text(String::new()),
+                },
+            };
+            state.insert(role.name().to_owned(), value);
+        }
+        // Without a scheme, which is what Windows itself writes when pointers are chosen one by one.
+        state.insert(String::new(), Value::Text(String::new()));
+        state.insert("Scheme Source".to_owned(), Value::Number(0));
+        Ok(state)
+    }
+}
+
+/// A name for a folder that every system accepts.
+fn slug(name: &str) -> String {
+    let mut out = String::new();
+    for c in name.chars().flat_map(char::to_lowercase).take(48) {
+        if c.is_ascii_alphanumeric() {
+            out.push(c)
+        } else if !out.ends_with('-') && !out.is_empty() {
+            out.push('-')
+        }
+    }
+    let out = out.trim_end_matches('-');
+    if out.is_empty() {
+        "pack".to_owned()
+    } else {
+        out.to_owned()
+    }
+}

@@ -1,0 +1,3215 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curseta — Preview de Identidad Visual (Propuesta)</title>
+<style>
+  :root {
+    --canvas: #09090B;
+    --panel: #101012;
+    --card: #18181B;
+    --field: #1C1C1F;
+    --line: #29292D;
+    --text: #F6F6F8;
+    --muted: #B4B4BD;
+    --quiet: #9999A3;
+    --grid: #303034;
+    --accent: #2AD9C5;
+    --accent-soft: #112A28;
+    --hotspot: #FFB347;
+    --cta-ink: #071414;
+    --checker-a: #141A1D;
+    --checker-b: #1F2A2F;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    --radius-btn: 9px;
+    --radius-card: 12px;
+    --radius-stage: 16px;
+    --ui-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --serif-font: Georgia, "Times New Roman", serif;
+    --mono-font: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  }
+  html[data-theme="light"] {
+    --canvas: #FFFFFF;
+    --panel: #FAFAFC;
+    --card: #F5F5F7;
+    --field: #EFEFF2;
+    --line: #DEDEE3;
+    --text: #19191D;
+    --muted: #56565F;
+    --quiet: #656570;
+    --grid: #E1E1E6;
+    --accent: #006E65;
+    --accent-soft: #E3F3F1;
+    --hotspot: #B55200;
+    --cta-ink: #FFFFFF;
+    --checker-a: #FFFFFF;
+    --checker-b: #E7ECEF;
+    --shadow: 0 10px 26px rgba(10, 20, 24, 0.08);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--canvas);
+    color: var(--text);
+    font-family: var(--ui-font);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: var(--mono-font); }
+
+  /* Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-lockup svg { flex: 0 0 auto; display: block; }
+  .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .nav-links {
+    display: flex;
+    gap: 14px;
+    font-size: 13px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .nav-links a { color: var(--muted); font-weight: 500; }
+  .nav-links a:hover { color: var(--accent); text-decoration: none; }
+  .theme-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--text);
+    padding: 7px 13px;
+    border-radius: var(--radius-btn);
+    font: 600 12.5px var(--ui-font);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .theme-btn:hover { border-color: var(--accent); }
+
+  /* Layout */
+  .container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+  }
+  section {
+    margin-top: 48px;
+    scroll-margin-top: 76px;
+  }
+  section:first-child { margin-top: 0; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .sec-head p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Disclaimer */
+  .hero-strip {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-stage);
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+  .hero-strip h1 {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 3vw, 34px);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .hero-tagline {
+    margin: 0 0 12px;
+    font-family: var(--serif-font);
+    font-style: italic;
+    font-size: 20px;
+    color: var(--accent);
+  }
+  .hero-desc {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .notice-box {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--hotspot);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .notice-box strong { color: var(--text); display: block; margin-bottom: 4px; }
+
+  /* Comparison */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .sister-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-stage);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .sister-card.curseta { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .sister-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sister-top h3 { margin: 0; font-size: 20px; }
+  .sister-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--field);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .sister-pill.teal { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .sister-tag {
+    font-family: var(--serif-font);
+    font-style: italic;
+    font-size: 18px;
+    margin: 0;
+  }
+  .mini-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .mini-bar span {
+    display: block;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid rgba(128,128,128,0.22);
+  }
+  .spec-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .spec-list li + li { margin-top: 4px; }
+  .spec-list strong { color: var(--text); }
+
+  /* Swatches */
+  .swatch-group { margin-top: 22px; }
+  .swatch-group h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 10px;
+  }
+  .swatch {
+    appearance: none;
+    text-align: left;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 8px;
+    cursor: pointer;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color .15s, transform .12s;
+    font-family: var(--ui-font);
+    min-width: 0;
+  }
+  .swatch:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .swatch.copied { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .swatch-chip {
+    height: 52px;
+    width: 100%;
+    border-radius: 7px;
+    border: 1px solid rgba(128,128,128,0.24);
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 5px;
+  }
+  .swatch-badge {
+    font-size: 10px;
+    font-weight: 600;
+    background: rgba(9, 9, 11, 0.76);
+    color: #F6F6F8;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .swatch-meta { display: flex; flex-direction: column; gap: 2px; padding: 0 2px 2px; min-width: 0; }
+  .swatch-top { display: flex; justify-content: space-between; gap: 6px; font-size: 12.5px; }
+  .swatch-copy-hint { font-size: 10.5px; color: var(--accent); font-weight: 600; }
+  .swatch-hex { font-size: 12px; color: var(--text); font-weight: 600; }
+  .swatch-oklch { font-size: 10.5px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .swatch-note { font-size: 11px; color: var(--muted); }
+
+  /* Logos */
+  .concepts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .concept-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-stage);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .concept-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .concept-head h3 { margin: 4px 0 4px; font-size: 17px; }
+  .concept-head p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .logo-stage-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .logo-stage {
+    border-radius: 12px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid rgba(128,128,128,0.22);
+  }
+  .logo-stage.dark { background: #09090B; color: #B4B4BD; }
+  .logo-stage.light { background: #FFFFFF; color: #56565F; }
+  .stage-label { font-size: 10.5px; font-family: var(--mono-font); }
+  .stage-hero svg { display: block; }
+  .real-sizes {
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(128,128,128,0.25);
+  }
+  .sz-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-family: var(--mono-font);
+  }
+  .sz-item svg { display: block; }
+  .concept-note { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  /* Banner frame */
+  .readme-frame {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-stage);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .readme-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono-font);
+  }
+  .readme-banner-wrap {
+    width: 100%;
+    background: #0A1114;
+    line-height: 0;
+  }
+  .readme-banner-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .readme-copy {
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .readme-copy strong { color: var(--text); }
+
+  /* Interactive bench */
+  .bench-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-stage);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .controls-bar {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  .ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .ctrl label { font-weight: 600; color: var(--text); }
+  .ctrl input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+  .ctrl input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+  .size-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 7px;
+    font: 600 11.5px var(--mono-font);
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: var(--accent);
+    color: var(--cta-ink);
+    border-color: var(--accent);
+  }
+  .accent-dots { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .accent-dot {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    cursor: pointer;
+    padding: 0;
+  }
+  .accent-dot.active { border-color: var(--text); transform: scale(1.1); }
+  .color-input {
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .readout {
+    font-family: var(--mono-font);
+    font-size: 11.5px;
+    color: var(--accent);
+    background: var(--field);
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+
+  .bench-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .cursor-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .cursor-card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .cursor-card-title code { font-size: 10.5px; color: var(--quiet); font-weight: 500; }
+  .test-well {
+    height: 126px;
+    border-radius: 9px;
+    border: 1px solid rgba(128,128,128,0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .test-well.dark { background: #101518; }
+  .test-well.light { background: #F5F6F8; }
+  .test-well.checker {
+    background-image:
+      linear-gradient(45deg, var(--checker-b) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--checker-b) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--checker-b) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--checker-b) 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-color: var(--checker-a);
+  }
+  .well-tag {
+    position: absolute;
+    left: 7px;
+    top: 5px;
+    font: 600 9.5px var(--mono-font);
+    opacity: 0.72;
+  }
+  .test-well.dark .well-tag { color: #A9C1C7; }
+  .test-well.light .well-tag { color: #56565F; }
+  .test-well.checker .well-tag { color: var(--muted); }
+  .preview-cursor-svg { display: block; transition: filter .15s; }
+  .static-set-wrap {
+    margin-top: 16px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #09090B;
+    line-height: 0;
+  }
+  .static-set-wrap svg { width: 100%; height: auto; display: block; }
+
+  /* Code box */
+  .code-block {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 16px;
+    font: 12.5px/1.6 var(--mono-font);
+    color: var(--text);
+    overflow-x: auto;
+    margin: 0;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 99;
+    background: var(--text);
+    color: var(--canvas);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font: 600 13px var(--ui-font);
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Footer */
+  footer {
+    margin-top: 48px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--quiet);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Responsive */
+  @media (max-width: 1060px) {
+    .concepts-grid { grid-template-columns: 1fr; }
+    .bench-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 780px) {
+    .hero-strip, .compare-grid, .readme-copy { grid-template-columns: 1fr; }
+    .bench-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 480px) {
+    .container { padding: 18px 12px 48px; }
+    .topbar-inner { padding: 10px 12px; }
+    .brand-sub { display: none; }
+    .bench-grid { grid-template-columns: 1fr; }
+    .swatch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .controls-bar { gap: 10px; padding: 12px; }
+    .logo-stage-pair { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-lockup">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="30" height="30" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="nav-logo-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="nav-logo-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="nav-logo-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="nav-logo-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="nav-logo-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="nav-logo-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#nav-logo-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#nav-logo-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#nav-logo-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#nav-logo-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#nav-logo-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#nav-logo-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg>
+      <span class="brand-title">Curseta</span>
+      <span class="brand-sub">Estudio paramétrico de cursores · Propuesta</span>
+    </div>
+    <nav class="nav-links" aria-label="Secciones">
+      <a href="#familia">Familia</a>
+      <a href="#paleta">Paleta</a>
+      <a href="#logos">Logos</a>
+      <a href="#banner">Banner</a>
+      <a href="#banco">Banco interactivo</a>
+    </nav>
+    <button type="button" id="themeToggle" class="theme-btn" aria-label="Cambiar entre tema oscuro y claro">Tema: Oscuro</button>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero-strip">
+    <div>
+      <h1>Curseta · Identidad hermana de Cromaleta</h1>
+      <p class="hero-tagline">Your cursors, to the pixel. / Tus cursores, al píxel.</p>
+      <p class="hero-desc">Propuesta visual autocontenida para un estudio nativo de cursores en <strong>Rust + Iced</strong> (cero WebView, offline, <code>.cur</code> / <code>.ani</code> y futuro <code>XCursor</code>). Mantiene el lenguaje de taller oscuro de Cromaleta con un acento <strong>Cian Láser</strong> propio (99° de separación en OKLCH).</p>
+    </div>
+    <aside class="notice-box" role="note">
+      <strong>Aviso de disponibilidad de marca</strong>
+      No se ha comprobado la disponibilidad registral, comercial, de dominios ni de nombres en GitHub/crates.io/tiendas para <em>Curseta</em> ni para los otros cuatro nombres propuestos (<em>Cursorio, Punteria, Puntora, Cursoforma</em>). No se afirma que estén libres.
+    </aside>
+  </section>
+
+  <section id="familia">
+    <div class="sec-head">
+      <h2>Cromaleta vs. Curseta</h2>
+      <p>Valores reales extraídos de <code>src/Studio.App/Appearance.cs</code> y <code>BrandCompact.xaml</code> frente a la propuesta.</p>
+    </div>
+    <div class="compare-grid">
+      <article class="sister-card">
+        <div class="sister-top">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="56" height="56" role="img" aria-label="Cromaleta compact logo (from BrandCompact.xaml)">
+  <defs>
+    <linearGradient id="cr-bg" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#4A4760"/>
+      <stop offset="23%" stop-color="#201E32"/>
+      <stop offset="100%" stop-color="#100F20"/>
+    </linearGradient>
+    <linearGradient id="cr-pal" x1="0.4" y1="0.2" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#FFFCF5"/>
+      <stop offset="63%" stop-color="#FFECE7"/>
+      <stop offset="100%" stop-color="#EABFCD"/>
+    </linearGradient>
+    <linearGradient id="cr-lip" x1="0.14" y1="0" x2="0.68" y2="1">
+      <stop offset="0%" stop-color="#B7E3FF"/>
+      <stop offset="43%" stop-color="#9187FF"/>
+      <stop offset="76%" stop-color="#6248F1"/>
+      <stop offset="100%" stop-color="#4221CE"/>
+    </linearGradient>
+  </defs>
+  <path d="M9,0 H23 Q32,0 32,9 V23 Q32,32 23,32 H9 Q0,32 0,23 V9 Q0,0 9,0Z" fill="url(#cr-bg)"/>
+  <path d="M19.5,20 L25.7,9.5 28,10.5 23.3,20Z" fill="#A780F6"/>
+  <path d="M24,11.3 25.5,8.6 28.6,10.1 27.1,12.8Z" fill="#ECE0FF"/>
+  <path d="M25,9 C22.6,4.6 27.1,5.1 28.3,1.9 C31,6.2 29.8,10.4 27.2,10.1Z" fill="#F19ABD"/>
+  <path d="M4.6,14 C4.6,6.6 10,2.4 16.8,2.4 C25.5,2.4 26.1,13.2 20.1,13.2 Q16,13.3 18.4,17.1 C21,21.5 6,22 4.6,14Z" fill="url(#cr-pal)"/>
+  <circle cx="8" cy="12.4" r="1.8" fill="#FFAA22"/>
+  <circle cx="10.6" cy="7.9" r="1.9" fill="#3886FF"/>
+  <circle cx="15.6" cy="5.9" r="1.9" fill="#FC538B"/>
+  <circle cx="20.2" cy="8.8" r="1.9" fill="#9539EE"/>
+  <path d="M1,18 Q1,15 4,15 H8.3 C11.5,15 11.6,19.5 15.1,19.1 L27.2,17 Q31,16.3 31,20.1 V23 Q31,31 23,31 H9 Q1,31 1,23Z" fill="url(#cr-lip)"/>
+  <path d="M1.5,17.8 Q1.6,15.5 4,15.5 H8.3 C11.3,15.5 11.4,20 15.1,19.6 L27.2,17.5 Q30.2,17 30.5,19.7" fill="none" stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="0.85"/>
+</svg>
+          <div>
+            <h3>Cromaleta</h3>
+            <span class="sister-pill">Real · Iconos de carpeta</span>
+          </div>
+        </div>
+        <p class="sister-tag" style="color:#C7AEFF">Your folders, your way.</p>
+        <div class="mini-bar" aria-label="Muestra cromática Cromaleta">
+          <span style="background:#09090B" title="#09090B"></span>
+          <span style="background:#18181B" title="#18181B"></span>
+          <span style="background:#B7E3FF" title="#B7E3FF"></span>
+          <span style="background:#6248F1" title="#6248F1"></span>
+          <span style="background:#FF7889" title="#FF7889"></span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Héroe:</strong> Azul-Violeta <code>#6248F1</code> (OKLCH matiz <code>281.8°</code>).</li>
+          <li><strong>Banner:</strong> fondo <code>#14101F</code> · tagline <code>#C7AEFF</code> (<code>1680×484</code>).</li>
+          <li><strong>Stack:</strong> C# / .NET 10 / WPF (MIT, offline, sin telemetría).</li>
+          <li><strong>Mecanismo reversible:</strong> History (1.3) / Time Machine (2.0).</li>
+        </ul>
+      </article>
+
+      <article class="sister-card curseta">
+        <div class="sister-top">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="56" height="56" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="cmp-curseta-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="cmp-curseta-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cmp-curseta-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="cmp-curseta-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="cmp-curseta-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="cmp-curseta-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#cmp-curseta-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#cmp-curseta-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#cmp-curseta-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#cmp-curseta-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#cmp-curseta-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#cmp-curseta-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg>
+          <div>
+            <h3>Curseta</h3>
+            <span class="sister-pill teal">Propuesta · Cursores paramétricos</span>
+          </div>
+        </div>
+        <p class="sister-tag" style="color:var(--accent)">Your cursors, to the pixel.</p>
+        <div class="mini-bar" aria-label="Muestra cromática Curseta">
+          <span style="background:#09090B" title="#09090B"></span>
+          <span style="background:#142126" title="#142126"></span>
+          <span style="background:#9FFBF0" title="#9FFBF0"></span>
+          <span style="background:#2AD9C5" title="#2AD9C5"></span>
+          <span style="background:#FFB347" title="#FFB347"></span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Héroe:</strong> Cian Láser <code>#2AD9C5</code> (OKLCH matiz <code>182.8°</code> · Δ ≈ 99°).</li>
+          <li><strong>Hotspot:</strong> Ámbar Retícula <code>#FFB347</code> / <code>#B55200</code>.</li>
+          <li><strong>Banner:</strong> fondo <code>#0A1114</code> · tagline <code>#8BF5E6</code> (<code>1680×484</code>).</li>
+          <li><strong>Stack objetivo:</strong> Rust + Iced (sin WebView, núcleo WASM futuro).</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="paleta">
+    <div class="sec-head">
+      <h2>Paleta clicable (HEX · OKLCH · WCAG)</h2>
+      <p>Pulsa cualquier muestra para copiar su HEX al portapapeles.</p>
+    </div>
+
+    <div class="swatch-group">
+      <h3>Marca y héroe (propuesta)</h3>
+      <div class="swatch-grid"><button type="button" class="swatch" data-hex="#9FFBF0" aria-label="Copiar Hero Light #9FFBF0">
+  <span class="swatch-chip" style="background:#9FFBF0"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Hero Light</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#9FFBF0</code>
+    <code class="swatch-oklch">oklch(92.74% 0.0895 186.2)</code>
+    <span class="swatch-note">Brillo superior flecha</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#2AD9C5" aria-label="Copiar Hero Core #2AD9C5">
+  <span class="swatch-chip" style="background:#2AD9C5"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Hero Core</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#2AD9C5</code>
+    <code class="swatch-oklch">oklch(79.82% 0.1354 182.8)</code>
+    <span class="swatch-note">Identidad protagonista</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#0FA39B" aria-label="Copiar Hero Mid #0FA39B">
+  <span class="swatch-chip" style="background:#0FA39B"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Hero Mid</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#0FA39B</code>
+    <code class="swatch-oklch">oklch(64.60% 0.1100 188.6)</code>
+    <span class="swatch-note">Cuerpo degradado</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#0A646B" aria-label="Copiar Hero Deep #0A646B">
+  <span class="swatch-chip" style="background:#0A646B"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Hero Deep</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#0A646B</code>
+    <code class="swatch-oklch">oklch(45.98% 0.0757 203.5)</code>
+    <span class="swatch-note">Base profunda</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#0A1114" aria-label="Copiar Banner Bg #0A1114">
+  <span class="swatch-chip" style="background:#0A1114"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Banner Bg</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#0A1114</code>
+    <code class="swatch-oklch">oklch(17.19% 0.0124 226.2)</code>
+    <span class="swatch-note">Fondo cabecera README</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#8BF5E6" aria-label="Copiar Banner Tagline #8BF5E6">
+  <span class="swatch-chip" style="background:#8BF5E6"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Banner Tagline</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#8BF5E6</code>
+    <code class="swatch-oklch">oklch(90.20% 0.1014 183.9)</code>
+    <span class="swatch-note">Serif itálica banner</span>
+  </span>
+</button></div>
+    </div>
+
+    <div class="swatch-group">
+      <h3>Acentos (variantes Dark y Light)</h3>
+      <div class="swatch-grid"><button type="button" class="swatch" data-hex="#2AD9C5" aria-label="Copiar Cian Láser (Dark) #2AD9C5">
+  <span class="swatch-chip" style="background:#2AD9C5"><span class="swatch-badge">default</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Cian Láser (Dark)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#2AD9C5</code>
+    <code class="swatch-oklch">oklch(79.82% 0.1354 182.8)</code>
+    <span class="swatch-note">vs #09090B · 11.21:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#FFB347" aria-label="Copiar Ámbar Retícula (Dark) #FFB347">
+  <span class="swatch-chip" style="background:#FFB347"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Ámbar Retícula (Dark)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#FFB347</code>
+    <code class="swatch-oklch">oklch(82.08% 0.1486 72.1)</code>
+    <span class="swatch-note">vs #09090B · 11.17:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#6BC4FF" aria-label="Copiar Glaciar (Dark) #6BC4FF">
+  <span class="swatch-chip" style="background:#6BC4FF"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Glaciar (Dark)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#6BC4FF</code>
+    <code class="swatch-oklch">oklch(78.82% 0.1202 239.8)</code>
+    <span class="swatch-note">vs #09090B · 10.39:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#FF7889" aria-label="Copiar Coral (Dark) #FF7889">
+  <span class="swatch-chip" style="background:#FF7889"><span class="swatch-badge">heredado</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Coral (Dark)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#FF7889</code>
+    <code class="swatch-oklch">oklch(73.51% 0.1646 14.2)</code>
+    <span class="swatch-note">vs #09090B · 7.86:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#B7A0FF" aria-label="Copiar Violeta (Cromaleta) (Dark) #B7A0FF">
+  <span class="swatch-chip" style="background:#B7A0FF"><span class="swatch-badge">heredado</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Violeta (Cromaleta) (Dark)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#B7A0FF</code>
+    <code class="swatch-oklch">oklch(76.26% 0.1351 294.1)</code>
+    <span class="swatch-note">vs #09090B · 8.99:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#F4F4F6" aria-label="Copiar Monocromo (Dark) #F4F4F6">
+  <span class="swatch-chip" style="background:#F4F4F6"><span class="swatch-badge">heredado</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Monocromo (Dark)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#F4F4F6</code>
+    <code class="swatch-oklch">oklch(96.77% 0.0027 286.4)</code>
+    <span class="swatch-note">vs #09090B · 18.11:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#006E65" aria-label="Copiar Cian Láser (Light) #006E65">
+  <span class="swatch-chip" style="background:#006E65"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Cian Láser (Light)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#006E65</code>
+    <code class="swatch-oklch">oklch(48.40% 0.0853 185.0)</code>
+    <span class="swatch-note">vs #FFFFFF · 6.14:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#9B4800" aria-label="Copiar Ámbar Retícula (Light) #9B4800">
+  <span class="swatch-chip" style="background:#9B4800"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Ámbar Retícula (Light)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#9B4800</code>
+    <code class="swatch-oklch">oklch(49.94% 0.1304 50.9)</code>
+    <span class="swatch-note">vs #FFFFFF · 6.32:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#0058A8" aria-label="Copiar Glaciar (Light) #0058A8">
+  <span class="swatch-chip" style="background:#0058A8"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Glaciar (Light)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#0058A8</code>
+    <code class="swatch-oklch">oklch(46.36% 0.1470 253.9)</code>
+    <span class="swatch-note">vs #FFFFFF · 7.09:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#B01943" aria-label="Copiar Coral (Light) #B01943">
+  <span class="swatch-chip" style="background:#B01943"><span class="swatch-badge">heredado</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Coral (Light)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#B01943</code>
+    <code class="swatch-oklch">oklch(49.26% 0.1826 12.8)</code>
+    <span class="swatch-note">vs #FFFFFF · 6.85:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#6334BC" aria-label="Copiar Violeta (Cromaleta) (Light) #6334BC">
+  <span class="swatch-chip" style="background:#6334BC"><span class="swatch-badge">heredado</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Violeta (Cromaleta) (Light)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#6334BC</code>
+    <code class="swatch-oklch">oklch(46.64% 0.1988 292.8)</code>
+    <span class="swatch-note">vs #FFFFFF · 7.64:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#202024" aria-label="Copiar Monocromo (Light) #202024">
+  <span class="swatch-chip" style="background:#202024"><span class="swatch-badge">heredado</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>Monocromo (Light)</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#202024</code>
+    <code class="swatch-oklch">oklch(24.52% 0.0075 285.8)</code>
+    <span class="swatch-note">vs #FFFFFF · 16.24:1</span>
+  </span>
+</button></div>
+    </div>
+
+    <div class="swatch-group">
+      <h3>Superficie AMOLED (heredada de Cromaleta)</h3>
+      <div class="swatch-grid"><button type="button" class="swatch" data-hex="#09090B" aria-label="Copiar canvas #09090B">
+  <span class="swatch-chip" style="background:#09090B"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>canvas</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#09090B</code>
+    <code class="swatch-oklch">oklch(14.08% 0.0044 285.8)</code>
+    <span class="swatch-note">Superficie AMOLED</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#101012" aria-label="Copiar panel #101012">
+  <span class="swatch-chip" style="background:#101012"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>panel</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#101012</code>
+    <code class="swatch-oklch">oklch(17.39% 0.0041 286.0)</code>
+    <span class="swatch-note">Superficie AMOLED</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#000000" aria-label="Copiar rail #000000">
+  <span class="swatch-chip" style="background:#000000"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>rail</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#000000</code>
+    <code class="swatch-oklch">oklch(0.00% 0.0000 0.0)</code>
+    <span class="swatch-note">Superficie AMOLED</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#18181B" aria-label="Copiar card #18181B">
+  <span class="swatch-chip" style="background:#18181B"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>card</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#18181B</code>
+    <code class="swatch-oklch">oklch(21.03% 0.0059 285.9)</code>
+    <span class="swatch-note">Superficie AMOLED</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#1C1C1F" aria-label="Copiar field #1C1C1F">
+  <span class="swatch-chip" style="background:#1C1C1F"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>field</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#1C1C1F</code>
+    <code class="swatch-oklch">oklch(22.77% 0.0057 285.9)</code>
+    <span class="swatch-note">Superficie AMOLED</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#29292D" aria-label="Copiar line #29292D">
+  <span class="swatch-chip" style="background:#29292D"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>line</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#29292D</code>
+    <code class="swatch-oklch">oklch(28.25% 0.0073 285.9)</code>
+    <span class="swatch-note">Superficie AMOLED</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#F6F6F8" aria-label="Copiar text #F6F6F8">
+  <span class="swatch-chip" style="background:#F6F6F8"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>text</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#F6F6F8</code>
+    <code class="swatch-oklch">oklch(97.37% 0.0026 286.4)</code>
+    <span class="swatch-note">vs canvas 18.43:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#B4B4BD" aria-label="Copiar muted #B4B4BD">
+  <span class="swatch-chip" style="background:#B4B4BD"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>muted</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#B4B4BD</code>
+    <code class="swatch-oklch">oklch(77.27% 0.0127 286.1)</code>
+    <span class="swatch-note">vs canvas 9.67:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#9999A3" aria-label="Copiar quiet #9999A3">
+  <span class="swatch-chip" style="background:#9999A3"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>quiet</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#9999A3</code>
+    <code class="swatch-oklch">oklch(68.61% 0.0145 286.0)</code>
+    <span class="swatch-note">vs canvas 7.05:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#303034" aria-label="Copiar grid #303034">
+  <span class="swatch-chip" style="background:#303034"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>grid</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#303034</code>
+    <code class="swatch-oklch">oklch(31.07% 0.0071 286.0)</code>
+    <span class="swatch-note">Superficie AMOLED</span>
+  </span>
+</button></div>
+    </div>
+
+    <div class="swatch-group">
+      <h3>Superficie Abyssal Teal (propuesta Curseta)</h3>
+      <div class="swatch-grid"><button type="button" class="swatch" data-hex="#080F12" aria-label="Copiar canvas #080F12">
+  <span class="swatch-chip" style="background:#080F12"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>canvas</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#080F12</code>
+    <code class="swatch-oklch">oklch(16.25% 0.0127 225.8)</code>
+    <span class="swatch-note">Abyssal Teal</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#0E171B" aria-label="Copiar panel #0E171B">
+  <span class="swatch-chip" style="background:#0E171B"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>panel</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#0E171B</code>
+    <code class="swatch-oklch">oklch(19.77% 0.0155 227.2)</code>
+    <span class="swatch-note">Abyssal Teal</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#04080A" aria-label="Copiar rail #04080A">
+  <span class="swatch-chip" style="background:#04080A"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>rail</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#04080A</code>
+    <code class="swatch-oklch">oklch(12.95% 0.0102 224.0)</code>
+    <span class="swatch-note">Abyssal Teal</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#142126" aria-label="Copiar card #142126">
+  <span class="swatch-chip" style="background:#142126"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>card</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#142126</code>
+    <code class="swatch-oklch">oklch(23.81% 0.0204 223.9)</code>
+    <span class="swatch-note">Abyssal Teal</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#19292F" aria-label="Copiar field #19292F">
+  <span class="swatch-chip" style="background:#19292F"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>field</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#19292F</code>
+    <code class="swatch-oklch">oklch(26.95% 0.0241 223.4)</code>
+    <span class="swatch-note">Abyssal Teal</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#253941" aria-label="Copiar line #253941">
+  <span class="swatch-chip" style="background:#253941"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>line</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#253941</code>
+    <code class="swatch-oklch">oklch(33.11% 0.0292 224.9)</code>
+    <span class="swatch-note">Abyssal Teal</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#EFF8F9" aria-label="Copiar text #EFF8F9">
+  <span class="swatch-chip" style="background:#EFF8F9"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>text</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#EFF8F9</code>
+    <code class="swatch-oklch">oklch(97.27% 0.0096 204.9)</code>
+    <span class="swatch-note">vs canvas 17.9:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#A9C1C7" aria-label="Copiar muted #A9C1C7">
+  <span class="swatch-chip" style="background:#A9C1C7"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>muted</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#A9C1C7</code>
+    <code class="swatch-oklch">oklch(79.47% 0.0275 214.5)</code>
+    <span class="swatch-note">vs canvas 10.24:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#8EA9B0" aria-label="Copiar quiet #8EA9B0">
+  <span class="swatch-chip" style="background:#8EA9B0"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>quiet</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#8EA9B0</code>
+    <code class="swatch-oklch">oklch(71.66% 0.0316 215.2)</code>
+    <span class="swatch-note">vs canvas 7.77:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#243942" aria-label="Copiar grid #243942">
+  <span class="swatch-chip" style="background:#243942"><span class="swatch-badge">propuesta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>grid</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#243942</code>
+    <code class="swatch-oklch">oklch(33.09% 0.0310 226.7)</code>
+    <span class="swatch-note">Abyssal Teal</span>
+  </span>
+</button></div>
+    </div>
+
+    <div class="swatch-group">
+      <h3>Superficie Light (heredada de Cromaleta)</h3>
+      <div class="swatch-grid"><button type="button" class="swatch" data-hex="#FFFFFF" aria-label="Copiar canvas #FFFFFF">
+  <span class="swatch-chip" style="background:#FFFFFF"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>canvas</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#FFFFFF</code>
+    <code class="swatch-oklch">oklch(100.00% 0.0000 0.0)</code>
+    <span class="swatch-note">Superficie Light</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#FAFAFC" aria-label="Copiar panel #FAFAFC">
+  <span class="swatch-chip" style="background:#FAFAFC"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>panel</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#FAFAFC</code>
+    <code class="swatch-oklch">oklch(98.57% 0.0026 286.4)</code>
+    <span class="swatch-note">Superficie Light</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#EFEFF2" aria-label="Copiar rail #EFEFF2">
+  <span class="swatch-chip" style="background:#EFEFF2"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>rail</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#EFEFF2</code>
+    <code class="swatch-oklch">oklch(95.30% 0.0040 286.3)</code>
+    <span class="swatch-note">Superficie Light</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#F5F5F7" aria-label="Copiar card #F5F5F7">
+  <span class="swatch-chip" style="background:#F5F5F7"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>card</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#F5F5F7</code>
+    <code class="swatch-oklch">oklch(97.07% 0.0027 286.4)</code>
+    <span class="swatch-note">Superficie Light</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#EFEFF2" aria-label="Copiar field #EFEFF2">
+  <span class="swatch-chip" style="background:#EFEFF2"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>field</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#EFEFF2</code>
+    <code class="swatch-oklch">oklch(95.30% 0.0040 286.3)</code>
+    <span class="swatch-note">Superficie Light</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#DEDEE3" aria-label="Copiar line #DEDEE3">
+  <span class="swatch-chip" style="background:#DEDEE3"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>line</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#DEDEE3</code>
+    <code class="swatch-oklch">oklch(90.20% 0.0068 286.3)</code>
+    <span class="swatch-note">Superficie Light</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#19191D" aria-label="Copiar text #19191D">
+  <span class="swatch-chip" style="background:#19191D"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>text</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#19191D</code>
+    <code class="swatch-oklch">oklch(21.52% 0.0078 285.7)</code>
+    <span class="swatch-note">vs canvas 17.53:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#56565F" aria-label="Copiar muted #56565F">
+  <span class="swatch-chip" style="background:#56565F"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>muted</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#56565F</code>
+    <code class="swatch-oklch">oklch(45.64% 0.0145 285.8)</code>
+    <span class="swatch-note">vs canvas 7.26:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#656570" aria-label="Copiar quiet #656570">
+  <span class="swatch-chip" style="background:#656570"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>quiet</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#656570</code>
+    <code class="swatch-oklch">oklch(51.06% 0.0172 285.8)</code>
+    <span class="swatch-note">vs canvas 5.76:1</span>
+  </span>
+</button>
+<button type="button" class="swatch" data-hex="#E1E1E6" aria-label="Copiar grid #E1E1E6">
+  <span class="swatch-chip" style="background:#E1E1E6"><span class="swatch-badge">Cromaleta</span></span>
+  <span class="swatch-meta">
+    <span class="swatch-top"><strong>grid</strong><span class="swatch-copy-hint">Copiar</span></span>
+    <code class="swatch-hex">#E1E1E6</code>
+    <code class="swatch-oklch">oklch(91.12% 0.0067 286.3)</code>
+    <span class="swatch-note">Superficie Light</span>
+  </span>
+</button></div>
+    </div>
+  </section>
+
+  <section id="logos">
+    <div class="sec-head">
+      <h2>3 conceptos distintos de logo</h2>
+      <p>Evaluados sobre fondo oscuro, fondo claro y a tamaño real de <strong>16 px</strong>, <strong>32 px</strong> y <strong>48 px</strong>.</p>
+    </div>
+    <div class="concepts-grid">
+      <article class="concept-card">
+  <div class="concept-head">
+    <span class="concept-num">Concepto 01</span>
+    <h3>Flecha Táctil (Squircle)</h3>
+    <p>Hermano directo del icono de Cromaleta.</p>
+  </div>
+  <div class="logo-stage-pair">
+    <div class="logo-stage dark">
+      <span class="stage-label">Oscuro · #09090B</span>
+      <div class="stage-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="88" height="88" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-d-96-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-d-96-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-d-96-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-96-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-96-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-d-96-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-96-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-96-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-d-96-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-d-96-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-d-96-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-d-96-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg></div>
+      <div class="real-sizes">
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="16" height="16" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-d-16-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-d-16-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-d-16-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-16-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-16-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-d-16-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-16-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-16-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-d-16-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-d-16-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-d-16-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-d-16-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg><span>16px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="32" height="32" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-d-32-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-d-32-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-d-32-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-32-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-32-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-d-32-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-32-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-32-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-d-32-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-d-32-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-d-32-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-d-32-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg><span>32px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="48" height="48" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-d-48-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-d-48-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-d-48-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-48-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-d-48-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-d-48-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-48-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-d-48-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-d-48-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-d-48-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-d-48-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-d-48-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg><span>48px</span></div>
+      </div>
+    </div>
+    <div class="logo-stage light">
+      <span class="stage-label">Claro · #FFFFFF</span>
+      <div class="stage-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="88" height="88" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-l-96-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-l-96-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-l-96-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-96-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-96-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-l-96-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-96-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-96-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-l-96-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-l-96-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-l-96-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-l-96-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg></div>
+      <div class="real-sizes">
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="16" height="16" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-l-16-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-l-16-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-l-16-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-16-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-16-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-l-16-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-16-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-16-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-l-16-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-l-16-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-l-16-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-l-16-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg><span>16px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="32" height="32" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-l-32-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-l-32-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-l-32-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-32-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-32-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-l-32-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-32-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-32-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-l-32-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-l-32-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-l-32-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-l-32-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg><span>32px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="48" height="48" role="img" aria-label="Curseta logo concept 1: tactile arrow inside dark squircle">
+  <defs>
+    <linearGradient id="lg1-l-48-c1-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <radialGradient id="lg1-l-48-c1-glow" cx="0.32" cy="0.28" r="0.72">
+      <stop offset="0%" stop-color="#2AD9C5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0FA39B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg1-l-48-c1-arrow" x1="0.15" y1="0.08" x2="0.82" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="38%" stop-color="#2AD9C5"/>
+      <stop offset="76%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-48-c1-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="lg1-l-48-c1-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <filter id="lg1-l-48-c1-shadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#02080A" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle app tile mirroring Cromaleta's rounded icon geometry -->
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-48-c1-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#lg1-l-48-c1-glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="url(#lg1-l-48-c1-rim)" stroke-width="2"/>
+
+  <!-- Subtle optical calibration guides (disappear cleanly at 16px) -->
+  <g stroke="#8BF5E6" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round">
+    <line x1="28" y1="96" x2="40" y2="96"/>
+    <line x1="34" y1="90" x2="34" y2="102"/>
+    <circle cx="92" cy="36" r="2.5" fill="#8BF5E6" fill-opacity="0.24" stroke="none"/>
+    <circle cx="92" cy="54" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+    <circle cx="74" cy="36" r="2" fill="#8BF5E6" fill-opacity="0.18" stroke="none"/>
+  </g>
+
+  <!-- Subtle back tail bevel for tactile 3D depth -->
+  <g filter="url(#lg1-l-48-c1-shadow)">
+    <!-- Bold rounded tactile cursor arrow -->
+    <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+          fill="url(#lg1-l-48-c1-arrow)" stroke="#071414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Subtle inner stem facet -->
+    <path d="M64 75 L76 98 C77 100 76 102 74 103 L69 105 C67 106 65 105 64 103 L52 79 L64 75 Z"
+          fill="url(#lg1-l-48-c1-tail)" fill-opacity="0.55"/>
+
+    <!-- Specular left-top bevel highlight echoing Cromaleta's glossy lip -->
+    <path d="M34 32 L32 95" fill="none" stroke="#E8FFFC" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision amber hotspot dot right at the tip (stays clear at 16px) -->
+  <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+  <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+  <circle cx="29" cy="25" r="2" fill="#FFF3D6"/>
+</svg><span>48px</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="concept-note">Squircle oscuro con flecha cian biselada y punto ámbar de hotspot. Mantiene la máxima silueta y legibilidad a 16 px en barra de tareas y título.</p>
+</article>
+      <article class="concept-card">
+  <div class="concept-head">
+    <span class="concept-num">Concepto 02</span>
+    <h3>Retícula Óptica</h3>
+    <p>Disco circular de calibración paramétrica.</p>
+  </div>
+  <div class="logo-stage-pair">
+    <div class="logo-stage dark">
+      <span class="stage-label">Oscuro · #09090B</span>
+      <div class="stage-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="88" height="88" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-d-96-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-96-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-96-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-d-96-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-d-96-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-d-96-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg></div>
+      <div class="real-sizes">
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="16" height="16" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-d-16-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-16-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-16-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-d-16-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-d-16-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-d-16-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg><span>16px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="32" height="32" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-d-32-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-32-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-32-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-d-32-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-d-32-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-d-32-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg><span>32px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="48" height="48" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-d-48-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-48-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-d-48-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-d-48-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-d-48-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-d-48-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg><span>48px</span></div>
+      </div>
+    </div>
+    <div class="logo-stage light">
+      <span class="stage-label">Claro · #FFFFFF</span>
+      <div class="stage-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="88" height="88" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-l-96-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-96-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-96-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-l-96-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-l-96-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-l-96-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg></div>
+      <div class="real-sizes">
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="16" height="16" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-l-16-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-16-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-16-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-l-16-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-l-16-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-l-16-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg><span>16px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="32" height="32" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-l-32-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-32-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-32-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-l-32-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-l-32-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-l-32-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg><span>32px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="48" height="48" role="img" aria-label="Curseta logo concept 2: optical reticle disc with negative-space pointer">
+  <defs>
+    <linearGradient id="lg2-l-48-c2-disc" x1="0.15" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#2AD9C5"/>
+      <stop offset="52%" stop-color="#0FA39B"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-48-c2-arrow" x1="0.2" y1="0.1" x2="0.9" y2="0.9">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2FCF6"/>
+    </linearGradient>
+    <linearGradient id="lg2-l-48-c2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9FFBF0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#07444A" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main optical disc: high contrast on both light (#FFFFFF) and dark (#09090B) -->
+  <circle cx="64" cy="64" r="54" fill="url(#lg2-l-48-c2-disc)" stroke="#071B1E" stroke-width="4"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="url(#lg2-l-48-c2-rim)" stroke-width="2.5"/>
+
+  <!-- Inner calibration ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#072D31" stroke-opacity="0.35" stroke-width="5"/>
+
+  <!-- 4 cardinal reticle ticks (optical instrument cue) -->
+  <g fill="#071B1E" fill-opacity="0.55">
+    <rect x="60.5" y="10" width="7" height="16" rx="3.5"/>
+    <rect x="60.5" y="102" width="7" height="16" rx="3.5"/>
+    <rect x="10" y="60.5" width="16" height="7" rx="3.5"/>
+    <rect x="102" y="60.5" width="16" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Crisp geometric negative-space pointer arrow pointing NW -->
+  <path d="M40 37 L91 58 C94 59.2 93.8 63.8 90.6 64.8 L69 71 L62.8 92.6 C61.8 95.8 57.2 96 56 93 L35 42 C33.8 39 37 35.8 40 37 Z"
+        fill="url(#lg2-l-48-c2-arrow)" stroke="#071B1E" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Amber hotspot target anchored outside the NW aperture quadrant -->
+  <circle cx="29" cy="29" r="14" fill="#071B1E"/>
+  <circle cx="29" cy="29" r="9.5" fill="#FFB347"/>
+  <circle cx="29" cy="29" r="3.5" fill="#071B1E"/>
+</svg><span>48px</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="concept-note">Símbolo de instrumento de precisión con muescas cardinales, flecha en negativo y nodo ámbar exterior. Funciona sin caja sobre cualquier tema.</p>
+</article>
+      <article class="concept-card">
+  <div class="concept-head">
+    <span class="concept-num">Concepto 03</span>
+    <h3>Capas Animadas (.ani)</h3>
+    <p>Tres fotogramas escalonados de cursor.</p>
+  </div>
+  <div class="logo-stage-pair">
+    <div class="logo-stage dark">
+      <span class="stage-label">Oscuro · #09090B</span>
+      <div class="stage-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="88" height="88" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-d-96-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-96-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-96-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-96-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-96-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-96-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg></div>
+      <div class="real-sizes">
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="16" height="16" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-d-16-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-16-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-16-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-16-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-16-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-16-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg><span>16px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="32" height="32" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-d-32-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-32-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-32-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-32-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-32-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-32-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg><span>32px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="48" height="48" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-d-48-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-48-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-d-48-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-48-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-48-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-d-48-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg><span>48px</span></div>
+      </div>
+    </div>
+    <div class="logo-stage light">
+      <span class="stage-label">Claro · #FFFFFF</span>
+      <div class="stage-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="88" height="88" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-l-96-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-96-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-96-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-96-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-96-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-96-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg></div>
+      <div class="real-sizes">
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="16" height="16" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-l-16-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-16-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-16-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-16-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-16-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-16-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg><span>16px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="32" height="32" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-l-32-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-32-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-32-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-32-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-32-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-32-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg><span>32px</span></div>
+        <div class="sz-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="48" height="48" role="img" aria-label="Curseta logo concept 3: layered animated cursor frames">
+  <defs>
+    <linearGradient id="lg3-l-48-c3-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17B5AC"/>
+      <stop offset="100%" stop-color="#0C6F75"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-48-c3-mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CEAD8"/>
+      <stop offset="100%" stop-color="#11A6A2"/>
+    </linearGradient>
+    <linearGradient id="lg3-l-48-c3-front" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D7FCF6"/>
+      <stop offset="100%" stop-color="#9FFBF0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame 3 (deepest echo, representing .ani sequence & multi-res layers) -->
+  <g transform="translate(26, 18)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-48-c3-back)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 2 (mid echo) -->
+  <g transform="translate(13, 9)">
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-48-c3-mid)" stroke="#0A1114" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Frame 1 (front cursor with crisp OS-style dark contour so it reads on white AND black) -->
+  <g>
+    <path d="M18 14 L73 53 C76 55 75 60 71 61 L48 66 L58 88 C60 91 58 95 55 96 L48 99 C45 100 41 99 40 96 L30 74 L17 91 C14 94 10 92 10 88 L10 18 C10 14 15 12 18 14 Z"
+          fill="url(#lg3-l-48-c3-front)" stroke="#0A1114" stroke-width="6.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Precision amber hotspot spark at the front tip -->
+  <circle cx="14" cy="14" r="9.5" fill="#0A1114"/>
+  <circle cx="14" cy="14" r="5.5" fill="#FFB347"/>
+</svg><span>48px</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="concept-note">Inspirado en el contorno real de alto contraste de los cursores de escritorio: la flecha frontal blanca-menta con borde oscuro destaca tanto en blanco como en negro.</p>
+</article>
+    </div>
+  </section>
+
+  <section id="banner">
+    <div class="sec-head">
+      <h2>Banner de cabecera de README</h2>
+      <p>Proporción <code>1680 × 484</code> fiel al banner de Cromaleta, con wordmark vectorial sin dependencia de fuentes externas.</p>
+    </div>
+    <div class="readme-frame">
+      <div class="readme-chrome">
+        <span>README.md · assets/readme-banner.svg</span>
+        <span>1680 × 484 px</span>
+      </div>
+      <div class="readme-banner-wrap">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 484" width="1680" height="484" role="img" aria-label="Curseta — Your cursors, to the pixel.">
+  <defs>
+    <linearGradient id="rbn-bn-bg" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#0A1114"/>
+      <stop offset="48%" stop-color="#0C171B"/>
+      <stop offset="100%" stop-color="#132D33"/>
+    </linearGradient>
+    <radialGradient id="rbn-bn-glow-teal" cx="0.78" cy="0.52" r="0.46">
+      <stop offset="0%" stop-color="#1E6068" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#0F353A" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rbn-bn-glow-amber" cx="0.93" cy="0.14" r="0.28">
+      <stop offset="0%" stop-color="#FFB347" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="rbn-bn-dots" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#8BF5E6" fill-opacity="0.08"/>
+    </pattern>
+    <linearGradient id="rbn-bn-logo-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-cyan" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="42%" stop-color="#2AD9C5"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-amber" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+      <stop offset="0%" stop-color="#FFE0A3"/>
+      <stop offset="50%" stop-color="#FFB347"/>
+      <stop offset="100%" stop-color="#B55200"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF4F6"/>
+      <stop offset="52%" stop-color="#A8B8BF"/>
+      <stop offset="100%" stop-color="#53656E"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-pearl" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#DDF2F2"/>
+      <stop offset="100%" stop-color="#9BBDC2"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-coral" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#FFC2CA"/>
+      <stop offset="52%" stop-color="#FF7889"/>
+      <stop offset="100%" stop-color="#9E2440"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-violet" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#E2D9FF"/>
+      <stop offset="52%" stop-color="#9F8CFF"/>
+      <stop offset="100%" stop-color="#4A32B8"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-card-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A282D"/>
+      <stop offset="100%" stop-color="#0E171A"/>
+    </linearGradient>
+    <linearGradient id="rbn-bn-card-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7FAFA"/>
+      <stop offset="100%" stop-color="#DFE8EA"/>
+    </linearGradient>
+    <filter id="rbn-bn-shadow" x="-25%" y="-25%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#03080A" flood-opacity="0.52"/>
+    </filter>
+    <clipPath id="rbn-bn-clip">
+      <rect x="0" y="0" width="1680" height="484"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#rbn-bn-clip)">
+    <!-- Background mirroring Cromaleta banner composition -->
+    <rect x="0" y="0" width="1680" height="484" fill="url(#rbn-bn-bg)"/>
+    <rect x="0" y="0" width="1680" height="484" fill="url(#rbn-bn-glow-teal)"/>
+    <rect x="0" y="0" width="1680" height="484" fill="url(#rbn-bn-glow-amber)"/>
+    <rect x="0" y="0" width="1680" height="484" fill="url(#rbn-bn-dots)"/>
+
+    <!-- LEFT BRAND BLOCK -->
+    <!-- Concept 1 Icon (scaled cleanly to 132x132) -->
+    <g transform="translate(88, 114)">
+      <rect x="0" y="0" width="132" height="132" rx="34" fill="url(#rbn-bn-logo-bg)" stroke="#8BF5E6" stroke-opacity="0.28" stroke-width="2"/>
+      <g transform="translate(4,4) scale(0.97)">
+        <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+              fill="url(#rbn-bn-cyan)" stroke="#071414" stroke-width="3.6" stroke-linejoin="round"/>
+        <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+        <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+      </g>
+    </g>
+
+    <!-- Custom vector wordmark "Curseta" (zero font dependency, matches bold geometric weight of Cromaleta) -->
+    <g transform="translate(248, 134)" fill="#F6F6F8">
+      <!-- C -->
+      <path d="M56 12 C48 4 38 0 26 0 C8 0 0 18 0 43 C0 68 11 86 35 86 C48 86 57 81 64 73 L53 60 C48 66 42 69 35 69 C23 69 19 58 19 43 C19 28 24 17 36 17 C42 17 48 20 52 25 L56 12 Z"/>
+      <!-- u -->
+      <path d="M74 24 H91 V57 C91 65 95 70 102 70 C110 70 115 64 115 55 V24 H132 V84 H116 V76 C112 82 105 86 96 86 C82 86 74 76 74 59 V24 Z"/>
+      <!-- r -->
+      <path d="M148 24 H164 V34 C168 27 174 22 183 22 C186 22 188 23 190 24 V41 C187 40 184 39 180 39 C171 39 165 46 165 56 V84 H148 V24 Z"/>
+      <!-- s -->
+      <path d="M196 67 C203 71 212 73 219 73 C225 73 229 70 229 66 C229 62 225 60 216 58 C203 55 196 50 196 40 C196 29 205 22 220 22 C229 22 237 25 243 29 L236 41 C231 38 225 36 220 36 C215 36 212 38 212 41 C212 44 216 46 225 48 C238 51 245 56 245 66 C245 78 235 86 219 86 C209 86 198 83 190 78 L196 67 Z"/>
+      <!-- e -->
+      <path d="M254 54 C254 35 267 22 285 22 C304 22 316 35 316 56 V59 H271 C272 68 278 73 288 73 C295 73 301 70 306 66 L313 76 C306 83 297 86 286 86 C267 86 254 73 254 54 Z M299 48 C299 40 293 35 285 35 C277 35 272 40 271 48 H299 Z"/>
+      <!-- t -->
+      <path d="M334 7 H351 V24 H366 V37 H351 V62 C351 68 354 71 360 71 C363 71 365 70 367 69 V83 C363 85 359 86 354 86 C341 86 334 78 334 64 V37 H322 V24 H334 V7 Z"/>
+      <!-- a -->
+      <path d="M374 68 C374 55 385 49 402 49 H415 V46 C415 39 410 35 402 35 C395 35 389 37 383 41 L377 30 C384 25 394 22 405 22 C422 22 431 31 431 47 V84 H415 V76 C410 82 403 86 394 86 C382 86 374 79 374 68 Z M415 62 V59 H403 C395 59 390 62 390 67 C390 71 394 74 400 74 C409 74 415 69 415 62 Z"/>
+    </g>
+
+    <!-- Sister italic serif tagline mirroring "Your folders, your way." -->
+    <text x="90" y="348" fill="#8BF5E6" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-style="italic" letter-spacing="-0.6">Your cursors, to the pixel.</text>
+
+    <!-- Subtle metadata pill row -->
+    <g transform="translate(92, 384)">
+      <rect x="0" y="0" width="136" height="32" rx="16" fill="#142328" stroke="#28464E" stroke-width="1.5"/>
+      <circle cx="18" cy="16" r="4" fill="#2AD9C5"/>
+      <text x="31" y="21" fill="#CBE7E9" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">.cur · .ani</text>
+
+      <rect x="148" y="0" width="130" height="32" rx="16" fill="#142328" stroke="#28464E" stroke-width="1.5"/>
+      <circle cx="166" cy="16" r="4" fill="#FFB347"/>
+      <text x="179" y="21" fill="#CBE7E9" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">Rust + Iced</text>
+
+      <rect x="290" y="0" width="142" height="32" rx="16" fill="#142328" stroke="#28464E" stroke-width="1.5"/>
+      <text x="310" y="21" fill="#A9C1C7" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14">100% offline · MIT</text>
+    </g>
+
+    <!-- RIGHT TILTED SHOWCASE GRID (echoing Cromaleta's tilted 3D folder collage) -->
+    <g transform="translate(1150, 236) rotate(-11)" filter="url(#rbn-bn-shadow)">
+
+      <!-- Row 1, Tile 1: Satin Cyan Pointer -->
+      <g transform="translate(-290, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-dark)" stroke="#2E4C54" stroke-width="2"/>
+        <circle cx="48" cy="40" r="14" fill="none" stroke="#FFB347" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="4 4"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="url(#rbn-bn-cyan)" stroke="#071414" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="47" cy="40" r="6" fill="#FFB347" stroke="#0A1114" stroke-width="2.5"/>
+      </g>
+
+      <!-- Row 1, Tile 2: Coral Hand -->
+      <g transform="translate(-96, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-dark)" stroke="#42323A" stroke-width="2"/>
+        <path d="M72 37 C72 30 84 30 84 37 V71 H86 C86 63 98 63 98 71 V76 H100 C100 69 111 69 111 76 V81 C112 75 122 76 122 83 V104 C122 122 109 132 89 132 C72 132 62 122 56 105 L49 87 C46 79 56 75 62 82 L70 92 V37 Z"
+              fill="url(#rbn-bn-coral)" stroke="#230C12" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="66" y="117" width="44" height="9" rx="4.5" fill="#FFE0E4" fill-opacity="0.82"/>
+        <circle cx="78" cy="33" r="6" fill="#FFB347" stroke="#0A1114" stroke-width="2.5"/>
+      </g>
+
+      <!-- Row 1, Tile 3: Light Porcelain Move Cross -->
+      <g transform="translate(98, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-light)" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M83 28 L103 49 H90 V76 H117 V63 L138 83 L117 103 V90 H90 V117 H103 L83 138 L63 117 H76 V90 H49 V103 L28 83 L49 63 V76 H76 V49 H63 Z"
+              fill="#0E2024" stroke="#0E2024" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="83" cy="83" r="10" fill="#2AD9C5"/>
+      </g>
+
+      <!-- Row 1, Tile 4: Violet Sibling Reference (subtle nod to Cromaleta) -->
+      <g transform="translate(292, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-dark)" stroke="#3D365A" stroke-width="2"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="url(#rbn-bn-violet)" stroke="#130E24" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="47" cy="40" r="6" fill="#FFE0A3" stroke="#130E24" stroke-width="2.5"/>
+      </g>
+
+      <!-- Row 2, Tile 1: Amber Wait Spinner -->
+      <g transform="translate(-210, -52)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-dark)" stroke="#4C3E2A" stroke-width="2"/>
+        <circle cx="83" cy="83" r="44" fill="none" stroke="#2D383D" stroke-width="14"/>
+        <path d="M83 39 A44 44 0 0 1 127 83" fill="none" stroke="url(#rbn-bn-amber)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M83 127 A44 44 0 0 1 45 105" fill="none" stroke="#2AD9C5" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="83" cy="83" r="8" fill="#F6F6F8"/>
+      </g>
+
+      <!-- Row 2, Tile 2: Brushed Steel I-Beam -->
+      <g transform="translate(-16, -52)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-light)" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M59 35 H107 V47 H90 V119 H107 V131 H59 V119 H76 V47 H59 Z"
+              fill="url(#rbn-bn-steel)" stroke="#0A171B" stroke-width="4.5" stroke-linejoin="round"/>
+        <rect x="68" y="80" width="30" height="6" rx="3" fill="#0FA39B"/>
+        <circle cx="83" cy="83" r="5" fill="#FFB347" stroke="#0A171B" stroke-width="2"/>
+      </g>
+
+      <!-- Row 2, Tile 3: Layered .ani Frames -->
+      <g transform="translate(178, -52)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-dark)" stroke="#2E4C54" stroke-width="2"/>
+        <path d="M72 42 L127 81 C130 83 129 88 125 89 L102 94 L112 116 L95 123 L85 101 L71 118 L64 46 Z"
+              fill="#0A646B" stroke="#071414" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M58 37 L113 76 C116 78 115 83 111 84 L88 89 L98 111 L81 118 L71 96 L57 113 L50 41 Z"
+              fill="#0FA39B" stroke="#071414" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M44 32 L99 71 C102 73 101 78 97 79 L74 84 L84 106 L67 113 L57 91 L43 108 L36 36 Z"
+              fill="url(#rbn-bn-pearl)" stroke="#071414" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="40" cy="34" r="5.5" fill="#FFB347" stroke="#071414" stroke-width="2"/>
+      </g>
+
+      <!-- Row 3, Tile 1: Optical Crosshair -->
+      <g transform="translate(-140, 141)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-dark)" stroke="#2E4C54" stroke-width="2"/>
+        <circle cx="83" cy="83" r="38" fill="none" stroke="#2AD9C5" stroke-width="7"/>
+        <g stroke="#F6F6F8" stroke-width="7" stroke-linecap="round">
+          <line x1="83" y1="26" x2="83" y2="54"/>
+          <line x1="83" y1="112" x2="83" y2="140"/>
+          <line x1="26" y1="83" x2="54" y2="83"/>
+          <line x1="112" y1="83" x2="140" y2="83"/>
+        </g>
+        <circle cx="83" cy="83" r="7" fill="#FFB347"/>
+      </g>
+
+      <!-- Row 3, Tile 2: Obsidian Dark Arrow -->
+      <g transform="translate(54, 141)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-card-light)" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="#10181B" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="47" cy="40" r="6" fill="#2AD9C5"/>
+      </g>
+
+      <!-- Row 3, Tile 3: Crisp Teal Pointer -->
+      <g transform="translate(248, 141)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#rbn-bn-cyan)" stroke="#E0FFFA" stroke-width="2"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="#0A171B" stroke="#F6F6F8" stroke-width="4" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- Subtle bottom hairline edge -->
+    <rect x="0" y="482" width="1680" height="2" fill="#2AD9C5" fill-opacity="0.24"/>
+  </g>
+</svg>
+      </div>
+      <div class="readme-copy">
+        <div><strong>EN:</strong> Curseta is a free, open-source parametric cursor studio built natively in Rust and Iced — no WebView, no telemetry, no background service.</div>
+        <div><strong>ES:</strong> Curseta es un estudio paramétrico de cursores gratuito y de código abierto hecho de forma nativa en Rust e Iced — sin WebView, sin telemetría y sin procesos en segundo plano.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="banco">
+    <div class="sec-head">
+      <h2>Banco interactivo de cursores</h2>
+      <p>Prueba tamaño real, acento, grosor de borde, sombra y retícula de <code>hotspot</code> sobre fondos oscuro, claro y cuadrícula.</p>
+    </div>
+
+    <div class="bench-panel">
+      <div class="controls-bar">
+        <div class="ctrl">
+          <label for="sizeSlider">Tamaño</label>
+          <input id="sizeSlider" type="range" min="16" max="96" step="1" value="48">
+          <span id="sizeReadout" class="readout">48 px</span>
+          <div class="size-presets" role="group" aria-label="Tamaños rápidos">
+            <button type="button" class="chip-btn" data-size="16">16</button>
+            <button type="button" class="chip-btn" data-size="24">24</button>
+            <button type="button" class="chip-btn" data-size="32">32</button>
+            <button type="button" class="chip-btn active" data-size="48">48</button>
+            <button type="button" class="chip-btn" data-size="64">64</button>
+            <button type="button" class="chip-btn" data-size="96">96</button>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <label for="accentPicker">Acento</label>
+          <div class="accent-dots" role="group" aria-label="Acentos rápidos">
+            <button type="button" class="accent-dot active" data-accent="#2AD9C5" style="background:#2AD9C5" title="Cian Láser #2AD9C5"></button>
+            <button type="button" class="accent-dot" data-accent="#FFB347" style="background:#FFB347" title="Ámbar #FFB347"></button>
+            <button type="button" class="accent-dot" data-accent="#6BC4FF" style="background:#6BC4FF" title="Glaciar #6BC4FF"></button>
+            <button type="button" class="accent-dot" data-accent="#FF7889" style="background:#FF7889" title="Coral #FF7889"></button>
+            <button type="button" class="accent-dot" data-accent="#B7A0FF" style="background:#B7A0FF" title="Violeta #B7A0FF"></button>
+            <button type="button" class="accent-dot" data-accent="#F4F4F6" style="background:#F4F4F6" title="Monocromo #F4F4F6"></button>
+          </div>
+          <input id="accentPicker" class="color-input" type="color" value="#2AD9C5" aria-label="Color de acento personalizado">
+          <span id="accentReadout" class="readout">#2AD9C5</span>
+        </div>
+
+        <div class="ctrl">
+          <label for="strokeSlider">Borde</label>
+          <input id="strokeSlider" type="range" min="1" max="4.5" step="0.25" value="2.25">
+          <span id="strokeReadout" class="readout">2.25</span>
+        </div>
+
+        <div class="ctrl">
+          <input id="hotspotToggle" type="checkbox" checked>
+          <label for="hotspotToggle">Hotspot</label>
+        </div>
+
+        <div class="ctrl">
+          <input id="shadowToggle" type="checkbox" checked>
+          <label for="shadowToggle">Sombra</label>
+        </div>
+      </div>
+
+      <div id="benchGrid" class="bench-grid"></div>
+    </div>
+
+    <div class="static-set-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 340" width="1080" height="340" role="img" aria-label="Curseta parametric cursor set preview: pointer, hand, ibeam, wait, move">
+  <defs>
+    <pattern id="csp-cs-dots" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1" fill="#8BF5E6" fill-opacity="0.12"/>
+    </pattern>
+    <linearGradient id="csp-cs-teal" x1="0.12" y1="0.06" x2="0.88" y2="0.94">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="40%" stop-color="#2AD9C5"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="csp-cs-pearl" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#E2F4F4"/>
+      <stop offset="100%" stop-color="#A8C6CA"/>
+    </linearGradient>
+    <linearGradient id="csp-cs-amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE1A6"/>
+      <stop offset="55%" stop-color="#FFB347"/>
+      <stop offset="100%" stop-color="#B55200"/>
+    </linearGradient>
+    <filter id="csp-cs-shadow" x="-30%" y="-30%" width="165%" height="165%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#020709" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Outer studio tray -->
+  <rect x="0" y="0" width="1080" height="340" rx="20" fill="#09090B" stroke="#29292D" stroke-width="1.5"/>
+
+  <!-- Header strip -->
+  <text x="34" y="42" fill="#F6F6F8" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="16" font-weight="700">Curseta · Parametric Cursor Set (5 core states)</text>
+  <text x="1046" y="42" text-anchor="end" fill="#9999A3" font-family="ui-monospace, 'Consolas', monospace" font-size="12">grid 32×32 · hotspot = amber · stroke 2.5px</text>
+
+  <!-- Card 1: Pointer / Flecha -->
+  <g transform="translate(30, 66)">
+    <rect x="0" y="0" width="188" height="236" rx="16" fill="#101518" stroke="#253941" stroke-width="1.5"/>
+    <rect x="10" y="10" width="168" height="156" rx="10" fill="url(#csp-cs-dots)"/>
+    <line x1="94" y1="10" x2="94" y2="166" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <line x1="10" y1="88" x2="178" y2="88" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <g filter="url(#csp-cs-shadow)">
+      <path d="M72 41 L130 81 C132 83 131 87 128 88 L101 93 L113 117 C114 120 113 123 110 124 L103 127 C100 128 97 127 96 124 L85 100 L69 116 C67 119 63 117 63 114 L64 44 C64 41 69 39 72 41 Z"
+            fill="url(#csp-cs-teal)" stroke="#071414" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M72 45 L122 79" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <!-- Hotspot reticle -->
+    <g transform="translate(67, 42)">
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#FFB347" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+      <circle cx="0" cy="0" r="3.8" fill="#FFB347" stroke="#071414" stroke-width="1.4"/>
+    </g>
+    <text x="94" y="190" text-anchor="middle" fill="#F6F6F8" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">Pointer · Flecha</text>
+    <text x="94" y="212" text-anchor="middle" fill="#8BF5E6" font-family="ui-monospace, 'Consolas', monospace" font-size="11">hotspot (4, 2)</text>
+  </g>
+
+  <!-- Card 2: Hand / Mano -->
+  <g transform="translate(238, 66)">
+    <rect x="0" y="0" width="188" height="236" rx="16" fill="#101518" stroke="#253941" stroke-width="1.5"/>
+    <rect x="10" y="10" width="168" height="156" rx="10" fill="url(#csp-cs-dots)"/>
+    <line x1="94" y1="10" x2="94" y2="166" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <line x1="10" y1="88" x2="178" y2="88" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <g filter="url(#csp-cs-shadow)">
+      <path d="M84 42 C84 35 96 35 96 42 V75 H98 C98 67 109 67 109 75 V80 H111 C111 73 121 73 121 80 V85 C122 79 131 80 131 87 V107 C131 124 118 134 99 134 C82 134 73 124 67 107 L61 90 C58 83 67 78 73 84 L82 94 V42 Z"
+            fill="url(#csp-cs-pearl)" stroke="#071414" stroke-width="3.6" stroke-linejoin="round"/>
+      <rect x="78" y="121" width="42" height="9" rx="4.5" fill="#2AD9C5"/>
+      <line x1="96" y1="77" x2="96" y2="95" stroke="#85A7AC" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="109" y1="81" x2="109" y2="96" stroke="#85A7AC" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="121" y1="85" x2="121" y2="97" stroke="#85A7AC" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(90, 38)">
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#FFB347" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+      <circle cx="0" cy="0" r="3.8" fill="#FFB347" stroke="#071414" stroke-width="1.4"/>
+    </g>
+    <text x="94" y="190" text-anchor="middle" fill="#F6F6F8" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">Hand · Mano</text>
+    <text x="94" y="212" text-anchor="middle" fill="#8BF5E6" font-family="ui-monospace, 'Consolas', monospace" font-size="11">hotspot (13, 3)</text>
+  </g>
+
+  <!-- Card 3: Text / I-Beam -->
+  <g transform="translate(446, 66)">
+    <rect x="0" y="0" width="188" height="236" rx="16" fill="#101518" stroke="#253941" stroke-width="1.5"/>
+    <rect x="10" y="10" width="168" height="156" rx="10" fill="url(#csp-cs-dots)"/>
+    <line x1="94" y1="10" x2="94" y2="166" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <line x1="10" y1="88" x2="178" y2="88" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <g filter="url(#csp-cs-shadow)">
+      <path d="M74 44 H114 V55 H100 V121 H114 V132 H74 V121 H88 V55 H74 Z"
+            fill="url(#csp-cs-pearl)" stroke="#071414" stroke-width="3.6" stroke-linejoin="round"/>
+      <rect x="81" y="84.5" width="26" height="7" rx="3.5" fill="#2AD9C5"/>
+    </g>
+    <g transform="translate(94, 88)">
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#FFB347" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+      <circle cx="0" cy="0" r="3.8" fill="#FFB347" stroke="#071414" stroke-width="1.4"/>
+    </g>
+    <text x="94" y="190" text-anchor="middle" fill="#F6F6F8" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">Text · I-Beam</text>
+    <text x="94" y="212" text-anchor="middle" fill="#8BF5E6" font-family="ui-monospace, 'Consolas', monospace" font-size="11">hotspot (16, 16)</text>
+  </g>
+
+  <!-- Card 4: Wait / Espera -->
+  <g transform="translate(654, 66)">
+    <rect x="0" y="0" width="188" height="236" rx="16" fill="#101518" stroke="#253941" stroke-width="1.5"/>
+    <rect x="10" y="10" width="168" height="156" rx="10" fill="url(#csp-cs-dots)"/>
+    <line x1="94" y1="10" x2="94" y2="166" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <line x1="10" y1="88" x2="178" y2="88" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <g filter="url(#csp-cs-shadow)">
+      <circle cx="94" cy="88" r="36" fill="none" stroke="#203137" stroke-width="12"/>
+      <path d="M94 52 A36 36 0 0 1 130 88" fill="none" stroke="url(#csp-cs-teal)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M94 124 A36 36 0 0 1 62 104" fill="none" stroke="url(#csp-cs-amber)" stroke-width="12" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(94, 88)">
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#FFB347" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+      <circle cx="0" cy="0" r="3.8" fill="#FFB347" stroke="#071414" stroke-width="1.4"/>
+    </g>
+    <text x="94" y="190" text-anchor="middle" fill="#F6F6F8" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">Wait · Espera (.ani)</text>
+    <text x="94" y="212" text-anchor="middle" fill="#8BF5E6" font-family="ui-monospace, 'Consolas', monospace" font-size="11">hotspot (16, 16)</text>
+  </g>
+
+  <!-- Card 5: Move / Mover -->
+  <g transform="translate(862, 66)">
+    <rect x="0" y="0" width="188" height="236" rx="16" fill="#101518" stroke="#253941" stroke-width="1.5"/>
+    <rect x="10" y="10" width="168" height="156" rx="10" fill="url(#csp-cs-dots)"/>
+    <line x1="94" y1="10" x2="94" y2="166" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <line x1="10" y1="88" x2="178" y2="88" stroke="#2AD9C5" stroke-opacity="0.10" stroke-width="1"/>
+    <g filter="url(#csp-cs-shadow)">
+      <path d="M94 42 L111 60 H100 V82 H122 V71 L140 88 L122 105 V94 H100 V116 H111 L94 134 L77 116 H88 V94 H66 V105 L48 88 L66 71 V82 H88 V60 H77 Z"
+            fill="url(#csp-cs-teal)" stroke="#071414" stroke-width="3.6" stroke-linejoin="round"/>
+    </g>
+    <g transform="translate(94, 88)">
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#FFB347" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+      <circle cx="0" cy="0" r="3.8" fill="#FFB347" stroke="#071414" stroke-width="1.4"/>
+    </g>
+    <text x="94" y="190" text-anchor="middle" fill="#F6F6F8" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">Move · Mover</text>
+    <text x="94" y="212" text-anchor="middle" fill="#8BF5E6" font-family="ui-monospace, 'Consolas', monospace" font-size="11">hotspot (16, 16)</text>
+  </g>
+</svg>
+    </div>
+  </section>
+
+  <section id="iced">
+    <div class="sec-head">
+      <h2>Snippet de tokens para Rust / Iced</h2>
+      <p>Valores <code>srgb_f32</code> extraídos directamente de <code>tokens.json</code>.</p>
+    </div>
+    <pre class="code-block">iced::theme::Palette {
+    background: iced::Color::from_rgb(0.0353, 0.0353, 0.0431), // #09090B amoled.canvas
+    text:       iced::Color::from_rgb(0.9647, 0.9647, 0.9725), // #F6F6F8 amoled.text
+    primary:    iced::Color::from_rgb(0.1647, 0.8510, 0.7725), // #2AD9C5 accents.teal.on_dark
+    success:    iced::Color::from_rgb(0.3843, 0.8745, 0.7059), // #62DFB4 semantic.good_dark
+    warning:    iced::Color::from_rgb(1.0000, 0.7020, 0.2784), // #FFB347 semantic.hotspot_dark
+    danger:     iced::Color::from_rgb(1.0000, 0.6039, 0.6196), // #FF9A9E semantic.danger_dark
+}</pre>
+  </section>
+
+  <footer>
+    <span>Curseta · Propuesta de identidad visual para <code>labs/cursor-studio/brand/</code></span>
+    <span>Archivo 100 % local y autocontenido · Cero peticiones de red</span>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeToggle');
+  const toast = document.getElementById('toast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  themeBtn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    themeBtn.textContent = next === 'dark' ? 'Tema: Oscuro' : 'Tema: Claro';
+  });
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  document.querySelectorAll('.swatch').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const hex = btn.getAttribute('data-hex');
+      let copied = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(hex);
+          copied = true;
+        } catch (_) {
+          copied = fallbackCopy(hex);
+        }
+      } else {
+        copied = fallbackCopy(hex);
+      }
+      btn.classList.add('copied');
+      setTimeout(() => btn.classList.remove('copied'), 900);
+      showToast(copied ? `Copiado: ${hex}` : `HEX: ${hex}`);
+    });
+  });
+
+  // Interactive Cursor Bench
+  const state = {
+    size: 48,
+    accent: '#2AD9C5',
+    stroke: 2.25,
+    hotspot: true,
+    shadow: true
+  };
+
+  const cursors = [
+    {
+      id: 'pointer',
+      name: 'Pointer · Flecha',
+      hs: [4, 2],
+      hx: 6, hy: 4,
+      draw: (accent, stroke) => `
+        <path d="M6 4 L25 17 C26 17.7 25.5 19.3 24.3 19.6 L16.2 21.1 L20.1 28.4 C20.5 29.2 20.1 30.2 19.3 30.6 L17.3 31.4 C16.5 31.7 15.5 31.3 15.1 30.5 L11.4 23.1 L6.4 28 C5.5 28.9 4.2 28.3 4.2 27.1 L4.4 5.2 C4.4 4 5.2 3.4 6 4 Z"
+              fill="${accent}" stroke="#071414" stroke-width="${stroke}" stroke-linejoin="round"/>
+        <path d="M6.8 6.4 L21.6 16.5" stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="1.2" stroke-linecap="round"/>`
+    },
+    {
+      id: 'hand',
+      name: 'Hand · Mano',
+      hs: [13, 3],
+      hx: 13, hy: 4,
+      draw: (accent, stroke) => `
+        <path d="M11 4 C11 2.2 15 2.2 15 4 V14 H15.5 C15.5 11.4 19.2 11.4 19.2 14 V15.4 H19.8 C19.8 13.2 23.2 13.2 23.2 15.4 V16.8 C23.5 15 26.5 15.2 26.5 17.4 V23.4 C26.5 28 22.8 30.4 17.3 30.4 C12.4 30.4 9.7 27.9 7.8 23.1 L5.9 18.2 C5 16.1 7.6 14.5 9.3 16.4 L11 18.8 Z"
+              fill="#F2FAFA" stroke="#071414" stroke-width="${stroke}" stroke-linejoin="round"/>
+        <rect x="11.2" y="25.6" width="12.2" height="2.8" rx="1.4" fill="${accent}"/>`
+    },
+    {
+      id: 'ibeam',
+      name: 'Text · I-Beam',
+      hs: [16, 16],
+      hx: 16, hy: 16,
+      draw: (accent, stroke) => `
+        <path d="M10.5 4.5 H21.5 V8.2 H17.8 V23.8 H21.5 V27.5 H10.5 V23.8 H14.2 V8.2 H10.5 Z"
+              fill="#F2FAFA" stroke="#071414" stroke-width="${stroke}" stroke-linejoin="round"/>
+        <rect x="12.2" y="14.7" width="7.6" height="2.6" rx="1.3" fill="${accent}"/>`
+    },
+    {
+      id: 'wait',
+      name: 'Wait · Espera',
+      hs: [16, 16],
+      hx: 16, hy: 16,
+      draw: (accent, stroke) => `
+        <circle cx="16" cy="16" r="10.2" fill="none" stroke="#1E2B30" stroke-width="${stroke + 2.8}"/>
+        <path d="M16 5.8 A10.2 10.2 0 0 1 26.2 16" fill="none" stroke="${accent}" stroke-width="${stroke + 2.2}" stroke-linecap="round"/>
+        <path d="M16 26.2 A10.2 10.2 0 0 1 7.2 21.1" fill="none" stroke="#FFB347" stroke-width="${stroke + 2.2}" stroke-linecap="round"/>`
+    },
+    {
+      id: 'move',
+      name: 'Move · Mover',
+      hs: [16, 16],
+      hx: 16, hy: 16,
+      draw: (accent, stroke) => `
+        <path d="M16 3.5 L20.8 8.6 H17.8 V14.2 H23.4 V11.2 L28.5 16 L23.4 20.8 V17.8 H17.8 V23.4 H20.8 L16 28.5 L11.2 23.4 H14.2 V17.8 H8.6 V20.8 L3.5 16 L8.6 11.2 V14.2 H14.2 V8.6 H11.2 Z"
+              fill="${accent}" stroke="#071414" stroke-width="${stroke}" stroke-linejoin="round"/>`
+    }
+  ];
+
+  const benchGrid = document.getElementById('benchGrid');
+  const sizeSlider = document.getElementById('sizeSlider');
+  const sizeReadout = document.getElementById('sizeReadout');
+  const accentPicker = document.getElementById('accentPicker');
+  const accentReadout = document.getElementById('accentReadout');
+  const strokeSlider = document.getElementById('strokeSlider');
+  const strokeReadout = document.getElementById('strokeReadout');
+  const hotspotToggle = document.getElementById('hotspotToggle');
+  const shadowToggle = document.getElementById('shadowToggle');
+
+  function makeCursorSvg(c) {
+    const hsSvg = state.hotspot
+      ? `<circle cx="${c.hx}" cy="${c.hy}" r="3.6" fill="none" stroke="#FFB347" stroke-width="1" stroke-dasharray="1.6 1.2"/><circle cx="${c.hx}" cy="${c.hy}" r="1.4" fill="#FFB347" stroke="#071414" stroke-width="0.6"/>`
+      : '';
+    const filterCss = state.shadow ? 'filter: drop-shadow(0 2px 3px rgba(0,0,0,0.48));' : '';
+    return `<svg class="preview-cursor-svg" data-cursor="${c.id}" width="${state.size}" height="${state.size}" viewBox="-2 -2 36 36" style="${filterCss}" aria-hidden="true">${c.draw(state.accent, state.stroke)}${hsSvg}</svg>`;
+  }
+
+  function renderBench() {
+    sizeReadout.textContent = `${state.size} px`;
+    accentReadout.textContent = state.accent.toUpperCase();
+    strokeReadout.textContent = state.stroke.toFixed(2);
+    benchGrid.innerHTML = cursors.map(c => `
+      <article class="cursor-card">
+        <div class="cursor-card-title">
+          <span>${c.name}</span>
+          <code>(${c.hs[0]}, ${c.hs[1]})</code>
+        </div>
+        <div class="test-well dark"><span class="well-tag">DARK</span>${makeCursorSvg(c)}</div>
+        <div class="test-well light"><span class="well-tag">LIGHT</span>${makeCursorSvg(c)}</div>
+        <div class="test-well checker"><span class="well-tag">ALPHA</span>${makeCursorSvg(c)}</div>
+      </article>
+    `).join('');
+  }
+
+  function syncSizeButtons() {
+    document.querySelectorAll('.chip-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.size) === state.size);
+    });
+  }
+
+  function syncAccentDots() {
+    document.querySelectorAll('.accent-dot').forEach(b => {
+      b.classList.toggle('active', b.dataset.accent.toUpperCase() === state.accent.toUpperCase());
+    });
+  }
+
+  sizeSlider.addEventListener('input', () => {
+    state.size = Number(sizeSlider.value);
+    syncSizeButtons();
+    renderBench();
+  });
+
+  document.querySelectorAll('.chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.size = Number(btn.dataset.size);
+      sizeSlider.value = state.size;
+      syncSizeButtons();
+      renderBench();
+    });
+  });
+
+  document.querySelectorAll('.accent-dot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.accent = btn.dataset.accent;
+      accentPicker.value = state.accent;
+      syncAccentDots();
+      renderBench();
+    });
+  });
+
+  accentPicker.addEventListener('input', () => {
+    state.accent = accentPicker.value;
+    syncAccentDots();
+    renderBench();
+  });
+
+  strokeSlider.addEventListener('input', () => {
+    state.stroke = Number(strokeSlider.value);
+    renderBench();
+  });
+
+  hotspotToggle.addEventListener('change', () => {
+    state.hotspot = hotspotToggle.checked;
+    renderBench();
+  });
+
+  shadowToggle.addEventListener('change', () => {
+    state.shadow = shadowToggle.checked;
+    renderBench();
+  });
+
+  renderBench();
+})();
+</script>
+</body>
+</html>

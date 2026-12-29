@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 484" width="1680" height="484" role="img" aria-label="Curseta — Your cursors, to the pixel.">
+  <defs>
+    <linearGradient id="bn-bg" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#0A1114"/>
+      <stop offset="48%" stop-color="#0C171B"/>
+      <stop offset="100%" stop-color="#132D33"/>
+    </linearGradient>
+    <radialGradient id="bn-glow-teal" cx="0.78" cy="0.52" r="0.46">
+      <stop offset="0%" stop-color="#1E6068" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#0F353A" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bn-glow-amber" cx="0.93" cy="0.14" r="0.28">
+      <stop offset="0%" stop-color="#FFB347" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0A1114" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="bn-dots" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#8BF5E6" fill-opacity="0.08"/>
+    </pattern>
+    <linearGradient id="bn-logo-bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3C535C"/>
+      <stop offset="28%" stop-color="#182429"/>
+      <stop offset="100%" stop-color="#0A1114"/>
+    </linearGradient>
+    <linearGradient id="bn-cyan" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#9FFBF0"/>
+      <stop offset="42%" stop-color="#2AD9C5"/>
+      <stop offset="100%" stop-color="#0A646B"/>
+    </linearGradient>
+    <linearGradient id="bn-amber" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+      <stop offset="0%" stop-color="#FFE0A3"/>
+      <stop offset="50%" stop-color="#FFB347"/>
+      <stop offset="100%" stop-color="#B55200"/>
+    </linearGradient>
+    <linearGradient id="bn-steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF4F6"/>
+      <stop offset="52%" stop-color="#A8B8BF"/>
+      <stop offset="100%" stop-color="#53656E"/>
+    </linearGradient>
+    <linearGradient id="bn-pearl" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#DDF2F2"/>
+      <stop offset="100%" stop-color="#9BBDC2"/>
+    </linearGradient>
+    <linearGradient id="bn-coral" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#FFC2CA"/>
+      <stop offset="52%" stop-color="#FF7889"/>
+      <stop offset="100%" stop-color="#9E2440"/>
+    </linearGradient>
+    <linearGradient id="bn-violet" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#E2D9FF"/>
+      <stop offset="52%" stop-color="#9F8CFF"/>
+      <stop offset="100%" stop-color="#4A32B8"/>
+    </linearGradient>
+    <linearGradient id="bn-card-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A282D"/>
+      <stop offset="100%" stop-color="#0E171A"/>
+    </linearGradient>
+    <linearGradient id="bn-card-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7FAFA"/>
+      <stop offset="100%" stop-color="#DFE8EA"/>
+    </linearGradient>
+    <filter id="bn-shadow" x="-25%" y="-25%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#03080A" flood-opacity="0.52"/>
+    </filter>
+    <clipPath id="bn-clip">
+      <rect x="0" y="0" width="1680" height="484"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bn-clip)">
+    <!-- Background mirroring Cromaleta banner composition -->
+    <rect x="0" y="0" width="1680" height="484" fill="url(#bn-bg)"/>
+    <rect x="0" y="0" width="1680" height="484" fill="url(#bn-glow-teal)"/>
+    <rect x="0" y="0" width="1680" height="484" fill="url(#bn-glow-amber)"/>
+    <rect x="0" y="0" width="1680" height="484" fill="url(#bn-dots)"/>
+
+    <!-- LEFT BRAND BLOCK -->
+    <!-- Concept 1 Icon (scaled cleanly to 132x132) -->
+    <g transform="translate(88, 114)">
+      <rect x="0" y="0" width="132" height="132" rx="34" fill="url(#bn-logo-bg)" stroke="#8BF5E6" stroke-opacity="0.28" stroke-width="2"/>
+      <g transform="translate(4,4) scale(0.97)">
+        <path d="M35 28 C33 25 36 22 39 24 L98 63 C101 65 100 70 96 71 L68 77 L81 100 C83 103 81 107 78 109 L69 113 C66 114 62 113 61 109 L49 85 L34 103 C31 106 27 104 27 100 L29 31 C29 29 33 26 35 28 Z"
+              fill="url(#bn-cyan)" stroke="#071414" stroke-width="3.6" stroke-linejoin="round"/>
+        <path d="M37 29 L91 65" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="31" cy="27" r="9.5" fill="#0A1114"/>
+        <circle cx="31" cy="27" r="6.5" fill="#FFB347"/>
+      </g>
+    </g>
+
+    <!-- Custom vector wordmark "Curseta" (zero font dependency, matches bold geometric weight of Cromaleta) -->
+    <g transform="translate(248, 134)" fill="#F6F6F8">
+      <!-- C -->
+      <path d="M56 12 C48 4 38 0 26 0 C8 0 0 18 0 43 C0 68 11 86 35 86 C48 86 57 81 64 73 L53 60 C48 66 42 69 35 69 C23 69 19 58 19 43 C19 28 24 17 36 17 C42 17 48 20 52 25 L56 12 Z"/>
+      <!-- u -->
+      <path d="M74 24 H91 V57 C91 65 95 70 102 70 C110 70 115 64 115 55 V24 H132 V84 H116 V76 C112 82 105 86 96 86 C82 86 74 76 74 59 V24 Z"/>
+      <!-- r -->
+      <path d="M148 24 H164 V34 C168 27 174 22 183 22 C186 22 188 23 190 24 V41 C187 40 184 39 180 39 C171 39 165 46 165 56 V84 H148 V24 Z"/>
+      <!-- s -->
+      <path d="M196 67 C203 71 212 73 219 73 C225 73 229 70 229 66 C229 62 225 60 216 58 C203 55 196 50 196 40 C196 29 205 22 220 22 C229 22 237 25 243 29 L236 41 C231 38 225 36 220 36 C215 36 212 38 212 41 C212 44 216 46 225 48 C238 51 245 56 245 66 C245 78 235 86 219 86 C209 86 198 83 190 78 L196 67 Z"/>
+      <!-- e -->
+      <path d="M254 54 C254 35 267 22 285 22 C304 22 316 35 316 56 V59 H271 C272 68 278 73 288 73 C295 73 301 70 306 66 L313 76 C306 83 297 86 286 86 C267 86 254 73 254 54 Z M299 48 C299 40 293 35 285 35 C277 35 272 40 271 48 H299 Z"/>
+      <!-- t -->
+      <path d="M334 7 H351 V24 H366 V37 H351 V62 C351 68 354 71 360 71 C363 71 365 70 367 69 V83 C363 85 359 86 354 86 C341 86 334 78 334 64 V37 H322 V24 H334 V7 Z"/>
+      <!-- a -->
+      <path d="M374 68 C374 55 385 49 402 49 H415 V46 C415 39 410 35 402 35 C395 35 389 37 383 41 L377 30 C384 25 394 22 405 22 C422 22 431 31 431 47 V84 H415 V76 C410 82 403 86 394 86 C382 86 374 79 374 68 Z M415 62 V59 H403 C395 59 390 62 390 67 C390 71 394 74 400 74 C409 74 415 69 415 62 Z"/>
+    </g>
+
+    <!-- Sister italic serif tagline mirroring "Your folders, your way." -->
+    <text x="90" y="348" fill="#8BF5E6" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-style="italic" letter-spacing="-0.6">Your cursors, to the pixel.</text>
+
+    <!-- Subtle metadata pill row -->
+    <g transform="translate(92, 384)">
+      <rect x="0" y="0" width="136" height="32" rx="16" fill="#142328" stroke="#28464E" stroke-width="1.5"/>
+      <circle cx="18" cy="16" r="4" fill="#2AD9C5"/>
+      <text x="31" y="21" fill="#CBE7E9" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">.cur · .ani</text>
+
+      <rect x="148" y="0" width="130" height="32" rx="16" fill="#142328" stroke="#28464E" stroke-width="1.5"/>
+      <circle cx="166" cy="16" r="4" fill="#FFB347"/>
+      <text x="179" y="21" fill="#CBE7E9" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">Rust + Iced</text>
+
+      <rect x="290" y="0" width="142" height="32" rx="16" fill="#142328" stroke="#28464E" stroke-width="1.5"/>
+      <text x="310" y="21" fill="#A9C1C7" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="14">100% offline · MIT</text>
+    </g>
+
+    <!-- RIGHT TILTED SHOWCASE GRID (echoing Cromaleta's tilted 3D folder collage) -->
+    <g transform="translate(1150, 236) rotate(-11)" filter="url(#bn-shadow)">
+
+      <!-- Row 1, Tile 1: Satin Cyan Pointer -->
+      <g transform="translate(-290, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-dark)" stroke="#2E4C54" stroke-width="2"/>
+        <circle cx="48" cy="40" r="14" fill="none" stroke="#FFB347" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="4 4"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="url(#bn-cyan)" stroke="#071414" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="47" cy="40" r="6" fill="#FFB347" stroke="#0A1114" stroke-width="2.5"/>
+      </g>
+
+      <!-- Row 1, Tile 2: Coral Hand -->
+      <g transform="translate(-96, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-dark)" stroke="#42323A" stroke-width="2"/>
+        <path d="M72 37 C72 30 84 30 84 37 V71 H86 C86 63 98 63 98 71 V76 H100 C100 69 111 69 111 76 V81 C112 75 122 76 122 83 V104 C122 122 109 132 89 132 C72 132 62 122 56 105 L49 87 C46 79 56 75 62 82 L70 92 V37 Z"
+              fill="url(#bn-coral)" stroke="#230C12" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="66" y="117" width="44" height="9" rx="4.5" fill="#FFE0E4" fill-opacity="0.82"/>
+        <circle cx="78" cy="33" r="6" fill="#FFB347" stroke="#0A1114" stroke-width="2.5"/>
+      </g>
+
+      <!-- Row 1, Tile 3: Light Porcelain Move Cross -->
+      <g transform="translate(98, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-light)" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M83 28 L103 49 H90 V76 H117 V63 L138 83 L117 103 V90 H90 V117 H103 L83 138 L63 117 H76 V90 H49 V103 L28 83 L49 63 V76 H76 V49 H63 Z"
+              fill="#0E2024" stroke="#0E2024" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="83" cy="83" r="10" fill="#2AD9C5"/>
+      </g>
+
+      <!-- Row 1, Tile 4: Violet Sibling Reference (subtle nod to Cromaleta) -->
+      <g transform="translate(292, -245)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-dark)" stroke="#3D365A" stroke-width="2"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="url(#bn-violet)" stroke="#130E24" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="47" cy="40" r="6" fill="#FFE0A3" stroke="#130E24" stroke-width="2.5"/>
+      </g>
+
+      <!-- Row 2, Tile 1: Amber Wait Spinner -->
+      <g transform="translate(-210, -52)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-dark)" stroke="#4C3E2A" stroke-width="2"/>
+        <circle cx="83" cy="83" r="44" fill="none" stroke="#2D383D" stroke-width="14"/>
+        <path d="M83 39 A44 44 0 0 1 127 83" fill="none" stroke="url(#bn-amber)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M83 127 A44 44 0 0 1 45 105" fill="none" stroke="#2AD9C5" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="83" cy="83" r="8" fill="#F6F6F8"/>
+      </g>
+
+      <!-- Row 2, Tile 2: Brushed Steel I-Beam -->
+      <g transform="translate(-16, -52)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-light)" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M59 35 H107 V47 H90 V119 H107 V131 H59 V119 H76 V47 H59 Z"
+              fill="url(#bn-steel)" stroke="#0A171B" stroke-width="4.5" stroke-linejoin="round"/>
+        <rect x="68" y="80" width="30" height="6" rx="3" fill="#0FA39B"/>
+        <circle cx="83" cy="83" r="5" fill="#FFB347" stroke="#0A171B" stroke-width="2"/>
+      </g>
+
+      <!-- Row 2, Tile 3: Layered .ani Frames -->
+      <g transform="translate(178, -52)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-dark)" stroke="#2E4C54" stroke-width="2"/>
+        <path d="M72 42 L127 81 C130 83 129 88 125 89 L102 94 L112 116 L95 123 L85 101 L71 118 L64 46 Z"
+              fill="#0A646B" stroke="#071414" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M58 37 L113 76 C116 78 115 83 111 84 L88 89 L98 111 L81 118 L71 96 L57 113 L50 41 Z"
+              fill="#0FA39B" stroke="#071414" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M44 32 L99 71 C102 73 101 78 97 79 L74 84 L84 106 L67 113 L57 91 L43 108 L36 36 Z"
+              fill="url(#bn-pearl)" stroke="#071414" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="40" cy="34" r="5.5" fill="#FFB347" stroke="#071414" stroke-width="2"/>
+      </g>
+
+      <!-- Row 3, Tile 1: Optical Crosshair -->
+      <g transform="translate(-140, 141)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-dark)" stroke="#2E4C54" stroke-width="2"/>
+        <circle cx="83" cy="83" r="38" fill="none" stroke="#2AD9C5" stroke-width="7"/>
+        <g stroke="#F6F6F8" stroke-width="7" stroke-linecap="round">
+          <line x1="83" y1="26" x2="83" y2="54"/>
+          <line x1="83" y1="112" x2="83" y2="140"/>
+          <line x1="26" y1="83" x2="54" y2="83"/>
+          <line x1="112" y1="83" x2="140" y2="83"/>
+        </g>
+        <circle cx="83" cy="83" r="7" fill="#FFB347"/>
+      </g>
+
+      <!-- Row 3, Tile 2: Obsidian Dark Arrow -->
+      <g transform="translate(54, 141)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-card-light)" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="#10181B" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="47" cy="40" r="6" fill="#2AD9C5"/>
+      </g>
+
+      <!-- Row 3, Tile 3: Crisp Teal Pointer -->
+      <g transform="translate(248, 141)">
+        <rect x="0" y="0" width="166" height="166" rx="34" fill="url(#bn-cyan)" stroke="#E0FFFA" stroke-width="2"/>
+        <path d="M51 39 L122 87 C125 89 124 94 120 95 L87 101 L101 129 C103 132 101 136 98 137 L90 140 C87 141 83 140 81 137 L68 109 L50 128 C47 131 43 129 43 125 L43 43 C43 39 48 37 51 39 Z"
+              fill="#0A171B" stroke="#F6F6F8" stroke-width="4" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- Subtle bottom hairline edge -->
+    <rect x="0" y="482" width="1680" height="2" fill="#2AD9C5" fill-opacity="0.24"/>
+  </g>
+</svg>

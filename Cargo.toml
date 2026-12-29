@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+# Sin símbolos ni compilación incremental: los `target` de Rust crecen sin medida.
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1
+
+# Descomprimir y descodificar sin optimizar hace lentas las pruebas.
+[profile.dev.package."*"]
+opt-level = 2

@@ -1,0 +1,11 @@
+[
+  { "name": "Bibata", "author": "Abdulkaiz Khatri", "license": "GPL-3.0", "page": "https://github.com/ful1e5/Bibata_Cursor", "begins": ["Bibata"], "note": null },
+  { "name": "Phinger Cursors", "author": "Philipp Schaffrath", "license": "CC-BY-SA-4.0", "page": "https://github.com/phisch/phinger-cursors", "begins": ["Phinger"], "note": null },
+  { "name": "Vimix Cursors", "author": "vinceliuice", "license": "GPL-3.0", "page": "https://github.com/vinceliuice/Vimix-cursors", "begins": ["Vimix"], "note": "Based on Capitaine Cursors." },
+  { "name": "Volantes Cursors", "author": "varlesh", "license": "GPL-2.0", "page": "https://github.com/varlesh/volantes-cursors", "begins": ["Volantes"], "note": null },
+  { "name": "Oreo Cursors", "author": "varlesh", "license": "GPL-2.0", "page": "https://github.com/varlesh/oreo-cursors", "begins": ["Oreo"], "note": null },
+  { "name": "Catppuccin Cursors", "author": "Catppuccin", "license": "GPL-2.0", "page": "https://github.com/catppuccin/cursors", "begins": ["Catppuccin"], "note": null },
+  { "name": "Nordzy Cursors", "author": "Guillaume Boehm", "license": "GPL-3.0", "page": "https://github.com/guillaumeboehm/Nordzy-cursors", "begins": ["Nordzy"], "note": null },
+  { "name": "Capitaine Cursors", "author": "Keefer Rourke", "license": null, "page": "https://github.com/keeferrourke/capitaine-cursors", "begins": ["Capitaine"], "note": "Based on KDE Breeze, whose licence it takes. Its COPYING file has the details." },
+  { "name": "Posy's Cursor", "author": "Michiel de Boer (Posy)", "license": null, "page": "https://www.michieldb.nl/other/cursors/", "begins": ["Posy"], "note": "Its licence has not been checked. Read the page of the author." }
+]

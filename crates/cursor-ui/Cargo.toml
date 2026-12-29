@@ -1,0 +1,30 @@
+[package]
+name = "cursor-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "curseta-app"
+path = "src/main.rs"
+
+[dependencies]
+cursor-core = { path = "../cursor-core" }
+# Drawn by the processor: small pictures do not need a graphics card, and it would take hundreds of megabytes.
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "crisp", "image-without-codecs", "smol", "x11", "wayland"] }
+open = "5"
+png = "0.18"
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+cursor-windows = { path = "../cursor-windows" }
+
+[dev-dependencies]
+iced_test = { version = "0.14", default-features = false }
+tempfile = "3"
+
+[lints]
+workspace = true

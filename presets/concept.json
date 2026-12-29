@@ -1,0 +1,7 @@
+[
+  { "role": "Arrow", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [5, 3] },
+  { "role": "Hand", "fill": ["#F6F6F8", "#C9D6D6"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [11, 3] },
+  { "role": "IBeam", "fill": ["#F6F6F8", "#C9D6D6"], "border": "#071013", "border_width": 1.2, "shadow": 0.25, "hotspot": [16, 16] },
+  { "role": "Wait", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.2, "shadow": 0.25, "hotspot": [16, 16] },
+  { "role": "SizeAll", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.2, "shadow": 0.25, "hotspot": [16, 16] }
+]
