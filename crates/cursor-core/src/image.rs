@@ -131,6 +131,14 @@ impl Pointer {
         Ok(Self { frames, steps })
     }
 
+    pub(crate) fn pixel_bytes(&self) -> u64 {
+        self.frames
+            .iter()
+            .flat_map(|frame| frame.images())
+            .map(|image| image.pixels().len() as u64)
+            .sum()
+    }
+
     pub fn frames(&self) -> &[Frame] {
         &self.frames
     }
@@ -176,16 +184,34 @@ impl<'a> Bytes<'a> {
 }
 
 /// How much picture a file may unfold into.
-#[derive(Default)]
-pub(crate) struct Budget(u64);
+pub(crate) struct Budget {
+    pub spent: u64,
+    allowance: u64,
+}
+
+impl Default for Budget {
+    fn default() -> Self {
+        Self::new(u64::MAX)
+    }
+}
 
 impl Budget {
-    pub fn take(&mut self, width: u32, height: u32) -> Result<()> {
-        self.0 += u64::from(width) * u64::from(height) * 4;
-        if self.0 > limits::PIXEL_BYTES {
-            Err(Error::TooLarge("the picture"))
-        } else {
-            Ok(())
+    pub fn new(allowance: u64) -> Self {
+        Self {
+            spent: 0,
+            allowance,
         }
+    }
+
+    pub fn take(&mut self, width: u32, height: u32) -> Result<()> {
+        let spent = self.spent + u64::from(width) * u64::from(height) * 4;
+        if spent > self.allowance {
+            return Err(Error::TooLarge("the pack pixels"));
+        }
+        if spent > limits::PIXEL_BYTES {
+            return Err(Error::TooLarge("the picture"));
+        }
+        self.spent = spent;
+        Ok(())
     }
 }

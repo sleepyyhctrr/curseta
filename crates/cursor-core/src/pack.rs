@@ -3,7 +3,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Error, Pointer, Result, Role, inf, limits, read};
+use crate::image::Budget;
+use crate::import::ImportBudget;
+use crate::{Error, Pointer, Result, Role, files, inf, limits, read_with};
 
 /// Who made a pack and under which conditions. Unknown is said as unknown, never guessed.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,13 +107,11 @@ impl Pack {
         if path.is_dir() {
             return Self::open_folder(path);
         }
-        let size = path.metadata().map_err(Error::io(path))?.len();
-        if size > limits::PACK_BYTES {
-            return Err(Error::TooLarge("the pack"));
-        }
-        let mut packs = Self::find(&crate::archive::unpack(
-            &std::fs::read(path).map_err(Error::io(path))?,
-        )?)?;
+        let mut budget = ImportBudget::default();
+        let data = files::read_limited(path, budget.remaining())?;
+        budget.bytes(data.len() as u64)?;
+        let files = crate::archive::unpack_with(&data, &mut budget)?;
+        let mut packs = Self::find_with(&files, &mut budget)?;
         let name = path
             .file_name()
             .and_then(|n| n.to_str())
@@ -136,11 +136,18 @@ impl Pack {
 
     /// Finds the packs that there are in some files. A download often brings several sizes or colours, each one in its folder.
     pub fn find(files: &Files) -> Result<Vec<Self>> {
-        if files.len() > limits::PACK_FILES
-            || files.values().map(|f| f.len() as u64).sum::<u64>() > limits::PACK_BYTES
-        {
+        let mut budget = ImportBudget::default();
+        if files.len() > limits::PACK_FILES {
             return Err(Error::TooLarge("the pack"));
         }
+        budget.entries(files.len())?;
+        for (name, data) in files {
+            budget.bytes((name.len() + data.len()) as u64)?;
+        }
+        Self::find_with(files, &mut budget)
+    }
+
+    fn find_with(files: &Files, budget: &mut ImportBudget) -> Result<Vec<Self>> {
         let mut folders: BTreeMap<&str, Vec<(&str, &[u8])>> = BTreeMap::new();
         for (path, data) in files {
             folders
@@ -151,7 +158,7 @@ impl Pack {
         let mut packs: Vec<Self> = Vec::new();
         let mut themes: Vec<(&str, Option<String>)> = Vec::new();
         for (folder, inside) in &folders {
-            if let Some(pack) = Self::from_folder(folder, inside, files) {
+            if let Some(pack) = Self::from_folder(folder, inside, files, budget)? {
                 packs.push(pack);
                 let root = theme_root(folder);
                 themes.push((
@@ -175,8 +182,11 @@ impl Pack {
                     .pointers
                     .iter()
                     .filter(|(r, _)| !packs[i].pointers.contains_key(r))
-                    .map(|(r, p)| (*r, p.clone()))
-                    .collect();
+                    .map(|(r, p)| {
+                        budget.bytes(p.pixel_bytes())?;
+                        Ok((*r, p.clone()))
+                    })
+                    .collect::<Result<_>>()?;
                 packs[i].pointers.extend(missing);
                 (from, left) = (parent, left - 1);
             }
@@ -188,7 +198,12 @@ impl Pack {
         }
     }
 
-    fn from_folder(folder: &str, inside: &[(&str, &[u8])], all: &Files) -> Option<Self> {
+    fn from_folder(
+        folder: &str,
+        inside: &[(&str, &[u8])],
+        all: &Files,
+        budget: &mut ImportBudget,
+    ) -> Result<Option<Self>> {
         let linux = inside.iter().any(|(_, data)| data.starts_with(b"Xcur"));
         let find = |name: &str| {
             inside
@@ -196,12 +211,16 @@ impl Pack {
                 .find(|(n, _)| n.eq_ignore_ascii_case(name))
                 .map(|(n, data)| (*n, *data))
         };
-        let scheme = inside
+        let mut scheme = inf::Scheme::default();
+        for (_, data) in inside
             .iter()
-            .filter(|(n, _)| n.to_lowercase().ends_with(".inf"))
-            .map(|(_, data)| inf::read(data))
-            .max_by_key(|s| s.files.len())
-            .unwrap_or_default();
+            .filter(|(name, _)| name.to_lowercase().ends_with(".inf"))
+        {
+            let found = inf::read_with(data, budget)?;
+            if found.files.len() >= scheme.files.len() {
+                scheme = found;
+            }
+        }
 
         let mut chosen: BTreeMap<Role, (usize, &str, &[u8])> = BTreeMap::new();
         for (name, data) in inside {
@@ -229,22 +248,32 @@ impl Pack {
 
         let mut pack = Self::default();
         for (role, (_, name, data)) in chosen {
-            match read(data) {
+            let mut pixels = Budget::new(budget.remaining());
+            let decoded = read_with(data, &mut pixels);
+            budget.bytes(pixels.spent)?;
+            match decoded {
                 Ok(pointer) => {
                     pack.pointers.insert(role, pointer);
                 }
+                Err(error @ Error::TooLarge("the pack pixels")) => return Err(error),
                 Err(error) => pack.problems.push((name.to_owned(), error.to_string())),
             }
         }
         if pack.pointers.is_empty() {
-            return None;
+            return Ok(None);
         }
-        pack.describe(folder, scheme.name, all);
-        Some(pack)
+        pack.describe(folder, scheme.name, all, budget)?;
+        Ok(Some(pack))
     }
 
     /// The description may be beside the pointers or in the folders above them, and the closest one wins.
-    fn describe(&mut self, folder: &str, scheme: Option<String>, all: &Files) {
+    fn describe(
+        &mut self,
+        folder: &str,
+        scheme: Option<String>,
+        all: &Files,
+        budget: &mut ImportBudget,
+    ) -> Result<()> {
         let mut above = Some(folder);
         let mut theme = None;
         while let Some(here) = above {
@@ -255,20 +284,21 @@ impl Pack {
                     format!("{here}/{name}")
                 }
             };
-            if let Some(own) = all
-                .get(&at("curseta.json"))
-                .and_then(|d| serde_json::from_slice::<PackInfo>(d).ok())
-            {
-                self.info = own;
+            if let Some(data) = all.get(&at("curseta.json")) {
+                budget.bytes(data.len() as u64)?;
+                if let Ok(own) = serde_json::from_slice::<PackInfo>(data) {
+                    self.info = own;
+                }
             }
             if let Some(found) = theme_of(here, all).filter(|_| theme.is_none()) {
+                budget.bytes(found.len() as u64)?;
                 theme = line_of(found, "Name");
                 if self.info.author.is_none() {
                     self.info.author = line_of(found, "Author");
                 }
             }
             if self.license_text.is_none() {
-                self.license_text = [
+                let license = [
                     "LICENSE",
                     "LICENSE.txt",
                     "LICENSE.md",
@@ -277,8 +307,11 @@ impl Pack {
                 ]
                 .iter()
                 .find_map(|n| all.get(&at(n)))
-                .filter(|d| d.len() < 256 * 1024)
-                .map(|d| String::from_utf8_lossy(d).into_owned());
+                .filter(|d| d.len() < 256 * 1024);
+                if let Some(data) = license {
+                    budget.bytes(data.len() as u64)?;
+                    self.license_text = Some(String::from_utf8_lossy(data).into_owned());
+                }
             }
             above = (!here.is_empty()).then(|| folder_of(here));
         }
@@ -298,16 +331,19 @@ impl Pack {
                     n => n.into(),
                 });
         }
+        Ok(())
     }
 
     /// Reads a folder. Links are followed only while they stay inside, because Linux themes are full of them.
     pub fn open_folder(root: &Path) -> Result<Vec<Self>> {
         let root = root.canonicalize().map_err(Error::io(root))?;
-        let (mut files, mut total) = (Files::new(), 0u64);
+        let mut kept = Files::new();
+        let mut budget = ImportBudget::default();
         let mut pending = vec![(root.clone(), String::new(), 0)];
         while let Some((folder, prefix, depth)) = pending.pop() {
             for entry in std::fs::read_dir(&folder).map_err(Error::io(&folder))? {
                 let entry = entry.map_err(Error::io(&folder))?;
+                budget.entries(1)?;
                 let Ok(name) = entry.file_name().into_string() else {
                     continue;
                 };
@@ -331,18 +367,20 @@ impl Pack {
                 if is_link && !worth_following(&name) {
                     continue;
                 }
-                let size = real.metadata().map_err(Error::io(&real))?.len();
-                if size > limits::FILE as u64 {
-                    continue;
-                }
-                total += size;
-                if total > limits::PACK_BYTES || files.len() == limits::PACK_FILES {
+                if kept.len() == limits::PACK_FILES {
                     return Err(Error::TooLarge("the pack"));
                 }
-                files.insert(inside, std::fs::read(&real).map_err(Error::io(&real))?);
+                budget.bytes(inside.len() as u64)?;
+                let max = budget.remaining().min(limits::FILE as u64);
+                let data = match files::read_limited(&real, max) {
+                    Err(Error::TooLarge(_)) if max == limits::FILE as u64 => continue,
+                    other => other?,
+                };
+                budget.bytes(data.len() as u64)?;
+                kept.insert(inside, data);
             }
         }
-        let mut packs = Self::find(&files)?;
+        let mut packs = Self::find_with(&kept, &mut budget)?;
         Self::name_after(
             &mut packs,
             root.file_name()
@@ -390,4 +428,28 @@ fn known_license(text: &str) -> Option<&'static str> {
         return Some("MIT");
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::concept::Concept;
+
+    #[test]
+    fn variants_share_the_pixel_budget() {
+        let pointer = Concept::sample(Role::Arrow).draw(&[32]).unwrap();
+        let cursor = crate::write(&pointer).unwrap();
+        let files = Files::from([
+            ("one/Arrow.cur".into(), cursor.clone()),
+            ("two/Arrow.cur".into(), cursor),
+        ]);
+        let mut budget = ImportBudget::default();
+        budget
+            .bytes(limits::PACK_BYTES - pointer.pixel_bytes())
+            .unwrap();
+        assert!(matches!(
+            Pack::find_with(&files, &mut budget),
+            Err(Error::TooLarge("the pack pixels"))
+        ));
+    }
 }

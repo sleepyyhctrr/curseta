@@ -8,6 +8,10 @@ use crate::{Error, Frame, Image, Pointer, Result, Step, limits};
 const IMAGE: u32 = 0xfffd_0002;
 
 pub fn read(data: &[u8]) -> Result<Pointer> {
+    read_with(data, &mut Budget::default())
+}
+
+pub(crate) fn read_with(data: &[u8], budget: &mut Budget) -> Result<Pointer> {
     if data.len() > limits::FILE {
         return Err(Error::TooLarge("the file"));
     }
@@ -19,7 +23,7 @@ pub fn read(data: &[u8]) -> Result<Pointer> {
     if count > limits::FRAMES * limits::IMAGES {
         return Err(Error::TooLarge("the animation"));
     }
-    let mut budget = Budget::default();
+
     let mut sizes: BTreeMap<u32, Vec<(Image, u32)>> = BTreeMap::new();
     for i in 0..count {
         let toc = header + i * 12;

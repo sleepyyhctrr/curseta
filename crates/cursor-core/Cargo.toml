@@ -8,12 +8,12 @@ publish.workspace = true
 [dependencies]
 bzip2 = "0.6"
 flate2 = "1"
-lzma-rs = "0.3"
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tar = { version = "0.4", default-features = false }
 thiserror = "2"
+xz2 = { version = "0.1", features = ["static"] }
 zip = { version = "7", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [lints]

@@ -6,10 +6,14 @@ use crate::{Error, Frame, Image, Pointer, Result, limits};
 const PNG: &[u8] = &[137, 80, 78, 71, 13, 10, 26, 10];
 
 pub fn read(data: &[u8]) -> Result<Pointer> {
+    read_with(data, &mut Budget::default())
+}
+
+pub(crate) fn read_with(data: &[u8], budget: &mut Budget) -> Result<Pointer> {
     if data.len() > limits::FILE {
         return Err(Error::TooLarge("the file"));
     }
-    read_frame(data, false, &mut Budget::default()).map(Pointer::still)
+    read_frame(data, false, budget).map(Pointer::still)
 }
 
 struct Entry {
