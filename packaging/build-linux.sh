@@ -45,7 +45,7 @@ Package: punterola
 Version: $version
 Architecture: amd64
 Maintainer: Punterola contributors <sleepyyhctrr@users.noreply.github.com>
-Depends: libc6 (>= $glibc), libgcc-s1, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libxcursor1, libxi6, libxrandr2
+Depends: libc6 (>= $glibc), libgcc-s1, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrandr2
 Section: x11
 Priority: optional
 Homepage: https://github.com/sleepyyhctrr/punterola
@@ -64,7 +64,7 @@ Summary: Browse and apply desktop cursor packs
 License: $licenses
 URL: https://github.com/sleepyyhctrr/punterola
 BuildArch: x86_64
-Requires: fontconfig, libxkbcommon, libxkbcommon-x11, libwayland-client, libX11, libXcursor, libXi, libXrandr
+Requires: fontconfig, libxkbcommon, libxkbcommon-x11, libwayland-client, libX11, libX11-xcb, libXcursor, libXi, libXrandr
 %global debug_package %{nil}
 %global __os_install_post %{nil}
 %global _build_id_links none

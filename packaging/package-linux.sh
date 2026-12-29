@@ -12,7 +12,7 @@ packs=$(realpath -- "$1")
 [[ -d "$packs/licenses" ]] || { echo "Falta packs/licenses: $packs" >&2; exit 2; }
 mkdir -p -- "$2"
 out=$(realpath -- "$2")
-work=$(mktemp -d /dev/shm/punterola-linux.XXXXXX)
+work=$(mktemp -d "${PUNTEROLA_WORK:-/dev/shm}/punterola-linux.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/source" "$work/out" "$work/target" "$work/packs"
 if [[ -f "$source/Cargo.toml" ]]; then

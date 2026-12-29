@@ -4,7 +4,9 @@ param(
     [Parameter(Mandatory)][string]$Packs,
     [Parameter(Mandatory)][string]$Output,
     [Parameter(Mandatory, ParameterSetName = 'Source')][string]$SourceTree,
-    [Parameter(ParameterSetName = 'Revision')][string]$Revision = 'HEAD'
+    [Parameter(ParameterSetName = 'Revision')][string]$Revision = 'HEAD',
+    # Carpeta con punterola-app.exe y punterola.exe ya compilados; sin ella se usa WSL.
+    [string]$Binaries
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,7 +53,7 @@ try {
         New-Item -ItemType Directory -Path $sourcePath | Out-Null
         & git -C $root archive --format=tar "--output=$stage/source.tar" $commit
         if ($LASTEXITCODE -ne 0) { throw "git archive falló ($LASTEXITCODE): $Revision" }
-        & tar.exe -xf "$stage/source.tar" -C $sourcePath
+        & "$env:SystemRoot\System32\tar.exe" -xf "$stage/source.tar" -C $sourcePath
         if ($LASTEXITCODE -ne 0) { throw "No se pudo extraer git archive ($LASTEXITCODE)" }
     } else {
         $sourcePath = (Resolve-Path -LiteralPath $SourceTree).Path
@@ -61,9 +63,13 @@ try {
     if (-not $match.Success) { throw 'Versión inválida en Cargo.toml' }
     $version = $match.Groups[1].Value
     $stem = "Punterola-$version-windows-x64"
-    & wsl.exe -d FedoraLinux-45 -- bash (ConvertTo-WslPath "$PSScriptRoot/build-windows.sh") `
-        (ConvertTo-WslPath $sourcePath) (ConvertTo-WslPath $payload)
-    if ($LASTEXITCODE -ne 0) { throw "La compilación de Windows falló ($LASTEXITCODE)" }
+    if ($Binaries) {
+        Copy-Item -LiteralPath "$Binaries/punterola-app.exe","$Binaries/punterola.exe" -Destination $payload
+    } else {
+        & wsl.exe -d FedoraLinux-45 -- bash (ConvertTo-WslPath "$PSScriptRoot/build-windows.sh") `
+            (ConvertTo-WslPath $sourcePath) (ConvertTo-WslPath $payload)
+        if ($LASTEXITCODE -ne 0) { throw "La compilación de Windows falló ($LASTEXITCODE)" }
+    }
 
     Copy-Item -LiteralPath "$sourcePath/LICENSE","$sourcePath/THIRD_PARTY.md",`
         "$sourcePath/crates/cursor-ui/assets/RUST-LICENSES.md" -Destination $payload
