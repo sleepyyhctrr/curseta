@@ -43,7 +43,7 @@ Packs whose licence is undetermined (such as Posy and Breeze) are excluded on pu
 
 ## What works
 
-- Shows **32 included cursor families** right at startup: hover any card to feel its cursors under your hand before touching your system, press **Use** to wear it, and **Return to my cursors** to restore exactly what you had—even if another program changed them in between. The return itself is recorded in **History** and can be undone.
+- Shows **32 included cursor families** right at startup: hover any card to feel its cursors under your hand before touching your system, press **Use** to wear it, and **Restore my cursors** to restore exactly what you had—even if another program changed them in between. The return itself is recorded in **History** and can be undone.
 - Still opens your own `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` and folders, with `.cur`, `.ani`, `install.inf` and Linux XCursor themes.
 - Shows all 17 pointers with their animation, on dark, light or checker, and where they click.
 - Lets you take one pointer from another pack to make your own mixture, keeping credit for every author.
