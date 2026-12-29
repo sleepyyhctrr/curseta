@@ -129,6 +129,7 @@ fn from_an_empty_window_to_wearing_a_pack_and_back() {
     press(&mut app, "English");
     press(&mut app, "Discover");
     assert!(sees(&app, "Bibata"));
+    assert!(sees(&app, "Inspired by KDE Breeze."));
     keep(&mut app, "catalogue");
     press(&mut app, "Settings");
     press(&mut app, "Concepts");
@@ -376,22 +377,36 @@ fn pictures_for_the_web() {
         let temp = tempfile::tempdir().unwrap();
         let mut app = App::new(temp.path(), Box::new(MemorySystem::default()), true, lang).unwrap();
         colours(&mut app, temp.path(), lang);
-        let _ = app.update(Message::Select(0));
-        shot(&mut app, WIDE, &format!("web-library-{code}"));
-        shot(&mut app, NARROW, &format!("web-narrow-{code}"));
-        let _ = app.update(Message::Go(Page::Pack));
-        shot(&mut app, WIDE, &format!("web-pack-{code}"));
-        press(&mut app, lang.t("Probarlos", "Try them"));
-        let _ = app.update(Message::Side(64));
-        let _ = app.update(Message::Zone(Role::Hand));
-        let _ = app.update(Message::Moved(Some(Point::new(90.0, 96.0))));
-        shot(&mut app, WIDE, &format!("web-try-{code}"));
-        let _ = app.update(Message::Go(Page::Catalogue));
-        shot(&mut app, WIDE, &format!("web-discover-{code}"));
+        for (surface, suffix) in [(Surface::Carbon, ""), (Surface::Alabaster, "-light")] {
+            let code = format!("{code}{suffix}");
+            let _ = app.update(Message::Theme(surface));
+            let _ = app.update(Message::Select(0));
+            let _ = app.update(Message::Go(Page::Library));
+            shot(&mut app, WIDE, &format!("web-library-{code}"));
+            shot(&mut app, NARROW, &format!("web-narrow-{code}"));
+            let _ = app.update(Message::Wide(WIDE.0));
+            let _ = app.update(Message::Go(Page::Pack));
+            let _ = app.update(Message::Trying(false));
+            let _ = app.update(Message::Side(48));
+            shot(&mut app, WIDE, &format!("web-pack-{code}"));
+            press(&mut app, lang.t("Probarlos", "Try them"));
+            let _ = app.update(Message::Side(64));
+            let _ = app.update(Message::Zone(Role::Hand));
+            let _ = app.update(Message::Moved(Some(Point::new(90.0, 96.0))));
+            shot(&mut app, WIDE, &format!("web-try-{code}"));
+            let _ = app.update(Message::Go(Page::Catalogue));
+            shot(&mut app, WIDE, &format!("web-discover-{code}"));
+            let _ = app.update(Message::Go(Page::Settings));
+            assert!(sees(
+                &app,
+                lang.t("Copiar licencias de Rust", "Copy Rust licences")
+            ));
+            shot(&mut app, WIDE, &format!("settings-{code}"));
+        }
     }
 }
 
-/// With packs of others, which are not in the repository.
+/// External packs are rendered in memory so their artwork stays out of screenshots.
 #[test]
 fn real_packs_fit_in_the_window() {
     let Some(folder) = std::env::var_os("CURSETA_PACKS") else {
@@ -411,28 +426,35 @@ fn real_packs_fit_in_the_window() {
     {
         bring(&mut app, temp.path(), &path);
     }
+    let render = |app: &mut App| {
+        for size in [WIDE, NARROW] {
+            let _ = app.update(Message::Wide(size.0));
+            let _ = look(app, size).snapshot(&app.theme()).unwrap();
+        }
+        let _ = app.update(Message::Wide(WIDE.0));
+    };
     let _ = app.update(Message::Quiet);
     let _ = app.update(Message::Select(3));
-    keep(&mut app, "library");
+    render(&mut app);
     let _ = app.update(Message::Theme(Surface::Sand));
-    keep(&mut app, "library-sand");
+    render(&mut app);
     let _ = app.update(Message::Go(Page::Pack));
     let _ = app.update(Message::Language(Lang::En));
     let _ = app.update(Message::Accent(Accent::Violet));
-    keep(&mut app, "real-sand");
+    render(&mut app);
     let _ = app.update(Message::Theme(Surface::Carbon));
     let _ = app.update(Message::Language(Lang::Es));
     let _ = app.update(Message::Role(Some(Role::Hand)));
     let _ = app.update(Message::Backdrop(Backdrop::Checker));
     let _ = app.update(Message::Hotspot(true));
     let _ = app.update(Message::Side(64));
-    keep(&mut app, "real");
+    render(&mut app);
     let _ = app.update(Message::Wear);
     let _ = app.update(Message::Go(Page::Library));
-    keep(&mut app, "worn");
+    render(&mut app);
     let _ = app.update(Message::Accent(Accent::Coral));
     let _ = app.update(Message::Fold);
-    shot(&mut app, WIDE, "library-coral-folded");
+    render(&mut app);
 }
 
 fn fresh(root: &Path) -> App {
@@ -534,26 +556,26 @@ fn nothing_moves_until_it_is_pointed_at() {
     colours(&mut app, temp.path(), Lang::Es);
     let _ = app.update(Message::Select(0));
     let _ = app.update(Message::Go(Page::Pack));
-    assert_eq!(app.beat(), None);
+    assert_eq!(app.animating(), None);
     let _ = app.update(Message::Over(Role::Arrow, true));
-    assert_eq!(app.beat(), None, "it is not animated");
+    assert_eq!(app.animating(), None, "it is not animated");
     // The new one speaks before the old one.
     let _ = app.update(Message::Over(Role::Wait, true));
     let _ = app.update(Message::Over(Role::Arrow, false));
-    assert!(app.beat().is_some_and(|ms| ms >= 66));
+    assert_eq!(app.animating(), Some(Role::Wait));
     let _ = app.update(Message::Front(false));
-    assert_eq!(app.beat(), None);
+    assert_eq!(app.animating(), None);
     let _ = app.update(Message::Front(true));
     let _ = app.update(Message::Over(Role::Wait, false));
-    assert_eq!(app.beat(), None);
+    assert_eq!(app.animating(), None);
     // Trying them, the one under the hand.
     let _ = app.update(Message::Trying(true));
     let _ = app.update(Message::Zone(Role::Wait));
-    assert_eq!(app.beat(), None);
+    assert_eq!(app.animating(), None);
     let _ = app.update(Message::Moved(Some(Point::new(9.0, 9.0))));
-    assert!(app.beat().is_some());
+    assert!(app.animating().is_some());
     let _ = app.update(Message::Left(Role::Wait));
-    assert_eq!(app.beat(), None);
+    assert_eq!(app.animating(), None);
 }
 
 /// Iced draws the whole window again only when its background changes, and the eye must not notice.
@@ -569,7 +591,7 @@ fn words_that_change_get_a_clean_window() {
     .unwrap();
     let back = |app: &App| app.theme().palette().background;
     let before = back(&app);
-    let _ = app.update(Message::Tick(33));
+    let _ = app.update(Message::Moved(Some(Point::new(1.0, 1.0))));
     assert_eq!(back(&app), before, "a picture that moves is drawn alone");
     let _ = app.update(Message::Go(Page::Settings));
     assert_ne!(back(&app), before);

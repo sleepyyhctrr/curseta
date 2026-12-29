@@ -2,21 +2,27 @@
 
 use cursor_core::library::Installed;
 use cursor_core::{Credit, Role};
-use iced::widget::{
-    Column, button, column, container, image, row, rule, scrollable, text, tooltip,
-};
+use iced::widget::{Column, column, container, image, row, rule, scrollable, text, tooltip};
 use iced::{Center, Fill, color};
 
+use super::animation::{Fit, preview};
+use super::focus::button;
 use super::{INSPECTOR, Piece, hint, labelled, sign, title};
 use crate::{App, Message, Page};
 
 fn quiet<'a>(app: &App, words: impl text::IntoFragment<'a>) -> text::Text<'a> {
     text(words).size(12).color(app.look.quiet)
 }
-fn stage<'a>(app: &App, role: Role) -> Piece<'a> {
+fn stage(app: &App, role: Role) -> Piece<'_> {
     let look = app.look;
-    let picture: Piece = match app.shown.get(&role).and_then(|p| p.snug(app.time(role))) {
-        Some(handle) => image(handle).width(84).height(84).into(),
+    let picture: Piece = match app.shown.get(&role).filter(|p| p.snug(0).is_some()) {
+        Some(picture) => preview(
+            picture,
+            role,
+            app.role == Some(role) && app.animating() == Some(role),
+            84.0,
+            Fit::Snug,
+        ),
         None => text(app.lang.t("El de Windows", "From Windows"))
             .size(12)
             .color(color!(0x14181A))
@@ -39,6 +45,7 @@ pub fn panel(app: &App) -> Option<Piece<'_>> {
         container(
             // The bar runs along the margin, and not over what there is to see.
             scrollable(container(body).padding(iced::padding::right(18)))
+                .id("inspector")
                 .direction(scrollable::Direction::Vertical(
                     scrollable::Scrollbar::new()
                         .width(5)

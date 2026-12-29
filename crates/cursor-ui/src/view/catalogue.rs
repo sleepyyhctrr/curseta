@@ -2,9 +2,10 @@
 
 use cursor_core::Role;
 use cursor_core::catalogue::{Known, Style};
-use iced::widget::{button, column, grid, row, space, text, toggler};
+use iced::widget::{column, grid, row, space, text, toggler};
 use iced::{Center, Fill, Shrink};
 
+use super::focus::button;
 use super::{GAP, Piece, empty, heading, help, search, segments, sheet, short, sign, title};
 use crate::{App, Message};
 
@@ -28,13 +29,16 @@ pub fn page(app: &App) -> Piece<'_> {
         ],
         Message::Style,
     );
-    let ready = toggler(app.ready)
-        .label(l.t("Listos para Windows", "Ready for Windows"))
-        .text_size(12)
-        .size(17)
-        .spacing(8)
-        .style(app.look.toggle())
-        .on_toggle(Message::Ready);
+    let ready = super::focus::control(
+        toggler(app.ready)
+            .label(l.t("Listos para Windows", "Ready for Windows"))
+            .text_size(12)
+            .size(17)
+            .spacing(8)
+            .style(app.look.toggle())
+            .on_toggle(Message::Ready),
+        move |key, repeat| super::focus::activate(key, repeat, &Message::Ready(!app.ready)),
+    );
     let head = column![
         heading(
             app,
@@ -86,6 +90,11 @@ fn known<'a>(app: &App, pack: &'a Known) -> Piece<'a> {
         title(short(&pack.name, 34), 13),
         text(below).size(12).color(look.quiet)
     ]
+    .push(
+        pack.note
+            .as_ref()
+            .map(|note| text(l.t(&note.es, &note.en)).size(12).color(look.muted)),
+    )
     .spacing(2)
     .width(Fill);
     let ready = pack

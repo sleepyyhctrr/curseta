@@ -1,8 +1,9 @@
 //! The rail on the left. Folded, it only keeps its signs and tells their names when they are pointed at.
 
-use iced::widget::{Column, button, column, container, image, row, rule, space, text, tooltip};
+use iced::widget::{Column, column, container, image, row, rule, space, text, tooltip};
 use iced::{Center, Fill};
 
+use super::focus::button;
 use super::{Piece, SIDE_BAR, SLIM, hint, labelled, sign, title};
 use crate::{App, Message, Page, art};
 

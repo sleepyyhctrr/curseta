@@ -4,11 +4,12 @@ use cursor_core::Role;
 use iced::mouse::Interaction;
 use iced::widget::image::Handle;
 use iced::widget::{
-    button, column, container, grid, image, mouse_area, pin, row, space, stack, text, toggler,
-    tooltip,
+    column, container, grid, image, mouse_area, row, space, stack, text, toggler, tooltip,
 };
 use iced::{Center, Color, Fill, Shrink, color};
 
+use super::animation::{Fit, preview};
+use super::focus::button;
 use super::{GAP, MARGIN, POINTER, Piece, help, hint, labelled, segments, sheet};
 use crate::picture::{Backdrop, SIDE};
 use crate::{App, Message, Page};
@@ -53,15 +54,16 @@ pub fn page(app: &App) -> Piece<'_> {
             .padding([18.0, MARGIN])
             .into();
     }
+    let moving = app.animating();
     let tiles = Role::ALL.into_iter().map(|role| {
-        // The chosen one moves in the inspector, and in one place only: with two, everything between them is drawn again.
-        let time = if app.role == Some(role) {
-            0
-        } else {
-            app.time(role)
-        };
-        let picture: Piece = match app.shown.get(&role).and_then(|p| p.at(time)) {
-            Some(handle) => image(handle).width(SIDE as f32).height(SIDE as f32).into(),
+        let picture: Piece = match app.shown.get(&role) {
+            Some(picture) => preview(
+                picture,
+                role,
+                moving == Some(role) && !(app.role == Some(role) && app.inspects()),
+                SIDE as f32,
+                Fit::Tile,
+            ),
             None => container(
                 text(l.t("El de Windows", "From Windows"))
                     .size(12)
@@ -118,13 +120,18 @@ pub fn tools(app: &App) -> Piece<'_> {
             .padding(3)
             .style(look.groove()),
         sizes(app),
-        toggler(app.hotspot)
-            .label(l.t("Punto de clic", "Click point"))
-            .text_size(12)
-            .size(17)
-            .spacing(8)
-            .style(look.toggle())
-            .on_toggle(Message::Hotspot),
+        super::focus::control(
+            toggler(app.hotspot)
+                .label(l.t("Punto de clic", "Click point"))
+                .text_size(12)
+                .size(17)
+                .spacing(8)
+                .style(look.toggle())
+                .on_toggle(Message::Hotspot),
+            move |key, repeat| {
+                super::focus::activate(key, repeat, &Message::Hotspot(!app.hotspot))
+            }
+        ),
     ]
     .spacing(12)
     .align_y(Center)
@@ -220,20 +227,25 @@ fn rehearsal(app: &App) -> Piece<'_> {
         ]
         .height(iced::FillPortion(2)),
     ];
-    let mut layers = stack![places].width(Fill).height(Fill).clip(true);
-    let pointer = app
-        .shown
-        .get(&app.zone)
-        .or_else(|| app.shown.get(&Role::Arrow))
-        .and_then(|p| p.loose(app.time(app.moving().unwrap_or(app.zone))));
-    if let (Some(at), Some((handle, aim))) = (app.place, pointer) {
-        let side = app.side as f32;
-        layers = layers.push(
-            pin(image(handle).width(side).height(side))
-                .x(at.x - aim.0 * side)
-                .y(at.y - aim.1 * side),
-        );
-    }
+    let role = if app.shown.contains_key(&app.zone) {
+        app.zone
+    } else {
+        Role::Arrow
+    };
+    let picture = app.place.zip(app.shown.get(&role)).map(|(at, picture)| {
+        preview(
+            picture,
+            role,
+            app.animating() == Some(role),
+            app.side as f32,
+            Fit::Loose(at),
+        )
+    });
+    let layers = stack![places]
+        .push(picture)
+        .width(Fill)
+        .height(Fill)
+        .clip(true);
     mouse_area(layers)
         .on_move(|at| Message::Moved(Some(at)))
         .on_exit(Message::Moved(None))

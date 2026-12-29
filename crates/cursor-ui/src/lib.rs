@@ -96,7 +96,6 @@ pub enum Message {
     Moved(Option<Point>),
     /// The hand is over a pointer of the pack, or it went away.
     Over(Role, bool),
-    Tick(u64),
     Front(bool),
     Wear,
     Undo(u64),
@@ -115,11 +114,13 @@ pub enum Message {
     Style(Option<Style>),
     Ready(bool),
     Find,
+    Tab(bool),
     Escape,
     Enter,
     Step(Way),
     Wide(f32),
     Open(String),
+    CopyLicences,
     ConceptRole(Role),
     ConceptColour(&'static str, &'static str),
     ConceptBorder(f32),
@@ -183,7 +184,6 @@ pub struct App {
     pub(crate) hover: bool,
     pub(crate) busy: bool,
     /// The time of the only pointer that moves. The others wait in their first frame.
-    clock: u64,
     /// Changes to have the whole window drawn again. See [`App::theme`].
     fresh: bool,
     over: Option<Role>,
@@ -256,7 +256,6 @@ impl App {
             hotspot: false,
             hover: false,
             busy: false,
-            clock: 0,
             fresh: false,
             over: None,
             front: true,
@@ -493,22 +492,13 @@ impl App {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         // What only moves a picture is drawn alone. Anything else may change words, and they need a clean window.
-        self.fresh ^= !matches!(
-            message,
-            Message::Tick(_) | Message::Moved(_) | Message::Over(..)
-        );
-        let was = self.moving();
-        let task = self.act(message);
-        // Whoever begins to move does it from the beginning.
-        if self.moving() != was {
-            self.clock = 0;
-        }
-        task
+        self.fresh ^= !matches!(message, Message::Moved(_) | Message::Over(..));
+        self.act(message)
     }
 
     /// The only pointer that moves: the one under the hand, or else the chosen one. The rest stay still, which is calmer
     /// and leaves the processor alone.
-    pub(crate) fn moving(&self) -> Option<Role> {
+    fn moving(&self) -> Option<Role> {
         match self.page {
             Page::Pack if self.trying => self.place.map(|_| {
                 if self.shown.contains_key(&self.zone) {
@@ -522,15 +512,6 @@ impl App {
             _ => None,
         }
     }
-    /// The time that a pointer shows.
-    pub(crate) fn time(&self, role: Role) -> u64 {
-        if self.moving() == Some(role) {
-            self.clock
-        } else {
-            0
-        }
-    }
-
     fn act(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::PickFile => {
@@ -639,7 +620,6 @@ impl App {
                 (self.lang, self.notice) = (lang, None);
                 self.remember();
             }
-            Message::Tick(beat) => self.clock = self.clock.wrapping_add(beat),
             Message::Front(on) => {
                 self.front = on;
                 // Whoever changed the theme of Windows was in another window, so coming back is the time to look.
@@ -657,6 +637,18 @@ impl App {
                 self.went_back(result);
             }
             Message::Quiet => self.notice = None,
+            Message::CopyLicences => {
+                if self.notice.is_none() {
+                    self.tell(
+                        self.lang.t("Licencias copiadas.", "Licences copied."),
+                        false,
+                        None,
+                    );
+                }
+                return iced::clipboard::write(
+                    include_str!("../assets/RUST-LICENSES.md").to_owned(),
+                );
+            }
             Message::Open(page) => {
                 // The address may come from a pack, so it can only be a page.
                 if page.starts_with("https://")
@@ -746,11 +738,12 @@ impl App {
             Message::Wanted(words) => self.wanted = words,
             Message::Style(style) => self.style = style,
             Message::Ready(on) => self.ready = on,
+            Message::Tab(back) => return view::focus::tab(back),
             Message::Find => {
                 if self.page != Page::Catalogue {
                     (self.page, self.role) = (Page::Library, None);
                 }
-                return iced::widget::operation::focus(SEARCH);
+                return view::focus::search();
             }
             Message::Escape => match (self.page, self.role) {
                 _ if self.notice.is_some() => self.notice = None,
@@ -959,17 +952,17 @@ impl App {
         }
     }
 
-    /// How long until something on the screen has to change by itself, in milliseconds. At rest, never.
-    pub fn beat(&self) -> Option<u64> {
-        let seen = match self.page {
+    /// The pointer allowed to animate while the window has focus.
+    pub fn animating(&self) -> Option<Role> {
+        let role = self.moving()?;
+        let picture = match self.page {
             Page::Concept => self.concept_shown.as_ref(),
-            _ => self.moving().and_then(|role| self.shown.get(&role)),
+            _ => self.shown.get(&role),
         };
-        seen.filter(|_| self.front)?.rest(self.clock)
+        (self.front && picture.is_some_and(Picture::moves)).then_some(role)
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
-        let beat = self.beat();
         let drops = event::listen_with(|event, status, _| match event {
             iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
                 if status == event::Status::Ignored =>
@@ -988,18 +981,13 @@ impl App {
             iced::Event::Window(window::Event::Unfocused) => Some(Message::Front(false)),
             _ => None,
         });
-        let clock = beat.map_or_else(Subscription::none, |ms| {
-            iced::time::every(Duration::from_millis(ms))
-                .with(ms)
-                .map(|(ms, _)| Message::Tick(ms))
-        });
         #[cfg(not(windows))]
         let drops = Subscription::batch([
             drops,
             iced::system::theme_changes()
                 .map(|mode| Message::Daylight(mode == iced::theme::Mode::Light)),
         ]);
-        Subscription::batch([drops, clock])
+        drops
     }
 
     /// The last change that is still in place.
@@ -1036,6 +1024,9 @@ pub fn press(key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Option<Mess
         }
         keyboard::Key::Character("o") if modifiers.command() => Some(Message::PickFile),
         keyboard::Key::Named(named) => match named {
+            Named::Tab if !modifiers.command() && !modifiers.alt() => {
+                Some(Message::Tab(modifiers.shift()))
+            }
             Named::Escape => Some(Message::Escape),
             Named::Enter => Some(Message::Enter),
             Named::ArrowLeft => Some(Message::Step(Way::Left)),

@@ -1,8 +1,10 @@
 //! The window, with the parts of the family: a rail with its pages, islands on it, segmented controls, and one coloured
 //! button at the end of the inspector. Each page has its own file, and what they share is here.
 
+mod animation;
 mod catalogue;
 mod concept;
+pub(crate) mod focus;
 mod history;
 mod inspector;
 mod library;
@@ -12,12 +14,14 @@ mod side;
 
 use cursor_core::Role;
 use iced::widget::{
-    Button, Column, Row, Tooltip, button, column, container, image, opaque, row, scrollable, space,
-    stack, text, text_input, tooltip,
+    Column, Row, Tooltip, column, container, image, opaque, row, scrollable, space, stack, text,
+    text_input, tooltip,
 };
 use iced::{Center, Element, Fill, Font, font};
 
 use crate::{App, Message, Page, art};
+
+use focus::{Button, button};
 
 type Piece<'a> = Element<'a, Message>;
 
@@ -48,7 +52,7 @@ fn labelled<'a>(code: char, words: &'a str) -> Row<'a, Message> {
         .align_y(Center)
 }
 /// A quiet button with a sign and its words.
-fn action<'a>(app: &App, code: char, words: &'a str) -> Button<'a, Message> {
+fn action<'a>(app: &App, code: char, words: &'a str) -> Button<'a> {
     button(labelled(code, words))
         .padding([8, 13])
         .style(app.look.plain())
@@ -208,6 +212,7 @@ fn heading<'a>(
 fn sheet<'a>(app: &App, head: Column<'a, Message>, body: impl Into<Piece<'a>>) -> Piece<'a> {
     let bar = scrollable::Scrollbar::new().width(6).scroller_width(6);
     let body = scrollable(container(body).padding(iced::padding::bottom(18)))
+        .id("sheet")
         .direction(scrollable::Direction::Vertical(bar.spacing(6)))
         .width(Fill)
         .height(Fill)
@@ -259,7 +264,7 @@ fn segments<'a, T: Copy + PartialEq>(
 }
 
 /// A circle of colour to choose.
-fn dot<'a>(app: &App, colour: iced::Color, on: bool, say: Message) -> Button<'a, Message> {
+fn dot<'a>(app: &App, colour: iced::Color, on: bool, say: Message) -> Button<'a> {
     let circle = container(space().width(22).height(22)).style(app.look.block(colour, 11.0));
     button(circle)
         .padding(4)
