@@ -1,5 +1,7 @@
 //! `punterola`: looks at pointers and packs, and rehearses the time machine. It never changes the pointers of this computer.
 
+mod included;
+
 use std::path::Path;
 use std::time::Instant;
 
@@ -20,6 +22,7 @@ const HELP: &str = "punterola <command>
   import <pack> <library>   Keeps those packs in a library, in the form of Windows
   concept <json> <folder>   Draws a set of concepts and saves it as .cur and .ani
   rehearse <pack>           Applies and takes back a pack on a desktop that only exists in memory
+  normalize-pack <pack> <license> <folder>   Converts an included pack and renders its faces
   bench                     Draws and encodes 15 pointers in four sizes, ten times";
 
 fn main() -> std::process::ExitCode {
@@ -31,6 +34,9 @@ fn main() -> std::process::ExitCode {
         ["import", folder, library] => import(Path::new(folder), Path::new(library)),
         ["concept", json, folder] => concept(Path::new(json), Path::new(folder)),
         ["rehearse", folder] => rehearse(Path::new(folder)),
+        ["normalize-pack", source, license, folder] => {
+            included::convert(Path::new(source), Path::new(license), Path::new(folder))
+        }
         ["bench"] => bench(),
         ["help" | "--help" | "-h"] => {
             println!("{HELP}");

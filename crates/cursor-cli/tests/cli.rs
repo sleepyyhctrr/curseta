@@ -65,3 +65,39 @@ fn mistakes_are_told_and_do_not_crash() {
     }
     assert_eq!(punterola(&[]).status.code(), Some(2));
 }
+
+#[test]
+fn normalizes_one_pack_with_its_licence_and_faces() {
+    let temp = tempfile::tempdir().unwrap();
+    let preset = temp.path().join("concept.json");
+    std::fs::write(&preset, include_bytes!("../../../presets/concept.json")).unwrap();
+    let source = temp.path().join("source");
+    said(&punterola(&["concept".as_ref(), &preset, &source]));
+    let licence = temp.path().join("COPYING");
+    std::fs::write(&licence, "Fabricated licence for the test.").unwrap();
+    let folder = temp.path().join("normalized");
+    let command: [&Path; 4] = ["normalize-pack".as_ref(), &source, &licence, &folder];
+    said(&punterola(&command));
+
+    let mut packs = cursor_core::Pack::open(&folder).unwrap();
+    assert_eq!(packs.len(), 1);
+    let pack = packs.remove(0);
+    assert_eq!(
+        pack.license_text.as_deref(),
+        Some("Fabricated licence for the test.")
+    );
+    assert!(folder.join("Wait.ani").is_file());
+    assert_eq!(
+        pack.pointers[&cursor_core::Role::Arrow].frames()[0]
+            .images()
+            .iter()
+            .map(cursor_core::Image::width)
+            .collect::<Vec<_>>(),
+        [32, 48, 64, 96],
+    );
+    assert_eq!(
+        std::fs::read(folder.join("faces.rgba")).unwrap().len(),
+        480 * 96 * 4
+    );
+    assert_eq!(punterola(&command).status.code(), Some(1));
+}

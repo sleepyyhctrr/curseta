@@ -19,7 +19,7 @@ pub const FACES: [Role; 5] = [
     Role::Wait,
     Role::SizeNWSE,
 ];
-pub const FACE: u32 = 64;
+pub const FACE: u32 = 96;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

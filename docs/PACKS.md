@@ -1,6 +1,49 @@
 # Catálogo de packs de Punterola
 
-Punterola no reparte ningún pack: enlaza a su autor y abre lo que el usuario descarga. La lista está en `crates/cursor-core/src/catalogue.json`, ordenada por interés para quien usa Windows.
+## Colección incluida
+
+Los paquetes de Punterola distribuyen una colección de cursores en `packs/`. Cada tema conserva su licencia y sus créditos. La [receta](../presets/packs.json) fija la descarga y su SHA-256, el commit de las fuentes, los textos de licencia y la carpeta de la variante.
+
+| Familia | Variantes | Licencia | Tamaños incluidos (px) |
+| :--- | ---: | :--- | :--- |
+| Bibata Modern | 3 | GPL-3.0-only | 32, 48, 64, 96 |
+| Bibata Original | 1 | GPL-3.0-only | 32, 48, 64, 96 |
+| BreezeX | 2 | GPL-3.0-only | 32, 48, 64, 96 |
+| Rosé Pine | 2 | GPL-3.0-only | 32, 48, 64, 96 |
+| Vimix | 2 | GPL-3.0-only | 32, 48, 64 |
+| Capitaine | 1 | LGPL-3.0-or-later | 48, 96 |
+| XCursor Pro | 2 | GPL-3.0-only | 32, 48, 64, 96 |
+| Nordzy | 2 | GPL-3.0-only | 32, 48, 64 |
+| Banana | 4 | GPL-3.0-only | 32, 48, 64, 96 |
+| Phinger | 2 | CC-BY-SA-4.0 | 32, 48, 64, 96 |
+| Catppuccin | 4 | GPL-2.0-only | 32, 48, 64, 96 |
+| Dracula | 1 | GPL-3.0-only | 30, 45, 60 |
+| Everforest | 2 | CC-BY-SA-4.0 | 32, 48, 64, 96 |
+| Kanagawa | 3 | GPL-3.0-only | 32, 48, 64 |
+| Layan | 2 | GPL-3.0-only | 32, 48, 64 |
+| Graphite | 2 | GPL-3.0-only | 32, 48, 64 |
+| Mocu | 2 | CC0-1.0 | 48, 96 |
+| Retrosmart | 2 | GPL-3.0-only | 32, 64 |
+
+Los tamaños de la tabla están presentes en los nueve roles requeridos de todas las variantes de cada familia. La colección usa XCursor de Capitaine r4 compilado por Arch Linux ARM, que ofrece originales de hasta 144 px. Se conservan 48 y 96 px en los archivos convertidos. La versión oficial de Dracula comprobada trae originales de 30, 45 y 60 px. Se conservan los tres y la muestra usa el de 60 px. [Capitaine r4](https://github.com/keeferrourke/capitaine-cursors/releases/tag/r4) · [Dracula v4.0.0](https://github.com/dracula/gtk/releases/tag/v4.0.0)
+
+Para preparar la colección:
+
+```sh
+python3 scripts/packs.py
+PUNTEROLA_TEST_PACKS="$PWD/packs" cargo test -p cursor-core --test collection
+```
+
+El guion requiere Python 3.10 o posterior y Cargo. Si ya hay un binario de la CLI, se puede usar `--cli RUTA_A_PUNTEROLA`. La caché se guarda en `$XDG_CACHE_HOME/punterola/packs` (por defecto, `~/.cache/punterola/packs`) en Linux y en `%LOCALAPPDATA%\punterola\packs` en Windows. `PUNTEROLA_PACKS_CACHE` permite usar otra carpeta fuera del repositorio. Una descarga con una suma incorrecta detiene la generación aunque venga de la caché.
+
+La CLI lee la carpeta de origen y convierte a CUR y ANI. Conserva los 32, 48, 64 y 96 píxeles que ya existen y, si un fotograma carece de los cuatro, conserva los tamaños nativos de ese fotograma. También prepara las cinco caras desde la imagen nativa más grande de cada puntero. Las reduce si no caben y el guion las guarda como PNG de 480 × 96. El guion guarda los cursores en TAR/XZ con metadatos fijos y añade la licencia y los avisos dentro de cada archivo. Distribuye la carpeta completa, incluidos `NOTICE` y `licenses/`.
+
+Para BreezeX, Rosé Pine y Banana se emplean los archivos XCursor. En sus ediciones Windows vistas en la primera selección, la miniatura mostraba roles cruzados. Se retiraron las dos variantes de Numix por el mismo problema. Las ediciones Retrosmart Cur-font provienen del [fork que publica archivos listos para usar](https://github.com/useless-anvil/retrosmart-cursor/tree/1bb39e8681afae659fc46a47a9a938de147b85b9).
+
+## Catálogo de descargas
+
+La lista de descargas adicionales está en `crates/cursor-core/src/catalogue.json`, ordenada por interés para quien usa Windows.
+
 
 Comprobado el **2026-12-29**: se abrió el archivo de la columna «Texto leído» y todas las páginas respondieron 200. Se mira la licencia general; puede haber excepciones en archivos sueltos. «GPL-3.0», «GPL-2.0», «LGPL-3.0» sin sufijo: el archivo trae el texto y no se encontró dicho si vale «or later». No es asesoría legal.
 
