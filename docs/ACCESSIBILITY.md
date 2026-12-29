@@ -1,0 +1,5 @@
+# Keyboard and screen readers
+
+Tab moves forward through the sidebar, page and inspector. Shift+Tab goes back. The sequence wraps at each end and scrolls the focused control into view. Enter or Space activates a focused button or switch. Search fields accept text and use the normal editing keys. In Concepts, the slider controls use the arrow keys, Home and End. The rehearsal surface responds to pointer motion. To inspect its pointers with the keyboard, use the grid under See them.
+
+The window uses Iced 0.14 with tiny-skia. The focus ring, Tab order and button actions work inside the application. This build has no Accessibility API bridge or AccessKit dependency. The custom focus controls do not expose roles, names, selection or state through Windows UI Automation or Linux AT-SPI. Screen readers can use the desktop window information available to them, but cannot independently navigate the contents as a semantic control tree. Reader behaviour has not been tested with Narrator, NVDA or Orca.
