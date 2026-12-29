@@ -2,7 +2,7 @@
   <img src="brand/assets/readme-banner.svg" width="100%" alt="Curseta — Tus cursores, al píxel.">
 </p>
 
-<p align="center"><a href="README.md">English</a> · <strong>Español</strong></p>
+<p align="center"><a href="README.md">English</a> · <strong>Español</strong> · <a href="https://sleepyyhctrr.github.io/curseta/es/">Web</a></p>
 
 > [!WARNING]
 > **Prealfa.** Curseta es un prototipo muy temprano. Faltan muchas cosas, cualquier cosa puede cambiar (también el nombre) y todavía no hay descargas.
