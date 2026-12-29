@@ -10,15 +10,13 @@
 
 Open Punterola, see **18 cursor families (39 variants)** ready beside the app, hover to try them under your hand, wear one with a single click and return to your own with another. No searching, no zipping, no unpacking. Free, open source and native in Rust—with no WebView, no account, no telemetry and nothing left running.
 
-![The library of Punterola](docs/images/library-en.png)
+![The gallery of included cursors](docs/images/library-en.png)
 
 ![The 17 pointers of a pack](docs/images/pack-en.png)
 
-![Trying the pointers inside of the window](docs/images/try-en.png)
+![A pointer tried by hand on its card](docs/images/try-en.png)
 
-![Open packs to discover](docs/images/discover-en.png)
-
-*The screenshots above are provisional and show earlier concept pointers; updated real-pack captures are shown on the website.*
+![A pack in use, and the way back](docs/images/used-en.png)
 
 ## Included cursor families
 
@@ -40,7 +38,7 @@ Packs whose licence is undetermined (such as Posy and Breeze) are excluded on pu
 - Lets you take one pointer from another pack to make your own mixture, keeping credit for every author.
 - Changes the pointer size on GNOME, KDE, Cinnamon, MATE and Xfce (with undo). On Windows it opens the Accessibility pointer setting.
 - Lists 37 open packs by style with authors and licences in **Discover**.
-- Six themes, eight accents, Spanish and English, full keyboard navigation and no CPU use at rest.
+- Six themes, eight accents, thirteen languages, full keyboard navigation and no CPU use at rest.
 
 ## Desktop support (Windows & Linux)
 

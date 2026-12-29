@@ -10,15 +10,13 @@
 
 Abres Punterola, ves **18 familias de cursores (39 variantes)** ya incluidas junto al programa, pasas la mano para probarlas, te pones una con un clic y vuelves a las tuyas con otro. Sin buscar, sin descargar archivos comprimidos y sin descomprimir nada. Gratis, de código abierto y nativa en Rust: sin WebView, sin cuenta, sin telemetría y sin nada en segundo plano.
 
-![La biblioteca de Punterola](docs/images/library-es.png)
+![La galería de cursores incluidos](docs/images/library-es.png)
 
 ![Los 17 cursores de un pack](docs/images/pack-es.png)
 
-![Probar los cursores dentro de la ventana](docs/images/try-es.png)
+![Un cursor probado con la mano sobre su tarjeta](docs/images/try-es.png)
 
-![Packs abiertos por descubrir](docs/images/discover-es.png)
-
-*Las capturas de arriba son provisionales y muestran cursores de concepto anteriores; en la web ya se ven capturas provisionales con los packs reales incluidos.*
+![Un pack en uso y la vuelta a los tuyos](docs/images/used-es.png)
 
 ## Familias incluidas
 
@@ -40,7 +38,7 @@ Los packs sin licencia clara para redistribuir (como Posy y Breeze) quedan fuera
 - Deja tomar un cursor de otro pack para hacer tu mezcla, y cada autor conserva su crédito.
 - Cambia el tamaño del cursor en GNOME, KDE, Cinnamon, MATE y Xfce (con deshacer). En Windows abre su ajuste de Accesibilidad.
 - Reúne 37 packs abiertos por estilos, con autor y licencia, en **Descubrir**.
-- Seis temas, ocho acentos, español e inglés, teclado completo y nada de procesador en reposo.
+- Seis temas, ocho acentos, trece idiomas, teclado completo y nada de procesador en reposo.
 
 ## Compatibilidad (Windows y Linux)
 

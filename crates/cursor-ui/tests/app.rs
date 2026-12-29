@@ -2598,3 +2598,57 @@ fn the_gallery_keeps_the_room_for_its_pictures_and_they_come_at_once() {
     assert_eq!(places(&app), before, "nothing moves");
     assert!(!picture(&app).matches_hash(&empty).unwrap());
 }
+
+/// The pictures of the README and of the site, with the included packs: `PUNTEROLA_REAL_PACKS` and `PUNTEROLA_DOCS_SHOTS`.
+#[test]
+fn pictures_for_the_documents() {
+    let (Some(packs), Some(folder)) = (
+        std::env::var_os("PUNTEROLA_REAL_PACKS"),
+        std::env::var_os("PUNTEROLA_DOCS_SHOTS"),
+    ) else {
+        return;
+    };
+    let folder = Path::new(&folder);
+    std::fs::create_dir_all(folder).unwrap();
+    let keep = |app: &App, at: Option<Point>, name: String| {
+        let mut ui = look(app, WIDE);
+        if let Some(position) = at {
+            ui.point_at(position);
+            ui.simulate([iced::Event::Mouse(mouse::Event::CursorMoved { position })]);
+        }
+        let picture = ui.snapshot(&app.theme()).unwrap();
+        assert!(picture.matches_image(folder.join(name)).unwrap());
+    };
+    for lang in [Lang::Es, Lang::En] {
+        let code = lang.code();
+        let temp = tempfile::tempdir().unwrap();
+        let collection = cursor_core::collection::Collection::open(Path::new(&packs)).unwrap();
+        let banana = collection
+            .packs()
+            .iter()
+            .map(|pack| &pack.family)
+            .collect::<Vec<_>>()
+            .chunk_by(|a, b| a == b)
+            .position(|family| family[0] == "Banana")
+            .unwrap();
+        let mut app = App::new(temp.path(), Box::new(MemorySystem::default()), true, lang)
+            .unwrap()
+            .open_with(collection);
+        let _ = app.update(Message::Wide(WIDE.0));
+        for (surface, tone) in [(Surface::Alabaster, "light"), (Surface::Carbon, "dark")] {
+            let _ = app.update(Message::Theme(surface));
+            keep(&app, None, format!("gallery-{tone}-{code}"));
+        }
+        let name = {
+            let mut ui = look(&app, WIDE);
+            ui.find("Banana").unwrap().visible_bounds().unwrap()
+        };
+        let hand = Point::new(name.x + 84.0, name.y - 48.0);
+        keep(&app, Some(hand), format!("try-{code}"));
+        say(&mut app, Message::GalleryPreview(banana));
+        keep(&app, None, format!("pack-{code}"));
+        let _ = app.update(Message::Go(Page::Gallery));
+        say(&mut app, Message::GalleryWear(banana));
+        keep(&app, None, format!("used-{code}"));
+    }
+}
