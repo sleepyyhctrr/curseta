@@ -3,10 +3,9 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 fn curseta(args: &[&Path]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_curseta"))
-        .args(args)
-        .output()
-        .unwrap()
+    let binary = std::env::var_os("CURSETA_TEST_BIN")
+        .unwrap_or_else(|| env!("CARGO_BIN_EXE_curseta").into());
+    Command::new(binary).args(args).output().unwrap()
 }
 fn said(output: &Output) -> String {
     assert!(
@@ -20,7 +19,8 @@ fn said(output: &Output) -> String {
 #[test]
 fn from_the_preset_to_the_library_and_back() {
     let temp = tempfile::tempdir().unwrap();
-    let preset = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../presets/concept.json");
+    let preset = temp.path().join("concept.json");
+    std::fs::write(&preset, include_bytes!("../../../presets/concept.json")).unwrap();
     let set = temp.path().join("Conceptos de Íñigo");
     assert_eq!(
         said(&curseta(&["concept".as_ref(), &preset, &set]))
