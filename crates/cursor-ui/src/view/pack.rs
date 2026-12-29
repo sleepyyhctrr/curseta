@@ -49,8 +49,8 @@ pub fn page(app: &App) -> Piece<'_> {
         let words = help(
             app,
             l.t(
-                "Mueve la mano por aquí. Windows no se entera.",
-                "Move around in here. Windows will not notice.",
+                "Mueve la mano por aquí. Aún no se cambia nada.",
+                "Move around in here. Nothing is changed yet.",
             ),
         );
         let tools = row![sizes(app), words].spacing(14).align_y(Center);
@@ -70,7 +70,7 @@ pub fn page(app: &App) -> Piece<'_> {
                 Fit::Tile,
             ),
             None => container(
-                text(l.t("El de Windows", "From Windows"))
+                text(l.t("El del sistema", "From the system"))
                     .size(12)
                     .color(look.quiet),
             )

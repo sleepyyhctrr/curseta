@@ -35,11 +35,6 @@ pub fn bar(app: &App) -> Piece<'_> {
             Page::Gallery,
         ));
     }
-    let more = if app.has_collection() {
-        l.t("Más packs", "More packs")
-    } else {
-        l.t("Descubrir", "Discover")
-    };
     let body = body
         .push(page(
             app,
@@ -47,7 +42,12 @@ pub fn bar(app: &App) -> Piece<'_> {
             l.t("Mis packs", "My packs"),
             Page::Library,
         ))
-        .push(page(app, '\u{E774}', more, Page::Catalogue))
+        .push(page(
+            app,
+            '\u{E774}',
+            l.t("Descubrir", "Discover"),
+            Page::Catalogue,
+        ))
         .push(page(
             app,
             '\u{E81C}',

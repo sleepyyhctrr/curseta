@@ -217,14 +217,6 @@ impl Look {
     fn chosen(self) -> Color {
         mix(self.field, self.accent, if self.dark { 0.13 } else { 0.08 })
     }
-    pub fn badge(self) -> impl Fn(&Theme) -> container::Style {
-        move |_| container::Style {
-            background: Some(self.chosen().into()),
-            text_color: Some(self.accent),
-            border: round(None, 8.0),
-            ..container::Style::default()
-        }
-    }
     fn tint(self) -> Color {
         mix(
             self.canvas,
@@ -239,6 +231,9 @@ impl Look {
     }
     pub fn card(self) -> impl Fn(&Theme) -> container::Style {
         move |_| boxed(self.card, round(Some(self.line), 10.0))
+    }
+    pub fn chosen_card(self) -> impl Fn(&Theme) -> container::Style {
+        move |_| boxed(self.tint(), round(Some(self.accent), 10.0))
     }
     pub fn notice(self, bad: bool) -> impl Fn(&Theme) -> container::Style {
         move |_| {
@@ -287,6 +282,21 @@ impl Look {
                 round(None, 9.0),
             ),
             button::Status::Active => face(Some(self.accent), self.ink, round(None, 9.0)),
+        }
+    }
+    /// A quieter main button for repeated cards, lighting up when pointed at.
+    pub fn soft(self) -> impl Fn(&Theme, button::Status) -> button::Style {
+        move |_, status| match status {
+            button::Status::Active => face(Some(self.chosen()), self.accent, round(None, 9.0)),
+            button::Status::Hovered => face(Some(self.accent), self.ink, round(None, 9.0)),
+            button::Status::Pressed => face(
+                Some(mix(self.accent, self.ink, 0.15)),
+                self.ink,
+                round(None, 9.0),
+            ),
+            button::Status::Disabled => {
+                face(Some(self.field), self.quiet, round(Some(self.line), 9.0))
+            }
         }
     }
     pub fn plain(self) -> impl Fn(&Theme, button::Status) -> button::Style {
@@ -490,6 +500,8 @@ mod tests {
                         ("a link of the inspector", look.accent, look.panel),
                         ("what is chosen", look.accent, look.chosen()),
                         ("a chosen piece", look.quiet, look.tint()),
+                        ("text on a chosen card", look.text, look.tint()),
+                        ("accent on a chosen card", look.accent, look.tint()),
                     ] {
                         let much = contrast(ink, back);
                         assert!(much >= 4.5, "{what}: {surface:?} {accent:?} {much:.2}");

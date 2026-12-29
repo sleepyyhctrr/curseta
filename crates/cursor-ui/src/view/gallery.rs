@@ -4,10 +4,10 @@ use cursor_core::Role;
 use iced::widget::{Row, column, container, image, row, space, text, tooltip};
 use iced::{Center, Color, ContentFit, Fill};
 
+use super::animation::try_on;
 use super::focus::button;
 use super::{
-    Piece, action, empty, heading, help, hint, labelled, search, sheet, short, sign,
-    style_segments, title,
+    Piece, action, empty, heading, help, hint, search, sheet, short, sign, style_segments, title,
 };
 use crate::{App, Message};
 
@@ -90,14 +90,65 @@ pub fn page(app: &App) -> Piece<'_> {
     sheet(app, head, column(rows).spacing(GAP))
 }
 
-fn card(app: &App, family_idx: usize, reserve_swatches: bool) -> Option<Piece<'_>> {
+/// State of the primary "Usar" button on a gallery card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum UseState {
+    Ready,
+    #[allow(dead_code)]
+    Applying,
+    #[allow(dead_code)]
+    Disabled,
+    InUse,
+}
+
+pub(crate) fn use_button(app: &App, state: UseState, family_idx: usize) -> Piece<'_> {
+    let (l, look) = (app.lang, app.look);
+    match state {
+        UseState::InUse => container(
+            row![sign('\u{E73E}', 13), title(l.t("En uso", "In use"), 13)]
+                .spacing(6)
+                .align_y(Center),
+        )
+        .center_x(84)
+        .center_y(32)
+        .style(move |_| container::Style {
+            text_color: Some(look.accent),
+            ..container::Style::default()
+        })
+        .into(),
+        UseState::Ready => button(container(title(l.t("Usar", "Use"), 13)).center(Fill))
+            .width(84)
+            .height(32)
+            .padding(0)
+            .style(look.soft())
+            .on_press(Message::GalleryWear(family_idx))
+            .into(),
+        UseState::Applying => {
+            button(container(title(l.t("Poniendo…", "Applying…"), 12)).center(Fill))
+                .width(84)
+                .height(32)
+                .padding(0)
+                .style(look.soft())
+                .into()
+        }
+        UseState::Disabled => button(container(title(l.t("Usar", "Use"), 13)).center(Fill))
+            .width(84)
+            .height(32)
+            .padding(0)
+            .style(look.soft())
+            .into(),
+    }
+}
+
+fn card(app: &App, family_idx: usize, _reserve_swatches: bool) -> Option<Piece<'_>> {
     let (l, look) = (app.lang, app.look);
     let family = app.families.get(family_idx)?;
     let inc = app.included(*family.variants.get(family.chosen)?)?;
     let worn = app.is_included_worn(inc);
 
-    let picture: Piece = match app.gallery_pictures.get(&inc.id) {
-        Some(handle) => image(handle.clone())
+    let faces = app.gallery_pictures.get(&inc.id);
+    let picture: Piece = match faces {
+        Some(faces) => image(faces.strip.clone())
             .width(Fill)
             .height(Fill)
             .content_fit(ContentFit::Contain)
@@ -109,7 +160,8 @@ fn card(app: &App, family_idx: usize, reserve_swatches: bool) -> Option<Piece<'_
         .height(84)
         .padding([6, 10])
         .style(look.stage(8.0));
-    let stage = button(stage_face)
+    // Regular Iced button: the eye button already offers the same action by keyboard.
+    let stage = iced::widget::button(stage_face)
         .width(Fill)
         .padding(0)
         .style(move |_, status| iced::widget::button::Style {
@@ -124,15 +176,7 @@ fn card(app: &App, family_idx: usize, reserve_swatches: bool) -> Option<Piece<'_
             ..iced::widget::button::Style::default()
         })
         .on_press(Message::GalleryPreview(family_idx));
-    let stage = hint(
-        app,
-        stage,
-        l.t(
-            "Ver los 17 cursores y probarlos",
-            "See all 17 pointers and try them",
-        ),
-        tooltip::Position::Top,
-    );
+    let stage = try_on(stage, faces);
 
     let variant_label = (family.variants.len() > 1 && !inc.variant.is_empty())
         .then(|| text(short(&inc.variant, 18)).size(12).color(look.quiet));
@@ -141,7 +185,7 @@ fn card(app: &App, family_idx: usize, reserve_swatches: bool) -> Option<Piece<'_
         .spacing(8)
         .align_y(Center);
 
-    let swatches: Option<Piece> = if family.variants.len() > 1 {
+    let swatches: Option<Piece> = (family.variants.len() > 1).then(|| {
         let circles = family
             .variants
             .iter()
@@ -171,62 +215,53 @@ fn card(app: &App, family_idx: usize, reserve_swatches: bool) -> Option<Piece<'_
                 };
                 Some(hint(app, dot, label, tooltip::Position::Top).into())
             });
-        Some(
-            container(Row::with_children(circles).spacing(2).align_y(Center))
-                .height(26)
-                .center_y(26)
-                .into(),
-        )
-    } else if reserve_swatches {
-        Some(space().height(26).into())
-    } else {
-        None
-    };
+        container(Row::with_children(circles).spacing(2).align_y(Center))
+            .height(32)
+            .center_y(32)
+            .into()
+    });
 
-    let primary: Piece = if worn {
-        container(labelled('\u{E73E}', l.t("En uso", "In use")))
-            .padding([7, 13])
-            .style(look.badge())
-            .into()
-    } else {
-        button(title(l.t("Usar", "Use"), 13))
-            .padding([7, 16])
-            .style(look.main())
-            .on_press(Message::GalleryWear(family_idx))
-            .into()
-    };
+    let primary = use_button(
+        app,
+        if worn {
+            UseState::InUse
+        } else {
+            UseState::Ready
+        },
+        family_idx,
+    );
     let preview = hint(
         app,
-        button(
-            row![sign('\u{E7B3}', 14), text(l.t("Ver", "Preview")).size(12)]
-                .spacing(6)
-                .align_y(Center),
-        )
-        .padding([7, 10])
-        .style(look.plain())
-        .on_press(Message::GalleryPreview(family_idx)),
+        button(container(sign('\u{E7B3}', 15)).center(Fill))
+            .width(32)
+            .height(32)
+            .padding(0)
+            .style(look.plain())
+            .on_press(Message::GalleryPreview(family_idx)),
         l.t(
             "Ver los 17 cursores y probarlos",
             "See all 17 pointers and try them",
         ),
         tooltip::Position::Top,
     );
-    let actions = row![primary, space::horizontal(), preview]
+    let actions = row![]
+        .push(swatches)
+        .push(space::horizontal())
+        .push(row![preview, primary].spacing(8).align_y(Center))
         .spacing(8)
+        .height(32)
         .align_y(Center);
 
-    let body = column![stage, name_row]
-        .push(swatches)
-        .push(actions)
-        .spacing(10)
-        .width(Fill);
-    Some(
+    let body = column![stage, name_row, actions].spacing(10).width(Fill);
+    let style = if worn {
         container(body)
             .padding(12)
             .width(Fill)
-            .style(look.card())
-            .into(),
-    )
+            .style(look.chosen_card())
+    } else {
+        container(body).padding(12).width(Fill).style(look.card())
+    };
+    Some(style.into())
 }
 
 fn parse_swatch(hex: &str) -> Color {
