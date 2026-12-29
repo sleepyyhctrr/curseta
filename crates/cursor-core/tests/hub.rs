@@ -180,7 +180,7 @@ fn the_library_keeps_packs_in_folders_with_spaces_and_accents() {
     let from = temp.path().join("Descargas de Íñigo/Mi pack ñ");
     std::fs::create_dir_all(&from).unwrap();
     std::fs::write(from.join("Arrow.cur"), pointer(Role::Arrow)).unwrap();
-    std::fs::write(from.join("curseta.json"), r#"{"name":"Año / nuevo: ..","author":"Íñigo","license":"MIT","source":"https://example.invalid"}"#).unwrap();
+    std::fs::write(from.join("punterola.json"), r#"{"name":"Año / nuevo: ..","author":"Íñigo","license":"MIT","source":"https://example.invalid"}"#).unwrap();
     let packs = Pack::open_folder(&from).unwrap();
     let library = Library::open(temp.path().join("Biblioteca ñ")).unwrap();
     let kept = library.add(&packs[0]).unwrap();
@@ -454,10 +454,10 @@ fn concepts_are_always_the_same_and_check_their_numbers() {
     assert!(serde_json::from_str::<Concept>(r#"{"role":"Arrow"}"#).is_err());
 }
 
-/// Packs of others are not kept in the repository. Set `CURSETA_PACKS` to a folder with some of them unpacked, each one in its own.
+/// Packs of others are not kept in the repository. Set `PUNTEROLA_PACKS` to a folder with some of them unpacked, each one in its own.
 #[test]
 fn real_packs_can_be_opened_and_kept() {
-    let Some(folder) = std::env::var_os("CURSETA_PACKS") else {
+    let Some(folder) = std::env::var_os("PUNTEROLA_PACKS") else {
         return;
     };
     let temp = tempfile::tempdir().unwrap();
@@ -480,4 +480,15 @@ fn real_packs_can_be_opened_and_kept() {
         }
     }
     println!("{} kept", library.list().unwrap().len());
+}
+
+#[test]
+fn the_folder_of_the_first_name_is_still_the_home() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = || cursor_core::library::home(temp.path());
+    assert_eq!(home(), temp.path().join("Punterola"));
+    std::fs::create_dir(temp.path().join("Curseta")).unwrap();
+    assert_eq!(home(), temp.path().join("Curseta"));
+    std::fs::create_dir(temp.path().join("Punterola")).unwrap();
+    assert_eq!(home(), temp.path().join("Punterola"));
 }

@@ -1,4 +1,4 @@
-//! What Curseta writes for Linux, read back.
+//! What Punterola writes for Linux, read back.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::collections::BTreeMap;
@@ -95,7 +95,7 @@ fn a_theme_of_linux() {
     };
     let library = Library::open(temp.path().join("packs")).unwrap();
     let theme = Theme::of(&library.add(&pack).unwrap(), Some("Adwaita")).unwrap();
-    let folder = temp.path().join("mis iconos/curseta-peña");
+    let folder = temp.path().join("mis iconos/punterola-peña");
     theme.write_new(&folder).unwrap();
 
     let index = std::fs::read_to_string(folder.join("index.theme")).unwrap();

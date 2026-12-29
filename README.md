@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="brand/assets/readme-banner.svg" width="100%" alt="Curseta — Your cursors, to the pixel.">
+  <img src="brand/assets/readme-banner.svg" width="100%" alt="Punterola — Your cursors, to the pixel.">
 </p>
 
-<p align="center"><strong>English</strong> · <a href="README.es.md">Español</a> · <a href="https://sleepyyhctrr.github.io/curseta/">Website</a></p>
+<p align="center"><strong>English</strong> · <a href="README.es.md">Español</a> · <a href="https://sleepyyhctrr.github.io/punterola/">Website</a></p>
 
 > [!WARNING]
-> **Pre-alpha.** Curseta is an early prototype. Much is missing, anything can change (the name too) and there is nothing to download yet.
+> **Pre-alpha.** Punterola is an early prototype. Much is missing, anything can change and there is nothing to download yet.
 > Its **Use this pack** button changes the real pointers of Windows. It keeps what you had so that you can go back, but few people have tried it. Do not rely on it yet.
 
-Curseta puts the pointer packs you already like in one place: bring the download, see all 17 pointers moving, try them inside of the window and wear them with one click. Free, open source and native in Rust, with no WebView, no account, no telemetry and nothing left running.
+Punterola puts the pointer packs you already like in one place: bring the download, see all 17 pointers moving, try them inside of the window and wear them with one click. Free, open source and native in Rust, with no WebView, no account, no telemetry and nothing left running.
 
-![The library of Curseta](docs/images/library-en.png)
+![The library of Punterola](docs/images/library-en.png)
 
 ![The 17 pointers of a pack](docs/images/pack-en.png)
 
@@ -18,7 +18,7 @@ Curseta puts the pointer packs you already like in one place: bring the download
 
 ![37 open packs to discover](docs/images/discover-en.png)
 
-The pointers in these pictures are our own concepts. **Curseta does not include packs made by others**: it links to their authors and shows their licence.
+The pointers in these pictures are our own concepts. **Punterola does not include packs made by others**: it links to their authors and shows their licence.
 
 ## What works
 
@@ -37,7 +37,6 @@ The pointers in these pictures are our own concepts. **Curseta does not include 
 - XFCE and macOS. There, the application is only a rehearsal.
 - Choosing the size of the pointers.
 - A real editor. *Concepts* is only an idea.
-- A final name and logo. **Curseta** is provisional.
 
 ## Build
 
@@ -53,11 +52,11 @@ On Linux, `cargo` needs a C linker. Nothing else has to be installed to build it
 | `crates/cursor-core` | Formats, packs, library, history. No interface and no calls to the system |
 | `crates/cursor-windows` | The pointers of the current user in the registry |
 | `crates/cursor-linux` | The theme of the current user in GNOME, Cinnamon, MATE, KDE and plain sessions |
-| `crates/cursor-cli` | `curseta`: inspect, import, rehearse and measure |
+| `crates/cursor-cli` | `punterola`: inspect, import, rehearse and measure |
 | `crates/cursor-ui` | The application, in [Iced](https://iced.rs) |
 
 ## Family
 
-Curseta is a sister of [Cromaleta](https://github.com/sleepyyhctrr/cromaleta), the folder icon editor. Both are made by Nirela and [share their look](brand/SUITE.md).
+Punterola is a sister of [Cromaleta](https://github.com/sleepyyhctrr/cromaleta), the folder icon editor. Both are made by Nirela and [share their look](brand/SUITE.md).
 
 [MIT](LICENSE) · [Third-party material](THIRD_PARTY.md) · [Licences of known packs](docs/PACKS.md)

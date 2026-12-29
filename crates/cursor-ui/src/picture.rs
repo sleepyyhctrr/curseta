@@ -50,6 +50,7 @@ impl Backdrop {
 /// A pointer ready to be shown. The clock says which of its frames is seen.
 pub struct Picture {
     pointer: Pointer,
+    round: u64,
     frames: Vec<Handle>,
     loose: Vec<(Handle, (f32, f32))>,
     snug: Vec<Handle>,
@@ -57,8 +58,14 @@ pub struct Picture {
 
 impl Picture {
     pub fn new(pointer: Pointer, side: u32, backdrop: Backdrop, hotspot: bool) -> Self {
+        let round = pointer
+            .steps()
+            .iter()
+            .map(|step| u64::from(step.jiffies))
+            .sum();
         let mut picture = Self {
             pointer,
+            round,
             frames: Vec::new(),
             loose: Vec::new(),
             snug: Vec::new(),
@@ -107,31 +114,34 @@ impl Picture {
         self.pointer.is_animated()
     }
 
-    /// How long until another frame is seen, in milliseconds. Nothing if it does not move.
-    pub fn rest(&self, clock: u64) -> Option<u64> {
-        if !self.moves() {
-            return None;
+    /// Find the next change, including repeated frames and the end of the loop.
+    pub fn next_change(&self, ms: u64) -> Option<u64> {
+        let (index, whole_steps) = self.step(ms);
+        let steps = self.pointer.steps();
+        let current = steps[index].frame;
+        let mut end = whole_steps;
+        for offset in 0..steps.len() {
+            let step = steps[(index + offset) % steps.len()];
+            if step.frame != current {
+                return Some((end * 1000).div_ceil(60).max(ms + SHORTEST));
+            }
+            end += u64::from(step.jiffies);
         }
-        let now = self.index(clock)?;
-        // The steps are of whole sixtieths of a second, and none is worth more than a few seconds of waiting.
-        (1..=300)
-            .map(|n| n * 1000 / 60)
-            .find(|ms| self.index(clock + ms) != Some(now))
-            .map(|ms| ms.max(SHORTEST))
+        None
     }
 
     pub fn at(&self, milliseconds: u64) -> Option<Handle> {
-        self.frames.get(self.index(milliseconds)?).cloned()
+        self.frames.get(self.index(milliseconds)).cloned()
     }
 
     /// The pointer alone, to move it about, with the place where it clicks as a part of its side.
     pub fn loose(&self, milliseconds: u64) -> Option<(Handle, (f32, f32))> {
-        self.loose.get(self.index(milliseconds)?).cloned()
+        self.loose.get(self.index(milliseconds)).cloned()
     }
 
     /// The pointer alone, large and in the middle.
     pub fn snug(&self, milliseconds: u64) -> Option<Handle> {
-        self.snug.get(self.index(milliseconds)?).cloned()
+        self.snug.get(self.index(milliseconds)).cloned()
     }
 
     /// Its sizes and where it clicks in the largest one.
@@ -146,12 +156,21 @@ impl Picture {
         sizes
     }
 
-    fn index(&self, milliseconds: u64) -> Option<usize> {
-        let now = self.pointer.at(milliseconds)?;
-        self.pointer
-            .frames()
-            .iter()
-            .position(|f| std::ptr::eq(f, now))
+    fn index(&self, milliseconds: u64) -> usize {
+        self.pointer.steps()[self.step(milliseconds).0].frame
+    }
+
+    fn step(&self, milliseconds: u64) -> (usize, u64) {
+        let jiffies = milliseconds * 60 / 1000;
+        let mut start = jiffies - jiffies.checked_rem(self.round).unwrap_or(jiffies);
+        for (index, step) in self.pointer.steps().iter().enumerate() {
+            let end = start + u64::from(step.jiffies);
+            if jiffies < end {
+                return (index, start);
+            }
+            start = end;
+        }
+        (0, 0)
     }
 }
 

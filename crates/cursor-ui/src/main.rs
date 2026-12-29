@@ -44,9 +44,8 @@ fn start() -> Result<App, String> {
             )
         })
     };
-    let root =
-        std::path::PathBuf::from(home.ok_or("there is no folder for the data of this user")?)
-            .join("Curseta");
+    let home = home.ok_or("there is no folder for the data of this user")?;
+    let root = cursor_core::library::home(std::path::Path::new(&home));
     let (system, real, outfit) = desktop().map_err(|e| e.to_string())?;
     let app = App::new(&root, system, real, Lang::of_the_system()).map_err(|e| e.to_string())?;
     Ok(match outfit {
@@ -61,7 +60,7 @@ fn main() -> std::process::ExitCode {
         Err(problem) => {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Error)
-                .set_title("Curseta")
+                .set_title("Punterola")
                 .set_description(problem)
                 .show();
             return 1.into();
@@ -73,7 +72,7 @@ fn main() -> std::process::ExitCode {
             .unwrap_or_else(|| std::process::exit(1))
     };
     let mut program = iced::application(boot, App::update, view)
-        .title("Curseta")
+        .title("Punterola")
         .theme(App::theme)
         .subscription(App::subscription)
         .default_font(art::text_font())

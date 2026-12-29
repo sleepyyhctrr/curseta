@@ -1,15 +1,16 @@
 //! The rail on the left. Folded, it only keeps its signs and tells their names when they are pointed at.
 
-use iced::widget::{Column, button, column, container, image, row, rule, space, text, tooltip};
+use iced::widget::{Column, column, container, image, row, rule, space, text, tooltip};
 use iced::{Center, Fill};
 
+use super::focus::button;
 use super::{Piece, SIDE_BAR, SLIM, hint, labelled, sign, title};
 use crate::{App, Message, Page, art};
 
 pub fn bar(app: &App) -> Piece<'_> {
     let l = app.lang;
     let slim = app.compact();
-    let mark = image(art::curseta()).width(28).height(28);
+    let mark = image(art::punterola()).width(28).height(28);
     let head: Piece = if slim {
         column![mark, fold(app)]
             .spacing(8)
@@ -17,7 +18,7 @@ pub fn bar(app: &App) -> Piece<'_> {
             .align_x(Center)
             .into()
     } else {
-        row![mark, title("Curseta", 15), space::horizontal(), fold(app)]
+        row![mark, title("Punterola", 15), space::horizontal(), fold(app)]
             .spacing(9)
             .align_y(Center)
             .into()

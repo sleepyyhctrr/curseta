@@ -1,6 +1,6 @@
-# Catálogo de packs de Curseta
+# Catálogo de packs de Punterola
 
-Curseta no reparte ningún pack: enlaza a su autor y abre lo que el usuario descarga. La lista está en `crates/cursor-core/src/catalogue.json`, ordenada por interés para quien usa Windows.
+Punterola no reparte ningún pack: enlaza a su autor y abre lo que el usuario descarga. La lista está en `crates/cursor-core/src/catalogue.json`, ordenada por interés para quien usa Windows.
 
 Comprobado el **2026-12-29**: se abrió el archivo de la columna «Texto leído» y todas las páginas respondieron 200. Se mira la licencia general; puede haber excepciones en archivos sueltos. «GPL-3.0», «GPL-2.0», «LGPL-3.0» sin sufijo: el archivo trae el texto y no se encontró dicho si vale «or later». No es asesoría legal.
 
@@ -67,7 +67,7 @@ La licencia de un repositorio no da derechos sobre marcas ni personajes. Capitai
 
 ## Prueba con archivos reales
 
-Descargados en memoria, leídos con `curseta pack` y borrados. Se leen: Bibata (Windows y Linux), BreezeX, Banana, XCursor Pro, Notwaita, Rosé Pine, Capitaine y Comix (ports de Windows), Nordzy (Windows y Linux), Vimix, Phinger, Catppuccin, Dracula, Posy, Mocu y Sweet. Los temas Linux y los packs de Windows de 15 punteros no traen Pin ni Person.
+Descargados en memoria, leídos con `punterola pack` y borrados. Se leen: Bibata (Windows y Linux), BreezeX, Banana, XCursor Pro, Notwaita, Rosé Pine, Capitaine y Comix (ports de Windows), Nordzy (Windows y Linux), Vimix, Phinger, Catppuccin, Dracula, Posy, Mocu y Sweet. Los temas Linux y los packs de Windows de 15 punteros no traen Pin ni Person.
 
 Fallo corregido: los `.ani` de Vimix (y del port de OpenZone) declaran un tamaño que incluye la cabecera y se rechazaban.
 

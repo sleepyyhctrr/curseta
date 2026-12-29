@@ -28,6 +28,10 @@ fn numbers(data: &[u8], count: usize) -> Result<Vec<u32>> {
 }
 
 pub fn read(data: &[u8]) -> Result<Pointer> {
+    read_with(data, &mut Budget::default())
+}
+
+pub(crate) fn read_with(data: &[u8], budget: &mut Budget) -> Result<Pointer> {
     if data.len() > limits::FILE {
         return Err(Error::TooLarge("the file"));
     }
@@ -42,7 +46,7 @@ pub fn read(data: &[u8]) -> Result<Pointer> {
     // Some tools declare the size of the whole file, header included. The chunks still have to fit.
     let len = len.min(data.len().saturating_sub(12));
     let (mut header, mut rate, mut order, mut frames) = (None, None, None, None);
-    let mut budget = Budget::default();
+
     chunks(b.slice(12, len)?, |id, body| {
         let h = Bytes(body);
         match id {
@@ -69,7 +73,7 @@ pub fn read(data: &[u8]) -> Result<Pointer> {
                         if found.len() == limits::FRAMES {
                             return Err(Error::TooLarge("the animation"));
                         }
-                        found.push(cur::read_frame(icon, true, &mut budget)?);
+                        found.push(cur::read_frame(icon, true, budget)?);
                     }
                     Ok(())
                 })?;

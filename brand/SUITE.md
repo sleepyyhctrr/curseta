@@ -1,6 +1,6 @@
 # La familia Nirela en pantalla
 
-Cromaleta y Curseta son dos aplicaciones de la misma suite. Quien usa una tiene que reconocer la otra sin leer el nombre. Esta página recoge lo que comparten. La referencia es Cromaleta: `src/Studio.App/Appearance.cs`, `App.xaml` y Atelier. En Curseta está en `crates/cursor-ui/src/look.rs` y `view/`.
+Cromaleta y Punterola son dos aplicaciones de la misma suite. Quien usa una tiene que reconocer la otra sin leer el nombre. Esta página recoge lo que comparten. La referencia es Cromaleta: `src/Studio.App/Appearance.cs`, `App.xaml` y Atelier. En Punterola está en `crates/cursor-ui/src/look.rs` y `view/`.
 
 ## Lo que es igual
 
@@ -25,7 +25,7 @@ Cromaleta y Curseta son dos aplicaciones de la misma suite. Quien usa una tiene 
 
 ## Lo que es de cada una
 
-| | Cromaleta | Curseta (nombre provisional) |
+| | Cromaleta | Punterola |
 |---|---|---|
 | Marca | Carpeta con paleta, violeta | Flecha con su punto de clic, cian |
 | Acento de serie | Monocromo | Cian `#2AD9C5`, y `#006E65` en temas claros. Es el octavo de su lista |
@@ -38,4 +38,4 @@ Cromaleta y Curseta son dos aplicaciones de la misma suite. Quien usa una tiene 
 
 ## Al cambiar algo
 
-Un cambio en los valores de `SurfaceFor` de Cromaleta se copia en `Look::of` de Curseta, y al revés. Lo mismo con `Accents` y `Accent::colour`. Las pruebas de Curseta calculan el contraste de cada acento en cada tema; las demás diferencias se ven comparando capturas.
+Un cambio en los valores de `SurfaceFor` de Cromaleta se copia en `Look::of` de Punterola, y al revés. Lo mismo con `Accents` y `Accent::colour`. Las pruebas de Punterola calculan el contraste de cada acento en cada tema; las demás diferencias se ven comparando capturas.

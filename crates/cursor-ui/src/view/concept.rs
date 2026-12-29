@@ -1,11 +1,13 @@
 //! Pointers from a few numbers. It is a toy, so it lives behind Settings.
 
 use cursor_core::Role;
-use iced::widget::{Row, column, container, image, row, slider, space, text};
+use iced::keyboard::key::Named;
+use iced::widget::{Row, column, container, row, slider, space, text};
 use iced::{Center, Color, Fill};
 
+use super::animation::{Fit, preview};
 use super::{Piece, action, dot, pack, segments, sheet, title};
-use crate::{App, Message, Page};
+use crate::{App, Message, Page, look::Look};
 
 const COLOURS: [(&str, &str); 6] = [
     ("#8AF5E6", "#12A594"),
@@ -18,12 +20,15 @@ const COLOURS: [(&str, &str); 6] = [
 
 pub fn page(app: &App) -> Piece<'_> {
     let (l, look) = (app.lang, app.look);
-    let picture: Piece = match app
-        .concept_shown
-        .as_ref()
-        .and_then(|p| p.at(app.time(app.concept.role)))
-    {
-        Some(handle) => image(handle).width(224).height(224).into(),
+    let role = app.concept.role;
+    let picture = match &app.concept_shown {
+        Some(picture) => preview(
+            picture,
+            role,
+            app.animating() == Some(role),
+            224.0,
+            Fit::Tile,
+        ),
         None => space().width(224).height(224).into(),
     };
     let roles = segments(
@@ -54,16 +59,18 @@ pub fn page(app: &App) -> Piece<'_> {
         Row::with_children(colours).spacing(6),
         row![
             name(l.t("Borde", "Border")),
-            slider(0.0..=4.0, app.concept.border_width, Message::ConceptBorder)
-                .step(0.1_f32)
-                .style(look.slider())
+            number(
+                look,
+                app.concept.border_width,
+                4.0,
+                0.1,
+                Message::ConceptBorder
+            )
         ]
         .align_y(Center),
         row![
             name(l.t("Sombra", "Shadow")),
-            slider(0.0..=1.0, app.concept.shadow, Message::ConceptShadow)
-                .step(0.05_f32)
-                .style(look.slider())
+            number(look, app.concept.shadow, 1.0, 0.05, Message::ConceptShadow)
         ]
         .align_y(Center),
         action(
@@ -86,5 +93,23 @@ pub fn page(app: &App) -> Piece<'_> {
         app,
         column![head, pack::tools(app)],
         row![picture, controls].spacing(28).width(Fill),
+    )
+}
+
+fn number(look: Look, value: f32, max: f32, step: f32, say: fn(f32) -> Message) -> Piece<'static> {
+    super::focus::control(
+        slider(0.0..=max, value, say)
+            .step(step)
+            .style(look.slider()),
+        move |key, _| {
+            let next = match key {
+                Named::ArrowLeft | Named::ArrowDown => value - step,
+                Named::ArrowRight | Named::ArrowUp => value + step,
+                Named::Home => 0.0,
+                Named::End => max,
+                _ => return None,
+            };
+            Some(say(((next / step).round() * step).clamp(0.0, max)))
+        },
     )
 }

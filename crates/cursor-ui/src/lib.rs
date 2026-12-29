@@ -1,4 +1,4 @@
-//! Curseta: the pointer packs of the user, how they look, and one click to wear them or to go back.
+//! Punterola: the pointer packs of the user, how they look, and one click to wear them or to go back.
 
 pub mod art;
 mod look;
@@ -14,7 +14,7 @@ use cursor_core::catalogue::{self, Known, Style};
 use cursor_core::concept::Concept;
 use cursor_core::history::{Change, History, Phase};
 use cursor_core::library::{Installed, Library};
-use cursor_core::system::{PointerSystem, State};
+use cursor_core::system::{PointerSystem, State, Value};
 use cursor_core::{Pack, Result, Role, write};
 use iced::widget::image::Handle;
 use iced::{Point, Subscription, Task, Theme, event, keyboard, window};
@@ -56,7 +56,7 @@ pub(crate) enum Back {
     Removed(PathBuf),
     /// The mixture that was made, the one that it took the place of, and the pack that was chosen.
     Mixed {
-        made: PathBuf,
+        made: Option<Box<Installed>>,
         before: Option<PathBuf>,
         was: PathBuf,
     },
@@ -96,10 +96,12 @@ pub enum Message {
     Moved(Option<Point>),
     /// The hand is over a pointer of the pack, or it went away.
     Over(Role, bool),
-    Tick(u64),
     Front(bool),
     Wear,
     Undo(u64),
+    KeepConflicts(u64, std::collections::BTreeSet<String>),
+    /// Goes on without the records that cannot be read.
+    LeaveBlocked,
     GoBefore(u64),
     Quiet,
     /// Takes back what the notice tells.
@@ -115,11 +117,13 @@ pub enum Message {
     Style(Option<Style>),
     Ready(bool),
     Find,
+    Tab(bool),
     Escape,
     Enter,
     Step(Way),
     Wide(f32),
     Open(String),
+    CopyLicences,
     ConceptRole(Role),
     ConceptColour(&'static str, &'static str),
     ConceptBorder(f32),
@@ -176,14 +180,14 @@ pub struct App {
     pub(crate) shown: BTreeMap<Role, Picture>,
     pub(crate) worn: Option<PathBuf>,
     pub(crate) changes: Vec<Change>,
+    pub(crate) quarantined: Vec<PathBuf>,
+    pub(crate) blocked: bool,
     pub(crate) page: Page,
     pub(crate) backdrop: Backdrop,
     pub(crate) side: u32,
     pub(crate) hotspot: bool,
     pub(crate) hover: bool,
     pub(crate) busy: bool,
-    /// The time of the only pointer that moves. The others wait in their first frame.
-    clock: u64,
     /// Changes to have the whole window drawn again. See [`App::theme`].
     fresh: bool,
     over: Option<Role>,
@@ -206,7 +210,7 @@ pub struct App {
 }
 
 impl App {
-    /// `root` is the folder of Curseta. Everything that it keeps is there.
+    /// `root` is the folder of Punterola. Everything that it keeps is there.
     pub fn new(
         root: &Path,
         system: Box<dyn PointerSystem>,
@@ -225,7 +229,13 @@ impl App {
             });
         let daylight = daylight().unwrap_or(false);
         let mut app = Self {
-            outfit: Box::new(|pack, _| pack.windows_state()),
+            outfit: Box::new(|pack, install| {
+                if install {
+                    pack.windows_state()
+                } else {
+                    pack.windows_state_for_lookup()
+                }
+            }),
             later: false,
             lang: kept.lang,
             surface: kept.surface,
@@ -250,13 +260,14 @@ impl App {
             shown: BTreeMap::new(),
             worn: None,
             changes: Vec::new(),
+            quarantined: Vec::new(),
+            blocked: false,
             page: Page::Library,
             backdrop: Backdrop::Dark,
             side: 48,
             hotspot: false,
             hover: false,
             busy: false,
-            clock: 0,
             fresh: false,
             over: None,
             front: true,
@@ -402,8 +413,15 @@ impl App {
                     .collect()
             })
             .collect();
-        match self.history.list() {
-            Ok(changes) => self.changes = changes,
+        match self.history.inspect(self.system.as_ref()) {
+            Ok(report) => {
+                self.changes = report.changes;
+                self.quarantined = report.quarantined;
+                self.blocked = report.blocked.is_some();
+                if let Some(path) = report.blocked {
+                    self.fail(&cursor_core::Error::HistoryBlocked(path));
+                }
+            }
             Err(e) => self.fail(&e),
         }
         // Asked only once: on Linux, every question starts a program.
@@ -493,22 +511,13 @@ impl App {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         // What only moves a picture is drawn alone. Anything else may change words, and they need a clean window.
-        self.fresh ^= !matches!(
-            message,
-            Message::Tick(_) | Message::Moved(_) | Message::Over(..)
-        );
-        let was = self.moving();
-        let task = self.act(message);
-        // Whoever begins to move does it from the beginning.
-        if self.moving() != was {
-            self.clock = 0;
-        }
-        task
+        self.fresh ^= !matches!(message, Message::Moved(_) | Message::Over(..));
+        self.act(message)
     }
 
     /// The only pointer that moves: the one under the hand, or else the chosen one. The rest stay still, which is calmer
     /// and leaves the processor alone.
-    pub(crate) fn moving(&self) -> Option<Role> {
+    fn moving(&self) -> Option<Role> {
         match self.page {
             Page::Pack if self.trying => self.place.map(|_| {
                 if self.shown.contains_key(&self.zone) {
@@ -522,15 +531,6 @@ impl App {
             _ => None,
         }
     }
-    /// The time that a pointer shows.
-    pub(crate) fn time(&self, role: Role) -> u64 {
-        if self.moving() == Some(role) {
-            self.clock
-        } else {
-            0
-        }
-    }
-
     fn act(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::PickFile => {
@@ -639,7 +639,6 @@ impl App {
                 (self.lang, self.notice) = (lang, None);
                 self.remember();
             }
-            Message::Tick(beat) => self.clock = self.clock.wrapping_add(beat),
             Message::Front(on) => {
                 self.front = on;
                 // Whoever changed the theme of Windows was in another window, so coming back is the time to look.
@@ -652,11 +651,37 @@ impl App {
                 let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
                 self.went_back(result);
             }
+            Message::KeepConflicts(id, roles) => {
+                let result = self
+                    .history
+                    .keep_conflicts(self.system.as_mut(), id, &roles);
+                self.went_back(result.map(|()| 1));
+            }
+            Message::LeaveBlocked => {
+                let done = self.history.leave_blocked(self.system.as_ref());
+                self.notice = None;
+                self.reload();
+                if let Err(e) = done {
+                    self.fail(&e);
+                }
+            }
             Message::GoBefore(id) => {
                 let result = self.history.go_before(self.system.as_mut(), id);
                 self.went_back(result);
             }
             Message::Quiet => self.notice = None,
+            Message::CopyLicences => {
+                if self.notice.is_none() {
+                    self.tell(
+                        self.lang.t("Licencias copiadas.", "Licences copied."),
+                        false,
+                        None,
+                    );
+                }
+                return iced::clipboard::write(
+                    include_str!("../assets/RUST-LICENSES.md").to_owned(),
+                );
+            }
             Message::Open(page) => {
                 // The address may come from a pack, so it can only be a page.
                 if page.starts_with("https://")
@@ -711,7 +736,7 @@ impl App {
                     self.went_back(result);
                 }
                 Some(Back::Removed(folder)) => {
-                    let done = self.library.restore(&folder);
+                    let done = self.history.edit_library(|| self.library.restore(&folder));
                     self.reload();
                     self.open_folder(Some(&folder));
                     if let Err(e) = done {
@@ -719,17 +744,24 @@ impl App {
                     }
                 }
                 Some(Back::Mixed { made, before, was }) => {
-                    let gone = self
-                        .packs
-                        .iter()
-                        .find(|p| p.folder == made)
-                        .map_or(Ok(()), |p| self.library.remove(p));
-                    let done = gone
-                        .and_then(|()| before.as_ref().map_or(Ok(()), |f| self.library.restore(f)));
+                    let done = self.history.edit_library(|| {
+                        self.library.exchange(
+                            made.as_ref().map(|p| p.folder.as_path()),
+                            before.as_deref(),
+                            || {
+                                made.as_deref()
+                                    .map_or(Ok(false), |pack| self.pack_in_use(pack))
+                            },
+                        )
+                    });
                     self.reload();
-                    self.open_folder(Some(&was));
-                    if let Err(e) = done {
-                        self.fail(&e);
+                    match done {
+                        Ok(()) => self.open_folder(Some(&was)),
+                        Err(e) => self.tell(
+                            self.lang.error(&e),
+                            true,
+                            Some(Back::Mixed { made, before, was }),
+                        ),
                     }
                 }
                 None => {}
@@ -746,11 +778,12 @@ impl App {
             Message::Wanted(words) => self.wanted = words,
             Message::Style(style) => self.style = style,
             Message::Ready(on) => self.ready = on,
+            Message::Tab(back) => return view::focus::tab(back),
             Message::Find => {
                 if self.page != Page::Catalogue {
                     (self.page, self.role) = (Page::Library, None);
                 }
-                return iced::widget::operation::focus(SEARCH);
+                return view::focus::search();
             }
             Message::Escape => match (self.page, self.role) {
                 _ if self.notice.is_some() => self.notice = None,
@@ -805,10 +838,12 @@ impl App {
             .duration_since(UNIX_EPOCH)
             .unwrap_or(Duration::ZERO)
             .as_secs();
-        let done = (self.outfit)(pack, true).and_then(|state| {
-            self.history
-                .apply(self.system.as_mut(), &pack.info.name, state, now)
-        });
+        let done = self
+            .history
+            .apply_with(self.system.as_mut(), &pack.info.name, now, || {
+                self.library.check_visible(pack)?;
+                (self.outfit)(pack, true)
+            });
         self.reload();
         match done {
             Ok(change) => self.tell(
@@ -839,14 +874,20 @@ impl App {
 
     /// Out of the list, but not out of the disk: it can be put back, and the history still leads to it.
     fn remove(&mut self) {
-        let Some(pack) = self
-            .chosen()
-            .filter(|p| Some(&p.folder) != self.worn.as_ref())
-            .cloned()
-        else {
+        let Some(pack) = self.chosen().cloned() else {
             return;
         };
-        let done = self.library.remove(&pack);
+        let done = self.history.edit_library(|| {
+            self.library
+                .remove_if_unused(&pack.folder, || self.pack_in_use(&pack))
+        });
+        if matches!(done, Err(cursor_core::Error::PackInUse)) {
+            if self.worn.as_ref() != Some(&pack.folder) {
+                self.reload();
+                self.fail(&cursor_core::Error::PackInUse);
+            }
+            return;
+        }
         (self.page, self.role) = (Page::Library, None);
         self.reload();
         self.open_folder(None);
@@ -864,6 +905,15 @@ impl App {
         }
     }
 
+    fn pack_in_use(&self, pack: &Installed) -> Result<bool> {
+        let wanted = (self.outfit)(pack, false)?;
+        let names = wanted.keys().map(String::as_str).collect::<Vec<_>>();
+        let current = self.system.read(&names)?;
+        Ok(current == wanted || current.values().any(|value| {
+            matches!(value, Value::Text(path) if Path::new(path).starts_with(&pack.folder))
+        }))
+    }
+
     /// A mixture with this pointer of another pack. Changing a mixture makes a new one that takes its place.
     fn swap(&mut self, from: usize) {
         let (Some(role), Some(base), Some(from)) = (
@@ -879,16 +929,30 @@ impl App {
         } else {
             self.lang.t("Mi mezcla", "My mixture").to_owned()
         };
-        let made = match self.library.mix(&base, role, &from, &name) {
-            Ok(made) => made,
-            Err(e) => return self.fail(&e),
+        let result = self.history.edit_library(|| {
+            self.library.check_visible(&base)?;
+            self.library.check_visible(&from)?;
+            let (made, added) = self.library.mix_for_exchange(&base, role, &from, &name)?;
+            let mut before = None;
+            if mixture && made.folder != base.folder {
+                match self
+                    .library
+                    .remove_if_unused(&base.folder, || self.pack_in_use(&base))
+                {
+                    Ok(()) => before = Some(base.folder.clone()),
+                    Err(cursor_core::Error::PackInUse) => {}
+                    Err(error) => return Err(error),
+                }
+            }
+            Ok((made, added, before))
+        });
+        let (made, added, before) = match result {
+            Ok(result) => result,
+            Err(error) => {
+                self.reload();
+                return self.fail(&error);
+            }
         };
-        // The one that is in use has to stay where the desktop looks for it.
-        let before = (mixture
-            && made.folder != base.folder
-            && Some(&base.folder) != self.worn.as_ref()
-            && self.library.remove(&base).is_ok())
-        .then_some(base.folder.clone());
         self.reload();
         self.open_folder(Some(&made.folder));
         self.look_at(Some(role));
@@ -899,8 +963,8 @@ impl App {
             from.info.credit(role).pack,
             self.lang.t("en tu mezcla.", "in your mixture.")
         );
-        let back = (made.folder != base.folder).then_some(Back::Mixed {
-            made: made.folder,
+        let back = (added || before.is_some()).then_some(Back::Mixed {
+            made: added.then(|| Box::new(made)),
             before,
             was: base.folder,
         });
@@ -959,17 +1023,17 @@ impl App {
         }
     }
 
-    /// How long until something on the screen has to change by itself, in milliseconds. At rest, never.
-    pub fn beat(&self) -> Option<u64> {
-        let seen = match self.page {
+    /// The pointer allowed to animate while the window has focus.
+    pub fn animating(&self) -> Option<Role> {
+        let role = self.moving()?;
+        let picture = match self.page {
             Page::Concept => self.concept_shown.as_ref(),
-            _ => self.moving().and_then(|role| self.shown.get(&role)),
+            _ => self.shown.get(&role),
         };
-        seen.filter(|_| self.front)?.rest(self.clock)
+        (self.front && picture.is_some_and(Picture::moves)).then_some(role)
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
-        let beat = self.beat();
         let drops = event::listen_with(|event, status, _| match event {
             iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
                 if status == event::Status::Ignored =>
@@ -988,23 +1052,21 @@ impl App {
             iced::Event::Window(window::Event::Unfocused) => Some(Message::Front(false)),
             _ => None,
         });
-        let clock = beat.map_or_else(Subscription::none, |ms| {
-            iced::time::every(Duration::from_millis(ms))
-                .with(ms)
-                .map(|(ms, _)| Message::Tick(ms))
-        });
         #[cfg(not(windows))]
         let drops = Subscription::batch([
             drops,
             iced::system::theme_changes()
                 .map(|mode| Message::Daylight(mode == iced::theme::Mode::Light)),
         ]);
-        Subscription::batch([drops, clock])
+        drops
     }
 
     /// The last change that is still in place.
     pub(crate) fn last(&self) -> Option<&Change> {
-        self.changes.iter().find(|c| c.phase == Phase::Applied)
+        self.changes
+            .iter()
+            .find(|c| c.phase.unfinished())
+            .or_else(|| self.changes.iter().find(|c| c.phase == Phase::Applied))
     }
 }
 
@@ -1036,6 +1098,9 @@ pub fn press(key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Option<Mess
         }
         keyboard::Key::Character("o") if modifiers.command() => Some(Message::PickFile),
         keyboard::Key::Named(named) => match named {
+            Named::Tab if !modifiers.command() && !modifiers.alt() => {
+                Some(Message::Tab(modifiers.shift()))
+            }
             Named::Escape => Some(Message::Escape),
             Named::Enter => Some(Message::Enter),
             Named::ArrowLeft => Some(Message::Step(Way::Left)),

@@ -21,7 +21,7 @@ const SCHEMAS: [(&str, &str); 3] = [
 ];
 const KEY: &str = "cursor-theme";
 /// What `kreadconfig` is asked to say when there is nothing.
-const NOTHING: &str = "curseta:nothing";
+const NOTHING: &str = "curseta:nothing"; // The first name of the application. Saved records may have it.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Setting {
@@ -256,7 +256,7 @@ fn write_default(path: &Path, value: Option<&str>) -> Result<()> {
         fs::create_dir_all(folder).map_err(io)?;
     }
     // Written beside, in a file that did not exist, and moved into its place.
-    let beside = path.with_file_name(format!(".curseta-{}", std::process::id()));
+    let beside = path.with_file_name(format!(".punterola-{}", std::process::id()));
     let mut file = fs::File::options()
         .write(true)
         .create_new(true)

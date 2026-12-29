@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use iced::Font;
 use iced::widget::image::Handle;
 
-const CURSETA: &[u8] = include_bytes!("../assets/curseta.png");
+const PUNTEROLA: &[u8] = include_bytes!("../assets/punterola.png");
 const NIRELA: &[u8] = include_bytes!("../assets/nirela.png");
 
 pub fn fonts() -> Vec<Cow<'static, [u8]>> {
@@ -43,16 +43,16 @@ fn picture(data: &[u8]) -> Handle {
         |(w, h, p)| Handle::from_rgba(w, h, p),
     )
 }
-pub fn curseta() -> Handle {
+pub fn punterola() -> Handle {
     static KEPT: OnceLock<Handle> = OnceLock::new();
-    KEPT.get_or_init(|| picture(CURSETA)).clone()
+    KEPT.get_or_init(|| picture(PUNTEROLA)).clone()
 }
 pub fn nirela() -> Handle {
     static KEPT: OnceLock<Handle> = OnceLock::new();
     KEPT.get_or_init(|| picture(NIRELA)).clone()
 }
 pub fn window_icon() -> Option<iced::window::Icon> {
-    let (width, height, data) = pixels(CURSETA)?;
+    let (width, height, data) = pixels(PUNTEROLA)?;
     iced::window::icon::from_rgba(data, width, height).ok()
 }
 
@@ -62,6 +62,6 @@ mod tests {
 
     #[test]
     fn our_own_pictures_can_be_read() {
-        assert!(pixels(CURSETA).is_some() && pixels(NIRELA).is_some() && window_icon().is_some());
+        assert!(pixels(PUNTEROLA).is_some() && pixels(NIRELA).is_some() && window_icon().is_some());
     }
 }

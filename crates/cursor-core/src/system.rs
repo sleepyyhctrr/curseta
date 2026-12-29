@@ -23,10 +23,25 @@ pub type State = BTreeMap<String, Value>;
 pub trait PointerSystem {
     /// The settings with these names as they are now, with [`Value::Missing`] for the ones that do not exist.
     fn read(&self, names: &[&str]) -> Result<State>;
+    /// Checks the names and value types in a journal record without touching the desktop.
+    fn valid_record_state(&self, _state: &State) -> bool {
+        true
+    }
+
+    /// Checks that every resource named by these settings is available.
+    fn check_resources(&self, _state: &State) -> Result<()> {
+        Ok(())
+    }
+
     /// Writes these settings and no other.
     fn write(&mut self, state: &State) -> Result<()>;
     /// Tells the desktop to look at them again.
     fn announce(&mut self) -> Result<()>;
+
+    /// Refresh the settings after restoration, including after a restart with no writes left.
+    fn announce_restoration(&mut self, _state: &State) -> Result<()> {
+        self.announce()
+    }
 }
 
 /// A desktop that only exists in memory. The tests and the demonstration use it, so they never move a real pointer.

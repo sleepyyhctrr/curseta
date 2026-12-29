@@ -1,9 +1,10 @@
 //! How it looks, the language and whose it is.
 
 use iced::border::{self, Radius};
-use iced::widget::{Row, button, column, container, image, row, space, text, tooltip};
+use iced::widget::{Row, column, container, image, row, space, text, tooltip};
 use iced::{Center, Fill};
 
+use super::focus::button;
 use super::{Piece, action, dot, heading, help, hint, segments, sheet, title};
 use crate::look::Look;
 use crate::{Accent, App, Lang, Message, Page, Surface, art};
@@ -15,7 +16,7 @@ pub fn page(app: &App) -> Piece<'_> {
     let themes = Surface::ALL.map(|surface| theme(app, surface));
     let accents = Accent::ALL.map(|accent| {
         let name = match accent {
-            Accent::Cyan => l.t("Cian de Curseta", "Curseta Cyan"),
+            Accent::Cyan => l.t("Cian de Punterola", "Punterola Cyan"),
             Accent::Monochrome => l.t("Monocromo", "Monochrome"),
             Accent::Blue => l.t("Azul", "Blue"),
             Accent::Emerald => l.t("Esmeralda", "Emerald"),
@@ -69,6 +70,11 @@ pub fn page(app: &App) -> Piece<'_> {
     ]
     .spacing(12)
     .align_y(Center);
+    let licences = button(text(l.t("Copiar licencias de Rust", "Copy Rust licences")).size(12))
+        .padding([6, 8])
+        .style(app.look.choice(false))
+        .on_press(Message::CopyLicences);
+    let about = column![family, licences].spacing(6);
     let body = column![
         group(
             l.t("Tema", "Theme"),
@@ -80,7 +86,7 @@ pub fn page(app: &App) -> Piece<'_> {
         ),
         group(l.t("Idioma", "Language"), language),
         group(l.t("Para trastear", "To play with"), concept.into()),
-        container(family).padding(iced::padding::top(6)),
+        container(about).padding(iced::padding::top(6)),
     ]
     .spacing(24);
     sheet(
@@ -90,7 +96,7 @@ pub fn page(app: &App) -> Piece<'_> {
     )
 }
 
-/// A theme as a very small window of Curseta, in its colours and with the accent of now.
+/// A theme as a very small window of Punterola, in its colours and with the accent of now.
 fn theme<'a>(app: &App, surface: Surface) -> Piece<'a> {
     let l = app.lang;
     let name = match surface {

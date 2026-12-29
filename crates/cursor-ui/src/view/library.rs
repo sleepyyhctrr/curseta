@@ -2,9 +2,10 @@
 
 use cursor_core::Role;
 use cursor_core::library::Installed;
-use iced::widget::{Row, button, column, container, grid, image, row, space, text};
+use iced::widget::{Row, column, container, grid, image, row, space, text};
 use iced::{Center, Fill, Shrink};
 
+use super::focus::button;
 use super::{GAP, PACK, Piece, action, empty, heading, search, sheet, short, sign};
 use crate::{App, Message, Page};
 
