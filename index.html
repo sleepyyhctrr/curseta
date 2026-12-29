@@ -158,10 +158,6 @@
         </div>
       </div>
 
-      <div class="status-banner" id="release-banner" role="note">
-        <span><strong>Not published yet.</strong> Pre-alpha builds are unsigned and the owner decides when to turn these links on. In the meantime, the source code and build scripts are on GitHub.</span>
-      </div>
-
       <div class="downloads-grid">
         <div class="os-card">
           <div class="os-head">
@@ -174,14 +170,14 @@
                 <span class="dl-label">Installer (.exe)</span>
                 <span class="dl-desc">Per-user install with no extra prompts, listed in Installed apps.</span>
               </div>
-              <a class="dl-btn" data-download="win-installer" aria-disabled="true" tabindex="-1">Coming soon</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-windows-x64-setup.exe">Download</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">Portable (.zip)</span>
                 <span class="dl-desc">Extract anywhere and open punterola-app.exe.</span>
               </div>
-              <a class="dl-btn" data-download="win-portable" aria-disabled="true" tabindex="-1">Coming soon</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-windows-x64-portable.zip">Download</a>
             </div>
           </div>
           <p class="os-note"><strong>SmartScreen notice:</strong> because builds are not code-signed yet, Windows may warn you. Choose <em>More info</em> → <em>Run anyway</em>, or build from source.</p>
@@ -198,35 +194,35 @@
                 <span class="dl-label">AppImage</span>
                 <span class="dl-desc">Single portable file. Grant execute permission before opening.</span>
               </div>
-              <a class="dl-btn" data-download="linux-appimage" aria-disabled="true" tabindex="-1">Coming soon</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.AppImage">Download</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">.deb</span>
                 <span class="dl-desc">For Debian, Ubuntu and derivatives. Declares graphics deps.</span>
               </div>
-              <a class="dl-btn" data-download="linux-deb" aria-disabled="true" tabindex="-1">Coming soon</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.deb">Download</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">.rpm</span>
                 <span class="dl-desc">For Fedora and derivatives. Declares graphics deps.</span>
               </div>
-              <a class="dl-btn" data-download="linux-rpm" aria-disabled="true" tabindex="-1">Coming soon</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.rpm">Download</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">.tar.gz</span>
                 <span class="dl-desc">Extract to an empty folder and run usr/bin/punterola-app.</span>
               </div>
-              <a class="dl-btn" data-download="linux-tar" aria-disabled="true" tabindex="-1">Coming soon</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.tar.gz">Download</a>
             </div>
           </div>
           <p class="os-note">AppImage and .tar.gz use your desktop’s graphics libraries and require <strong>glibc 2.35 or newer</strong>.</p>
         </div>
       </div>
 
-      <p class="downloads-foot">Want to build it yourself today? Visit <a href="https://github.com/sleepyyhctrr/punterola" rel="noopener noreferrer">github.com/sleepyyhctrr/punterola</a>. No macOS build, no signed downloads and no screen reader support yet.</p>
+      <p class="downloads-foot">Version 0.1.0. Want to build it yourself? Visit <a href="https://github.com/sleepyyhctrr/punterola" rel="noopener noreferrer">github.com/sleepyyhctrr/punterola</a>. No macOS build, no signed downloads and no screen reader support yet.</p>
     </section>
 
     <!-- FAQ -->
@@ -242,7 +238,7 @@
         <details>
           <summary>Why does Windows SmartScreen warn me?</summary>
           <div class="faq-body">
-            <p>The pre-alpha builds are unsigned—there is no code-signing certificate yet. Windows shows SmartScreen for unfamiliar unsigned apps. Click <strong>More info</strong> and then <strong>Run anyway</strong>. If you prefer not to run unsigned binaries, check the included <code>SHA256SUMS</code> file or compile the app yourself from GitHub.</p>
+            <p>The pre-alpha builds are unsigned—there is no code-signing certificate yet. Windows shows SmartScreen for unfamiliar unsigned apps. Click <strong>More info</strong> and then <strong>Run anyway</strong>. If you prefer not to run unsigned binaries, compare the file with <a href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a> or compile the app yourself from GitHub.</p>
           </div>
         </details>
 
@@ -286,8 +282,8 @@
                   </tr>
                   <tr>
                     <td><strong>Xfce</strong></td>
-                    <td>Applies and updates live</td>
-                    <td>Pointer size is not handled yet. With a fresh HOME (no theme set), undo writes an empty override instead of resetting.</td>
+                    <td>Applies, updates live, undoes</td>
+                    <td>Tested in an X11 container. Programs that are already open may keep the old size until you reopen them.</td>
                   </tr>
                   <tr>
                     <td><strong>Other desktops (e.g. Sway, i3)</strong></td>

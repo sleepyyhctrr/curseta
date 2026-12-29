@@ -5,23 +5,6 @@
   'use strict';
 
   /* ------------------------------------------------------------------------
-     Single place to activate downloads when the owner decides to publish.
-     Set published: true and fill exact URLs.
-     ------------------------------------------------------------------------ */
-  const RELEASES = {
-    published: false,
-    version: '0.1.0',
-    urls: {
-      'win-installer': '',
-      'win-portable': '',
-      'linux-appimage': '',
-      'linux-deb': '',
-      'linux-rpm': '',
-      'linux-tar': '',
-    },
-  };
-
-  /* ------------------------------------------------------------------------
      The screenshots, one of each for every language of the site.
      Paths are relative to the site root (assets/screenshots/).
      ------------------------------------------------------------------------ */
@@ -65,7 +48,6 @@
       switchToLight: 'Claro',
       switchToDark: 'Oscuro',
       switchThemeAria: (next) => `Cambiar a tema ${next}`,
-      downloadReady: 'Descargar',
       shotAltDark: 'Galería real de Punterola en tema oscuro con las 18 familias de cursores incluidas',
       shotAltLight: 'Galería real de Punterola en tema claro con las 18 familias de cursores incluidas',
       shotAltTryon: 'Punterola mostrando cómo el cursor de la ventana se transforma al pasar la mano por un pack',
@@ -101,7 +83,6 @@
       switchToLight: 'Light',
       switchToDark: 'Dark',
       switchThemeAria: (next) => `Switch to ${next} theme`,
-      downloadReady: 'Download',
       shotAltDark: 'Real Punterola gallery in dark theme showing the 18 included cursor families',
       shotAltLight: 'Real Punterola gallery in light theme showing the 18 included cursor families',
       shotAltTryon: 'Punterola showing the window pointer transforming on hover over a pack',
@@ -516,22 +497,6 @@
     });
   }
 
-  /* Downloads activation hook */
-  function setupDownloads() {
-    if (!RELEASES.published) return;
-    document.querySelectorAll('[data-download]').forEach((el) => {
-      const key = el.dataset.download;
-      const url = RELEASES.urls[key];
-      if (!url) return;
-      el.setAttribute('href', url);
-      el.removeAttribute('aria-disabled');
-      el.removeAttribute('tabindex');
-      el.textContent = I18N.downloadReady;
-    });
-    const banner = document.getElementById('release-banner');
-    if (banner) banner.hidden = true;
-  }
-
   /* Reset button & Escape shortcut */
   if (resetBtn) {
     resetBtn.addEventListener('click', clearCursor);
@@ -549,5 +514,4 @@
   renderCredit(activeId, false, false);
   renderFilters();
   renderPacksGrid();
-  setupDownloads();
 })();

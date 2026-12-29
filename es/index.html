@@ -158,10 +158,6 @@
         </div>
       </div>
 
-      <div class="status-banner" id="release-banner" role="note">
-        <span><strong>Todavía sin publicar.</strong> Los paquetes de esta prealfa van sin firma digital y el propietario decide cuándo activar estos enlaces. Mientras tanto, el código y los guiones de empaquetado están en GitHub.</span>
-      </div>
-
       <div class="downloads-grid">
         <div class="os-card">
           <div class="os-head">
@@ -174,14 +170,14 @@
                 <span class="dl-label">Instalador (.exe)</span>
                 <span class="dl-desc">Por usuario, sin preguntas extra y registrado en Aplicaciones instaladas.</span>
               </div>
-              <a class="dl-btn" data-download="win-installer" aria-disabled="true" tabindex="-1">Próximamente</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-windows-x64-setup.exe">Descargar</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">Portátil (.zip)</span>
                 <span class="dl-desc">Extrae en cualquier carpeta y abre punterola-app.exe.</span>
               </div>
-              <a class="dl-btn" data-download="win-portable" aria-disabled="true" tabindex="-1">Próximamente</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-windows-x64-portable.zip">Descargar</a>
             </div>
           </div>
           <p class="os-note"><strong>Aviso de SmartScreen:</strong> al ir sin firma digital, Windows puede mostrar un aviso. Pulsa <em>Más información</em> → <em>Ejecutar de todas formas</em>, o compila desde el código.</p>
@@ -198,35 +194,35 @@
                 <span class="dl-label">AppImage</span>
                 <span class="dl-desc">Un solo archivo portátil. Dale permiso de ejecución antes de abrirlo.</span>
               </div>
-              <a class="dl-btn" data-download="linux-appimage" aria-disabled="true" tabindex="-1">Próximamente</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.AppImage">Descargar</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">.deb</span>
                 <span class="dl-desc">Para Debian, Ubuntu y derivados. Declara dependencias gráficas.</span>
               </div>
-              <a class="dl-btn" data-download="linux-deb" aria-disabled="true" tabindex="-1">Próximamente</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.deb">Descargar</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">.rpm</span>
                 <span class="dl-desc">Para Fedora y derivados. Declara dependencias gráficas.</span>
               </div>
-              <a class="dl-btn" data-download="linux-rpm" aria-disabled="true" tabindex="-1">Próximamente</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.rpm">Descargar</a>
             </div>
             <div class="dl-item">
               <div class="dl-info">
                 <span class="dl-label">.tar.gz</span>
                 <span class="dl-desc">Extrae en una carpeta vacía y ejecuta usr/bin/punterola-app.</span>
               </div>
-              <a class="dl-btn" data-download="linux-tar" aria-disabled="true" tabindex="-1">Próximamente</a>
+              <a class="dl-btn" href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.tar.gz">Descargar</a>
             </div>
           </div>
           <p class="os-note">AppImage y .tar.gz usan las bibliotecas gráficas de tu escritorio y requieren <strong>glibc 2.35 o posterior</strong>.</p>
         </div>
       </div>
 
-      <p class="downloads-foot">¿Prefieres compilarlo ahora? El código está en <a href="https://github.com/sleepyyhctrr/punterola" rel="noopener noreferrer">github.com/sleepyyhctrr/punterola</a>. Todavía no hay versión para macOS, ni descargas firmadas, ni soporte para lectores de pantalla.</p>
+      <p class="downloads-foot">Versión 0.1.0. ¿Prefieres compilarlo? El código está en <a href="https://github.com/sleepyyhctrr/punterola" rel="noopener noreferrer">github.com/sleepyyhctrr/punterola</a>. Todavía no hay versión para macOS, ni descargas firmadas, ni soporte para lectores de pantalla.</p>
     </section>
 
     <!-- Preguntas breves -->
@@ -242,7 +238,7 @@
         <details>
           <summary>¿Por qué sale un aviso de SmartScreen en Windows?</summary>
           <div class="faq-body">
-            <p>Los paquetes de prealfa van sin firmar: aún no hay certificado de firma digital. Windows muestra SmartScreen ante programas nuevos sin firma. Pulsa <strong>Más información</strong> y después <strong>Ejecutar de todas formas</strong>. Si prefieres no abrir binarios sin firmar, comprueba el archivo <code>SHA256SUMS</code> o compila Punterola desde GitHub.</p>
+            <p>Los paquetes de prealfa van sin firmar: aún no hay certificado de firma digital. Windows muestra SmartScreen ante programas nuevos sin firma. Pulsa <strong>Más información</strong> y después <strong>Ejecutar de todas formas</strong>. Si prefieres no abrir binarios sin firmar, compara el archivo con <a href="https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a> o compila Punterola desde GitHub.</p>
           </div>
         </details>
 
@@ -286,8 +282,8 @@
                   </tr>
                   <tr>
                     <td><strong>Xfce</strong></td>
-                    <td>Aplica y cambia en vivo</td>
-                    <td>El tamaño del puntero no está implementado aún. En un <code>HOME</code> sin tema fijado, al deshacer escribe una anulación vacía en vez de restablecer.</td>
+                    <td>Aplica, cambia en vivo y deshace</td>
+                    <td>Probado en contenedor X11. Los programas ya abiertos pueden conservar el tamaño anterior hasta que los reabras.</td>
                   </tr>
                   <tr>
                     <td><strong>Otros escritorios (p. ej. Sway, i3)</strong></td>
