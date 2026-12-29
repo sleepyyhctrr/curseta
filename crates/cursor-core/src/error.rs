@@ -31,6 +31,8 @@ pub enum Error {
     HistoryBlocked(PathBuf),
     #[error("missing cursor resource: {}", .0.display())]
     MissingResource(PathBuf),
+    #[error("the pack is currently in use")]
+    PackInUse,
     #[error("there is no change number {0} to undo")]
     NoChange(u64),
     /// The desktop refused, and it was put back as it was.

@@ -76,6 +76,7 @@ impl Lang {
             Error::MissingResource(path) => return format!(
                 "{} {}", self.t("Falta este recurso de cursor:", "This cursor resource is missing:"), path.display(),
             ),
+            Error::PackInUse => self.t("Este pack está en uso.", "This pack is in use."),
             Error::Pack(_) => self.t(
                 "No he encontrado cursores ahí. Prueba con el .zip o .tar que se descarga, o con su carpeta.",
                 "There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder."),

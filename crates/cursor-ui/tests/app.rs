@@ -337,6 +337,44 @@ fn packs_are_searched_mixed_and_taken_out_and_everything_can_be_taken_back() {
 }
 
 #[test]
+fn a_stale_window_cannot_remove_a_pack_applied_in_another_window() {
+    use cursor_core::system::{PointerSystem, State};
+    use std::{cell::RefCell, rc::Rc};
+
+    #[derive(Clone, Default)]
+    struct Desktop(Rc<RefCell<MemorySystem>>);
+
+    impl PointerSystem for Desktop {
+        fn read(&self, names: &[&str]) -> cursor_core::Result<State> {
+            self.0.borrow().read(names)
+        }
+
+        fn write(&mut self, state: &State) -> cursor_core::Result<()> {
+            self.0.borrow_mut().write(state)
+        }
+
+        fn announce(&mut self) -> cursor_core::Result<()> {
+            self.0.borrow_mut().announce()
+        }
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let desktop = Desktop::default();
+    let mut first = App::new(dir.path(), Box::new(desktop.clone()), true, Lang::En).unwrap();
+    colours(&mut first, dir.path(), Lang::En);
+    let mut stale = App::new(dir.path(), Box::new(desktop), true, Lang::En).unwrap();
+    for app in [&mut first, &mut stale] {
+        let _ = app.update(Message::Select(0));
+        let _ = app.update(Message::Go(Page::Pack));
+    }
+    let _ = first.update(Message::Wear);
+    let _ = stale.update(Message::Remove);
+    assert!(sees(&stale, "This pack is in use."));
+    let library = cursor_core::library::Library::open(dir.path().join("packs")).unwrap();
+    assert_eq!(library.list().unwrap().len(), 6);
+}
+
+#[test]
 fn undoing_a_mixture_gives_back_the_one_that_there_was() {
     let temp = tempfile::tempdir().unwrap();
     let mut app = App::new(

@@ -14,7 +14,7 @@ use cursor_core::catalogue::{self, Known, Style};
 use cursor_core::concept::Concept;
 use cursor_core::history::{Change, History, Phase};
 use cursor_core::library::{Installed, Library};
-use cursor_core::system::{PointerSystem, State};
+use cursor_core::system::{PointerSystem, State, Value};
 use cursor_core::{Pack, Result, Role, write};
 use iced::widget::image::Handle;
 use iced::{Point, Subscription, Task, Theme, event, keyboard, window};
@@ -56,7 +56,7 @@ pub(crate) enum Back {
     Removed(PathBuf),
     /// The mixture that was made, the one that it took the place of, and the pack that was chosen.
     Mixed {
-        made: PathBuf,
+        made: Option<Box<Installed>>,
         before: Option<PathBuf>,
         was: PathBuf,
     },
@@ -732,7 +732,7 @@ impl App {
                     self.went_back(result);
                 }
                 Some(Back::Removed(folder)) => {
-                    let done = self.library.restore(&folder);
+                    let done = self.history.edit_library(|| self.library.restore(&folder));
                     self.reload();
                     self.open_folder(Some(&folder));
                     if let Err(e) = done {
@@ -740,17 +740,24 @@ impl App {
                     }
                 }
                 Some(Back::Mixed { made, before, was }) => {
-                    let gone = self
-                        .packs
-                        .iter()
-                        .find(|p| p.folder == made)
-                        .map_or(Ok(()), |p| self.library.remove(p));
-                    let done = gone
-                        .and_then(|()| before.as_ref().map_or(Ok(()), |f| self.library.restore(f)));
+                    let done = self.history.edit_library(|| {
+                        self.library.exchange(
+                            made.as_ref().map(|p| p.folder.as_path()),
+                            before.as_deref(),
+                            || {
+                                made.as_deref()
+                                    .map_or(Ok(false), |pack| self.pack_in_use(pack))
+                            },
+                        )
+                    });
                     self.reload();
-                    self.open_folder(Some(&was));
-                    if let Err(e) = done {
-                        self.fail(&e);
+                    match done {
+                        Ok(()) => self.open_folder(Some(&was)),
+                        Err(e) => self.tell(
+                            self.lang.error(&e),
+                            true,
+                            Some(Back::Mixed { made, before, was }),
+                        ),
                     }
                 }
                 None => {}
@@ -826,10 +833,12 @@ impl App {
             .duration_since(UNIX_EPOCH)
             .unwrap_or(Duration::ZERO)
             .as_secs();
-        let done = (self.outfit)(pack, true).and_then(|state| {
-            self.history
-                .apply(self.system.as_mut(), &pack.info.name, state, now)
-        });
+        let done = self
+            .history
+            .apply_with(self.system.as_mut(), &pack.info.name, now, || {
+                self.library.check_visible(pack)?;
+                (self.outfit)(pack, true)
+            });
         self.reload();
         match done {
             Ok(change) => self.tell(
@@ -860,14 +869,20 @@ impl App {
 
     /// Out of the list, but not out of the disk: it can be put back, and the history still leads to it.
     fn remove(&mut self) {
-        let Some(pack) = self
-            .chosen()
-            .filter(|p| Some(&p.folder) != self.worn.as_ref())
-            .cloned()
-        else {
+        let Some(pack) = self.chosen().cloned() else {
             return;
         };
-        let done = self.library.remove(&pack);
+        let done = self.history.edit_library(|| {
+            self.library
+                .remove_if_unused(&pack.folder, || self.pack_in_use(&pack))
+        });
+        if matches!(done, Err(cursor_core::Error::PackInUse)) {
+            if self.worn.as_ref() != Some(&pack.folder) {
+                self.reload();
+                self.fail(&cursor_core::Error::PackInUse);
+            }
+            return;
+        }
         (self.page, self.role) = (Page::Library, None);
         self.reload();
         self.open_folder(None);
@@ -885,6 +900,15 @@ impl App {
         }
     }
 
+    fn pack_in_use(&self, pack: &Installed) -> Result<bool> {
+        let wanted = (self.outfit)(pack, false)?;
+        let names = wanted.keys().map(String::as_str).collect::<Vec<_>>();
+        let current = self.system.read(&names)?;
+        Ok(current == wanted || current.values().any(|value| {
+            matches!(value, Value::Text(path) if Path::new(path).starts_with(&pack.folder))
+        }))
+    }
+
     /// A mixture with this pointer of another pack. Changing a mixture makes a new one that takes its place.
     fn swap(&mut self, from: usize) {
         let (Some(role), Some(base), Some(from)) = (
@@ -900,16 +924,30 @@ impl App {
         } else {
             self.lang.t("Mi mezcla", "My mixture").to_owned()
         };
-        let made = match self.library.mix(&base, role, &from, &name) {
-            Ok(made) => made,
-            Err(e) => return self.fail(&e),
+        let result = self.history.edit_library(|| {
+            self.library.check_visible(&base)?;
+            self.library.check_visible(&from)?;
+            let (made, added) = self.library.mix_for_exchange(&base, role, &from, &name)?;
+            let mut before = None;
+            if mixture && made.folder != base.folder {
+                match self
+                    .library
+                    .remove_if_unused(&base.folder, || self.pack_in_use(&base))
+                {
+                    Ok(()) => before = Some(base.folder.clone()),
+                    Err(cursor_core::Error::PackInUse) => {}
+                    Err(error) => return Err(error),
+                }
+            }
+            Ok((made, added, before))
+        });
+        let (made, added, before) = match result {
+            Ok(result) => result,
+            Err(error) => {
+                self.reload();
+                return self.fail(&error);
+            }
         };
-        // The one that is in use has to stay where the desktop looks for it.
-        let before = (mixture
-            && made.folder != base.folder
-            && Some(&base.folder) != self.worn.as_ref()
-            && self.library.remove(&base).is_ok())
-        .then_some(base.folder.clone());
         self.reload();
         self.open_folder(Some(&made.folder));
         self.look_at(Some(role));
@@ -920,8 +958,8 @@ impl App {
             from.info.credit(role).pack,
             self.lang.t("en tu mezcla.", "in your mixture.")
         );
-        let back = (made.folder != base.folder).then_some(Back::Mixed {
-            made: made.folder,
+        let back = (added || before.is_some()).then_some(Back::Mixed {
+            made: added.then(|| Box::new(made)),
             before,
             was: base.folder,
         });
