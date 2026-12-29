@@ -13,6 +13,7 @@ pub mod history;
 mod image;
 pub mod inf;
 pub mod library;
+pub mod linux_theme;
 pub mod pack;
 pub mod role;
 pub mod system;
