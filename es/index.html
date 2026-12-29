@@ -3,90 +3,341 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Curseta · Tus packs de cursores en un sitio (prealfa)</title>
-<meta name="description" content="Mira los packs de cursores que ya te gustan, pruébalos y póntelos con un clic. Gratis, de código abierto y nativa en Rust. Prealfa: todavía no hay descarga.">
-<link rel="canonical" href="https://sleepyyhctrr.github.io/curseta/es/">
-<link rel="alternate" hreflang="en" href="https://sleepyyhctrr.github.io/curseta/">
-<link rel="alternate" hreflang="es" href="https://sleepyyhctrr.github.io/curseta/es/">
-<link rel="alternate" hreflang="x-default" href="https://sleepyyhctrr.github.io/curseta/">
+<title>Punterola · 18 familias de cursores, a un clic (prealfa)</title>
+<meta name="description" content="Abre Punterola, ve 18 familias de cursores incluidas, pasa la mano para probarlas, ponte una con un clic y vuelve a las tuyas con otro. Windows y Linux. Gratis y de código abierto.">
+<link rel="canonical" href="https://sleepyyhctrr.github.io/punterola/es/">
+<link rel="alternate" hreflang="en" href="https://sleepyyhctrr.github.io/punterola/">
+<link rel="alternate" hreflang="es" href="https://sleepyyhctrr.github.io/punterola/es/">
+<link rel="alternate" hreflang="x-default" href="https://sleepyyhctrr.github.io/punterola/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Curseta">
-<meta property="og:url" content="https://sleepyyhctrr.github.io/curseta/es/">
-<meta property="og:title" content="Curseta · Tus packs de cursores en un sitio (prealfa)">
-<meta property="og:description" content="Mira los packs de cursores que ya te gustan, pruébalos y póntelos con un clic. Gratis, de código abierto y nativa en Rust. Prealfa: todavía no hay descarga.">
-<meta property="og:image" content="https://sleepyyhctrr.github.io/curseta/assets/preview.png">
+<meta property="og:site_name" content="Punterola">
+<meta property="og:url" content="https://sleepyyhctrr.github.io/punterola/es/">
+<meta property="og:title" content="Punterola · 18 familias de cursores, a un clic">
+<meta property="og:description" content="18 familias de cursores incluidas. Pasa la mano para probarlas, un clic para llevarlas y otro para volver. Windows y Linux.">
+<meta property="og:image" content="https://sleepyyhctrr.github.io/punterola/assets/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#141210">
-<meta name="color-scheme" content="dark">
-<link rel="icon" type="image/png" href="../assets/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..600&amp;family=Fraunces:opsz,wght@9..144,600..700&amp;display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="../assets/brand/logo-small.svg">
+<script>try{var t=localStorage.getItem('punterola-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
-<header>
-<a class="brand" href="./"><img width="37" height="37" src="../assets/logo.png" alt="">Curseta</a>
-<nav>
-<a class="desktop" href="#inside">Por dentro</a>
-<a class="desktop" href="https://sleepyyhctrr.github.io/cromaleta/es/">Cromaleta</a>
-<a href="https://github.com/sleepyyhctrr/curseta">GitHub ↗</a>
-<a class="lang" href="../" lang="en" hreflang="en">English</a>
-</nav>
-</header>
-<main id="main">
-<div class="hero">
-<div>
-<p class="stage">Prealfa. Todavía no hay descarga</p>
-<h1>Los cursores que te gustan, <span>a un clic.</span></h1>
-<p class="intro">Trae un pack tal como lo descargaste, mira sus 17 cursores en movimiento, pruébalos y póntelos. Y si cambias de idea, vuelve a los que tenías.</p>
-<div class="actions"><a class="cta primary" href="https://github.com/sleepyyhctrr/curseta">Ver el código</a><a class="cta" href="#missing">Qué falta</a></div>
-<p class="fine">Gratis y de código abierto, para Windows. Sin cuenta, sin telemetría y sin nada en segundo plano. El nombre es provisional.</p>
+
+<div class="wrap">
+  <header class="site-header">
+    <a class="brand" href="./">
+      <img src="../assets/brand/logo-small.svg" width="32" height="32" alt="">
+      <span>Punterola</span>
+    </a>
+    <nav class="nav-links" aria-label="Principal">
+      <a href="#try">Probar</a>
+      <a href="#how">Cómo funciona</a>
+      <a href="#packs">18 packs</a>
+      <a href="#downloads">Descargas</a>
+      <a href="#faq">Preguntas</a>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="tool-btn" id="theme-toggle" aria-label="Cambiar tema" aria-pressed="false">
+        <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+        <span id="theme-label">Claro</span>
+      </button>
+      <a class="tool-btn tool-label-desktop" href="https://github.com/sleepyyhctrr/punterola" rel="noopener noreferrer">GitHub ↗</a>
+      <a class="tool-btn" href="../" lang="en" hreflang="en">English</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero + Muestra viva -->
+    <section class="island hero-island" aria-labelledby="hero-title">
+      <div>
+        <p class="badge">Prealfa · Sin firmar · Windows y Linux</p>
+        <h1 id="hero-title">Los cursores que te gustan, <span>a un clic.</span></h1>
+        <p class="hero-lead">Punterola ya trae 18 familias de cursores dentro. Pasa la mano para probarlas, ponte la que quieras con un clic y vuelve a las tuyas con otro.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#downloads">Descargas</a>
+          <a class="btn btn-plain" href="#packs">Ver las 18 familias</a>
+        </div>
+        <p class="hero-fine">Gratis y de código abierto (MIT para la app; cada pack conserva su licencia). Sin cuenta, sin telemetría y sin nada en segundo plano.</p>
+      </div>
+
+      <div class="tryon-panel" id="try" aria-label="Muestra viva de cursores">
+        <div class="tryon-head">
+          <div>
+            <p class="tryon-title">Pruébalos con la mano</p>
+            <p class="tryon-sub" id="tryon-hint" aria-live="polite">Pasa el ratón por un pack para probarlo en la página. Pulsa para fijarlo.</p>
+          </div>
+          <button type="button" class="reset-btn" id="reset-pointer" hidden>Cursor normal</button>
+        </div>
+
+        <div class="featured-grid" id="featured-grid"></div>
+
+        <div class="playground">
+          <div class="role-strip" id="role-strip" aria-label="Cursores del pack elegido"></div>
+          <div class="test-zones">
+            <p class="zone zone-text"><span>Pasa por el texto o <a href="#packs">un enlace</a>.</span></p>
+            <div class="zone zone-wait" data-role="wait">Espera</div>
+            <div class="zone zone-size" data-role="size">Ajustar</div>
+          </div>
+        </div>
+
+        <div class="credit-bar" aria-live="polite">
+          <span class="credit-text" id="credit-text"></span>
+          <span class="credit-links" id="credit-links"></span>
+          <span class="credit-note" id="credit-note" hidden></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cómo funciona en tres pasos + Captura provisional con packs reales -->
+    <section class="island" id="how" aria-labelledby="how-title">
+      <div class="section-head">
+        <div>
+          <h2 id="how-title">Cómo funciona</h2>
+          <p class="section-lead">Sin buscar, sin descargar archivos comprimidos y sin descomprimir nada.</p>
+        </div>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <span class="step-num">1</span>
+          <h3>Abre y prueba</h3>
+          <p>18 familias de cursores (39 variantes) ya vienen junto al programa. Pasa la mano por cualquier tarjeta y tu cursor se transforma sin tocar tu sistema.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">2</span>
+          <h3>Llévala con un clic</h3>
+          <p>Pulsa <strong>Usar</strong>. Punterola aplica el pack en Windows o Linux y guarda exactamente lo que tenías antes.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">3</span>
+          <h3>Vuelve cuando quieras</h3>
+          <p>Un clic en <strong>Volver a mis cursores</strong> restaura los tuyos, incluso si otro programa los cambió entre medias. La propia vuelta también se puede deshacer.</p>
+        </article>
+      </div>
+
+      <div class="shot-wrap">
+        <div class="shot-bar">
+          <div class="groove" role="group" aria-label="Vista de la captura">
+            <button type="button" data-shot-mode="gallery" aria-pressed="true">Galería</button>
+            <button type="button" data-shot-mode="tryon" aria-pressed="false">Probar con la mano</button>
+          </div>
+          <p class="shot-caption">Captura provisional con los packs reales incluidos. Sigue el tema claro u oscuro que elijas.</p>
+        </div>
+        <div class="shot-frame">
+          <img id="app-shot" src="../assets/screenshots/app-dark.webp" width="1200" height="755" loading="lazy" decoding="async" alt="Galería real de Punterola en tema oscuro con las 18 familias de cursores incluidas">
+        </div>
+      </div>
+    </section>
+
+    <!-- 18 familias incluidas -->
+    <section class="island" id="packs" aria-labelledby="packs-title">
+      <div class="section-head">
+        <div>
+          <h2 id="packs-title">Packs incluidos <span class="count-pill" id="packs-count">18 familias</span></h2>
+          <p class="section-lead">39 variantes en <code>packs/</code> junto al programa, cada una con su autor, enlace al proyecto y texto de licencia completo. También puedes soltar tus propios zip, tar o carpetas.</p>
+        </div>
+        <div class="groove" id="style-filters" role="group" aria-label="Filtrar packs por estilo"></div>
+      </div>
+
+      <div class="packs-grid" id="packs-grid"></div>
+
+      <p class="packs-footnote">
+        Los créditos completos, revisiones, orígenes previos y textos de licencia están en <a href="../licenses/NOTICE">packs/NOTICE</a>. Los packs cuya licencia no está determinada (como Posy o Breeze) quedan fuera a propósito.
+      </p>
+    </section>
+
+    <!-- Descargas -->
+    <section class="island" id="downloads" aria-labelledby="dl-title">
+      <div class="section-head">
+        <div>
+          <h2 id="dl-title">Descargas</h2>
+          <p class="section-lead">Preparadas para Windows x64 y Linux x64, con las 18 familias de cursores incluidas junto al programa.</p>
+        </div>
+      </div>
+
+      <div class="status-banner" id="release-banner" role="note">
+        <span><strong>Todavía sin publicar.</strong> Los paquetes de esta prealfa van sin firma digital y el propietario decide cuándo activar estos enlaces. Mientras tanto, el código y los guiones de empaquetado están en GitHub.</span>
+      </div>
+
+      <div class="downloads-grid">
+        <div class="os-card">
+          <div class="os-head">
+            <h3>Windows</h3>
+            <span class="os-req">x64 · sin firmar</span>
+          </div>
+          <div class="dl-list">
+            <div class="dl-item">
+              <div class="dl-info">
+                <span class="dl-label">Instalador (.exe)</span>
+                <span class="dl-desc">Por usuario, sin preguntas extra y registrado en Aplicaciones instaladas.</span>
+              </div>
+              <a class="dl-btn" data-download="win-installer" aria-disabled="true" tabindex="-1">Próximamente</a>
+            </div>
+            <div class="dl-item">
+              <div class="dl-info">
+                <span class="dl-label">Portátil (.zip)</span>
+                <span class="dl-desc">Extrae en cualquier carpeta y abre punterola-app.exe.</span>
+              </div>
+              <a class="dl-btn" data-download="win-portable" aria-disabled="true" tabindex="-1">Próximamente</a>
+            </div>
+          </div>
+          <p class="os-note"><strong>Aviso de SmartScreen:</strong> al ir sin firma digital, Windows puede mostrar un aviso. Pulsa <em>Más información</em> → <em>Ejecutar de todas formas</em>, o compila desde el código.</p>
+        </div>
+
+        <div class="os-card">
+          <div class="os-head">
+            <h3>Linux</h3>
+            <span class="os-req">x64 · glibc 2.35+ · sin firmar</span>
+          </div>
+          <div class="dl-list">
+            <div class="dl-item">
+              <div class="dl-info">
+                <span class="dl-label">AppImage</span>
+                <span class="dl-desc">Un solo archivo portátil. Dale permiso de ejecución antes de abrirlo.</span>
+              </div>
+              <a class="dl-btn" data-download="linux-appimage" aria-disabled="true" tabindex="-1">Próximamente</a>
+            </div>
+            <div class="dl-item">
+              <div class="dl-info">
+                <span class="dl-label">.deb</span>
+                <span class="dl-desc">Para Debian, Ubuntu y derivados. Declara dependencias gráficas.</span>
+              </div>
+              <a class="dl-btn" data-download="linux-deb" aria-disabled="true" tabindex="-1">Próximamente</a>
+            </div>
+            <div class="dl-item">
+              <div class="dl-info">
+                <span class="dl-label">.rpm</span>
+                <span class="dl-desc">Para Fedora y derivados. Declara dependencias gráficas.</span>
+              </div>
+              <a class="dl-btn" data-download="linux-rpm" aria-disabled="true" tabindex="-1">Próximamente</a>
+            </div>
+            <div class="dl-item">
+              <div class="dl-info">
+                <span class="dl-label">.tar.gz</span>
+                <span class="dl-desc">Extrae en una carpeta vacía y ejecuta usr/bin/punterola-app.</span>
+              </div>
+              <a class="dl-btn" data-download="linux-tar" aria-disabled="true" tabindex="-1">Próximamente</a>
+            </div>
+          </div>
+          <p class="os-note">AppImage y .tar.gz usan las bibliotecas gráficas de tu escritorio y requieren <strong>glibc 2.35 o posterior</strong>.</p>
+        </div>
+      </div>
+
+      <p class="downloads-foot">¿Prefieres compilarlo ahora? El código está en <a href="https://github.com/sleepyyhctrr/punterola" rel="noopener noreferrer">github.com/sleepyyhctrr/punterola</a>. Todavía no hay versión para macOS, ni descargas firmadas, ni soporte para lectores de pantalla.</p>
+    </section>
+
+    <!-- Preguntas breves -->
+    <section class="island" id="faq" aria-labelledby="faq-title">
+      <div class="section-head">
+        <div>
+          <h2 id="faq-title">Preguntas breves</h2>
+          <p class="section-lead">Respuestas directas sobre avisos, escritorios Linux y cómo volver atrás.</p>
+        </div>
+      </div>
+
+      <div class="faq-list">
+        <details>
+          <summary>¿Por qué sale un aviso de SmartScreen en Windows?</summary>
+          <div class="faq-body">
+            <p>Los paquetes de prealfa van sin firmar: aún no hay certificado de firma digital. Windows muestra SmartScreen ante programas nuevos sin firma. Pulsa <strong>Más información</strong> y después <strong>Ejecutar de todas formas</strong>. Si prefieres no abrir binarios sin firmar, comprueba el archivo <code>SHA256SUMS</code> o compila Punterola desde GitHub.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>¿Qué permiso necesita el AppImage en Linux?</summary>
+          <div class="faq-body">
+            <p>Marca el archivo como ejecutable antes de abrirlo: clic derecho → Propiedades → Permisos → <em>Permitir ejecutar como programa</em>, o desde la terminal:</p>
+            <p><code>chmod +x Punterola-*.AppImage</code></p>
+            <p>Requiere <strong>glibc 2.35 o posterior</strong> y las bibliotecas gráficas del escritorio. En Debian/Ubuntu el paquete <code>.deb</code> las declara automáticamente; en Fedora usa el <code>.rpm</code>.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>¿Qué escritorios Linux son compatibles y cuáles son sus límites?</summary>
+          <div class="faq-body">
+            <p>Probado el 29 de diciembre de 2026 en sesiones reales de escritorio aisladas (contenedores desechables; aún sin GPU física):</p>
+            <div class="compat-table-wrap">
+              <table class="compat-table">
+                <thead>
+                  <tr>
+                    <th>Escritorio</th>
+                    <th>Estado</th>
+                    <th>Límites conocidos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>GNOME</strong></td>
+                    <td>Aplica, cambia en vivo y deshace</td>
+                    <td>Aún sin probar en una sesión con GPU física.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>KDE Plasma (Wayland)</strong></td>
+                    <td>Aplica, cambia en vivo y deshace</td>
+                    <td>Deja un <code>kcminputrc</code> vacío si no existía antes. Aplicaciones X11 antiguas sin verificar fuera de Plasma completo.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Cinnamon y MATE</strong></td>
+                    <td>Aplican, cambian en vivo y deshacen</td>
+                    <td>Verificados en contenedor X11; aún sin equipo físico.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Xfce</strong></td>
+                    <td>Aplica y cambia en vivo</td>
+                    <td>El tamaño del puntero no está implementado aún. En un <code>HOME</code> sin tema fijado, al deshacer escribe una anulación vacía en vez de restablecer.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Otros escritorios (p. ej. Sway, i3)</strong></td>
+                    <td>Al volver a entrar</td>
+                    <td>Los programas nuevos lo ven al momento; cierra sesión y vuelve a entrar para verlo en todo.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p><strong>Caché en X11:</strong> en sesiones X11 el escritorio cambia al momento, pero la propia ventana de Punterola conserva los cursores que ya cargó hasta que la vuelvas a abrir. Si tu sesión fija <code>XCURSOR_THEME</code>, Punterola apaga <em>Usar</em> y explica el motivo en lugar de decir que cambió algo.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>¿Cómo vuelvo a mis cursores anteriores?</summary>
+          <div class="faq-body">
+            <p>En <strong>Cursores</strong>, pulsa <strong>Volver a mis cursores</strong>. Punterola retrocede hasta el punto en que empezaste a cambiarlos y restaura esos exactos, incluso si otro programa los modificó entre medias. La vuelta también queda en <strong>Historial</strong>, así que puedes deshacerla.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>¿Qué falta todavía?</summary>
+          <div class="faq-body">
+            <p>Punterola sigue en <strong>prealfa</strong>. Aún no tiene firma digital, actualizaciones automáticas, versión para macOS ni soporte para lectores de pantalla (depende de Iced, la biblioteca de interfaz). Siguen pendientes pruebas en Windows 10 físico, varios monitores y escritorios Linux de uso diario.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>¿Por qué los packs van fuera del ejecutable?</summary>
+          <div class="faq-body">
+            <p>El código de la app tiene licencia MIT. Las 18 familias de cursores conservan las suyas (GPL-3.0, GPL-2.0, LGPL-3.0, CC BY-SA 4.0 y CC0), por eso van en la carpeta <code>packs/</code> junto al programa, con sus textos de licencia completos y el archivo <a href="../licenses/NOTICE">NOTICE</a>, sin mezclarse con el binario.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-sig">
+      <img src="../assets/brand/nirela-mark.svg" width="24" height="24" alt="Nirela">
+      <span>Hecho con calma por <a href="https://nirela.github.io/">Nirela</a> · <a href="https://github.com/sleepyyhctrr/punterola/blob/main/LICENSE">MIT</a> (app) · <a href="../licenses/NOTICE">Licencias de packs</a></span>
+    </span>
+    <div class="footer-links">
+      <a href="https://sleepyyhctrr.github.io/cromaleta/es/">Cromaleta, para tus carpetas</a>
+      <a href="https://github.com/sleepyyhctrr/punterola">GitHub</a>
+    </div>
+  </footer>
 </div>
-<div class="demo" data-pointer="arrow">
-<div class="bar"><span>Prueba aquí nuestros conceptos</span><span class="colours"><button type="button" class="teal" data-colour="teal" aria-pressed="false" aria-label="Cian" title="Cian"></button><button type="button" class="amber" data-colour="amber" aria-pressed="false" aria-label="Ámbar" title="Ámbar"></button><button type="button" class="violet" data-colour="violet" aria-pressed="false" aria-label="Violeta" title="Violeta"></button><button type="button" class="snow" data-colour="snow" aria-pressed="false" aria-label="Nieve" title="Nieve"></button></span></div>
-<div class="touch"><img data-role="arrow" src="../assets/teal-arrow-96.png" width="48" height="48" alt=""><img data-role="hand" src="../assets/teal-hand-96.png" width="48" height="48" alt=""><img data-role="ibeam" src="../assets/teal-ibeam-96.png" width="48" height="48" alt=""><img data-role="wait" src="../assets/teal-wait-96.png" width="48" height="48" alt=""><img data-role="sizeall" src="../assets/teal-sizeall-96.png" width="48" height="48" alt=""></div>
-<div class="places">
-<p class="read" data-pointer="ibeam"><span>Pasa por este texto como si leyeras. <a href="#inside" data-pointer="hand">Esto es un enlace</a>.</span></p>
-<div class="wait" data-pointer="wait">Ocupado</div>
-<div class="move" data-pointer="sizeall">Mover</div>
-<button type="button" class="link" data-pointer="hand">Un botón</button>
-</div>
-<p class="hint">Tu navegador los lleva puestos. Elige otro color.</p>
-</div>
-</div>
-<section id="inside">
-<h2>Curseta por dentro</h2>
-<p class="lead">Los packs que traes, en un sitio. Búscalos, mira sus 17 cursores y toma de cada uno los que más te gusten para hacer tu mezcla. Cada autor conserva su crédito.</p>
-<img class="shot" src="../assets/library-es.png" width="2480" height="1560" loading="lazy" alt="La biblioteca de Curseta con seis packs de cursores de concepto">
-</section>
-<section>
-<h2>Pruébalos antes de ponértelos</h2>
-<p class="lead">Dentro de este recuadro el ratón se convierte en el del pack. Windows no se entera hasta que tú lo digas.</p>
-<img class="shot" src="../assets/try-es.png" width="2480" height="1560" loading="lazy" alt="Los cursores de un pack, probados dentro de la ventana">
-</section>
-<section>
-<h2>37 packs abiertos por descubrir</h2>
-<p class="lead">Por estilos, con quién los hizo y con qué licencia. Curseta no reparte obras de otros: te lleva a su página.</p>
-<img class="shot" src="../assets/discover-es.png" width="2480" height="1560" loading="lazy" alt="La lista de packs abiertos, por estilos, con sus autores y licencias">
-</section>
-<section class="lists">
-<div><h2>Qué funciona</h2><ul><li>Abre <b>.zip</b>, <b>.tar</b> y carpetas, de Windows y de Linux.</li>
-<li>Aplica un pack en Windows, GNOME y KDE y devuelve lo que había.</li>
-<li>Mezcla cursores de varios packs.</li>
-<li>Seis temas, ocho acentos, español e inglés.</li>
-</ul></div>
-<div id="missing"><h2>Qué falta</h2><ul><li>Instalador y descargas firmadas.</li>
-<li>Pruebas en muchos más equipos. No confíes aún en ella.</li>
-<li>Elegir el tamaño de los cursores, XFCE y macOS.</li>
-<li>El nombre y el logo definitivos.</li>
-</ul></div>
-</section>
-</main>
-<footer><span>Curseta, un proyecto de <a href="https://nirela.github.io/">Nirela</a> con licencia <a href="https://github.com/sleepyyhctrr/curseta/blob/main/LICENSE">MIT</a></span><div><a href="https://sleepyyhctrr.github.io/cromaleta/es/">Cromaleta, para tus carpetas</a><a href="https://github.com/sleepyyhctrr/curseta">GitHub</a></div></footer>
-<script src="../demo.js" data-assets="../assets/"></script>
+
+<script src="../packs-data.js"></script>
+<script src="../app.js" data-root="../"></script>
 </body>
 </html>
