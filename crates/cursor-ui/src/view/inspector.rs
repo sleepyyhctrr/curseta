@@ -36,9 +36,20 @@ pub fn panel(app: &App) -> Option<Piece<'_>> {
         None => about(app, pack),
     };
     let body = column![
-        container(scrollable(body).height(Fill).style(app.look.scroll()))
-            .padding(18)
-            .height(Fill),
+        container(
+            // The bar runs along the margin, and not over what there is to see.
+            scrollable(container(body).padding(iced::padding::right(18)))
+                .direction(scrollable::Direction::Vertical(
+                    scrollable::Scrollbar::new()
+                        .width(5)
+                        .scroller_width(5)
+                        .margin(4)
+                ))
+                .height(Fill)
+                .style(app.look.scroll())
+        )
+        .padding(iced::padding::all(18).right(0))
+        .height(Fill),
         rule::horizontal(1).style(app.look.rule()),
         foot(app, pack)
     ];
@@ -290,8 +301,8 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         ))
     } else if app.changes.is_empty() {
         Some(l.t(
-            "Podrás volver a los de ahora cuando quieras.",
-            "You can come back to the ones of now at any time.",
+            "Podrás volver a los de ahora.",
+            "You can always come back to yours.",
         ))
     } else {
         None

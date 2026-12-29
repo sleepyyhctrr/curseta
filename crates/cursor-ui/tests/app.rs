@@ -232,7 +232,7 @@ fn the_theme_and_the_language_are_remembered() {
     press(&mut app, "Ajustes");
     for surface in Surface::ALL {
         let _ = app.update(Message::Theme(surface));
-        shot(&mut app, WIDE, &format!("theme-{surface:?}"));
+        keep(&mut app, &format!("theme-{surface:?}"));
     }
     press(&mut app, "Arena Nirela");
     press(&mut app, "English");

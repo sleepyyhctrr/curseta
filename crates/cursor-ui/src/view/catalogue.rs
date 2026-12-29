@@ -81,7 +81,7 @@ fn known<'a>(app: &App, pack: &'a Known) -> Piece<'a> {
         .license
         .as_deref()
         .unwrap_or_else(|| l.t("licencia sin comprobar", "licence not checked"));
-    let below = short(&format!("{} · {licence}", pack.author), 46);
+    let below = format!("{} · {licence}", short(&pack.author, 24));
     let words = column![
         title(short(&pack.name, 34), 13),
         text(below).size(12).color(look.quiet)

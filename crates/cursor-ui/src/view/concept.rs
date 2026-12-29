@@ -1,7 +1,7 @@
 //! Pointers from a few numbers. It is a toy, so it lives behind Settings.
 
 use cursor_core::Role;
-use iced::widget::{Row, column, image, row, slider, space, text};
+use iced::widget::{Row, column, container, image, row, slider, space, text};
 use iced::{Center, Color, Fill};
 
 use super::{Piece, action, dot, pack, segments, sheet, title};
@@ -73,8 +73,8 @@ pub fn page(app: &App) -> Piece<'_> {
         )
         .on_press(Message::ConceptSave),
     ]
-    .spacing(18)
-    .max_width(380);
+    .spacing(18);
+    let controls = container(controls).width(380);
     let head = row![
         pack::back(app, l.t("Ajustes", "Settings"), Page::Settings),
         title(l.t("Conceptos", "Concepts"), 20)

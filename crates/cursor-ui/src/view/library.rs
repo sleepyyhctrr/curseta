@@ -18,8 +18,8 @@ pub fn page(app: &App) -> Piece<'_> {
             &[Role::Wait, Role::Arrow, Role::Hand],
             l.t("Trae tu primer pack", "Bring your first pack"),
             l.t(
-                "Suelta aquí el .zip o .tar tal como lo descargaste. ¿Aún no tienes ninguno?",
-                "Drop the .zip or .tar here just as you downloaded it. None yet?",
+                "Suelta aquí el .zip o .tar tal como lo descargaste.",
+                "Drop the .zip or .tar here just as you downloaded it.",
             ),
             Some(get.into()),
         );

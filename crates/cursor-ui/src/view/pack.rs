@@ -15,7 +15,7 @@ use crate::{App, Message, Page};
 
 pub fn back<'a>(app: &App, words: &'a str, page: Page) -> Piece<'a> {
     button(labelled('\u{E76B}', words))
-        .padding([9, 12])
+        .padding(iced::padding::all(9).left(2).right(12))
         .style(app.look.choice(false))
         .on_press(Message::Go(page))
         .into()
@@ -42,7 +42,10 @@ pub fn page(app: &App) -> Piece<'_> {
     if app.trying {
         let words = help(
             app,
-            l.t("Solo dentro de este cuadro.", "Only inside of this frame."),
+            l.t(
+                "Mueve la mano por aquí. Windows no se entera.",
+                "Move around in here. Windows will not notice.",
+            ),
         );
         let tools = row![sizes(app), words].spacing(14).align_y(Center);
         return column![head, tools, rehearsal(app)]

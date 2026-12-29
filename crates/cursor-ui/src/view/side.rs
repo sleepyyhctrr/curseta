@@ -11,7 +11,11 @@ pub fn bar(app: &App) -> Piece<'_> {
     let slim = app.compact();
     let mark = image(art::curseta()).width(28).height(28);
     let head: Piece = if slim {
-        column![mark, fold(app)].spacing(8).align_x(Center).into()
+        column![mark, fold(app)]
+            .spacing(8)
+            .width(Fill)
+            .align_x(Center)
+            .into()
     } else {
         row![mark, title("Curseta", 15), space::horizontal(), fold(app)]
             .spacing(9)

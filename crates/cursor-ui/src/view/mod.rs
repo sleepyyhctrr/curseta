@@ -134,7 +134,7 @@ fn notice(app: &App) -> Option<Piece<'_>> {
                 .width(Fill)
                 .style(look.notice(bad)),
         )
-        .padding(iced::Padding::from([0.0, MARGIN - 4.0]).bottom(16))
+        .padding(iced::Padding::from([12.0, MARGIN]).bottom(16))
         .into(),
     )
 }
