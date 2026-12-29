@@ -22,16 +22,15 @@
   };
 
   /* ------------------------------------------------------------------------
-     Single place to replace provisional screenshots with final ones.
+     The screenshots, one of each for every language of the site.
      Paths are relative to the site root (assets/screenshots/).
      ------------------------------------------------------------------------ */
-  const SCREENSHOTS = {
-    dark: 'assets/screenshots/app-dark.webp',
-    light: 'assets/screenshots/app-light.webp',
-    tryon: 'assets/screenshots/app-tryon-dark.webp',
-  };
-
   const lang = document.documentElement.lang === 'es' ? 'es' : 'en';
+  const SCREENSHOTS = {
+    dark: `assets/screenshots/app-dark-${lang}.webp`,
+    light: `assets/screenshots/app-light-${lang}.webp`,
+    tryon: `assets/screenshots/app-tryon-dark-${lang}.webp`,
+  };
   const rootPrefix = document.currentScript?.dataset?.root || './';
   const data = window.PUNTEROLA_PACKS;
   if (!data) return;
