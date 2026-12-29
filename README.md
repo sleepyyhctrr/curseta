@@ -38,7 +38,7 @@ Packs whose licence is undetermined (such as Posy and Breeze) are excluded on pu
 - Still opens your own `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` and folders, with `.cur`, `.ani`, `install.inf` and Linux XCursor themes.
 - Shows all 17 pointers with their animation, on dark, light or checker, and where they click.
 - Lets you take one pointer from another pack to make your own mixture, keeping credit for every author.
-- Changes the pointer size on GNOME, KDE, Cinnamon and MATE (with undo). On Windows it opens the Accessibility pointer setting.
+- Changes the pointer size on GNOME, KDE, Cinnamon, MATE and Xfce (with undo). On Windows it opens the Accessibility pointer setting.
 - Lists 37 open packs by style with authors and licences in **Discover**.
 - Six themes, eight accents, Spanish and English, full keyboard navigation and no CPU use at rest.
 
@@ -50,7 +50,7 @@ Packs whose licence is undetermined (such as Posy and Breeze) are excluded on pu
 | **GNOME** | Applies, updates live and undoes | Verified in headless container session (`gnome-shell 49`), not yet on a physical GPU. |
 | **KDE Plasma (Wayland)** | Applies, updates live and undoes | Verified with `kwin_wayland 6.7`. Leaves an empty `kcminputrc` if none existed. Legacy X11 apps not verified outside full Plasma. |
 | **Cinnamon & MATE** | Apply, update live and undo | Verified in X11 container sessions, not yet on physical hardware. |
-| **Xfce** | Applies and updates live | Pointer size is not handled yet. With a fresh `HOME` (no theme set), undo writes an empty override instead of resetting. |
+| **Xfce** | Applies, updates live, and undoes | Tested in an X11 container. Programs that are already open may keep the old size until you reopen them. |
 | **Other Linux desktops** | Applies on next login | New apps see the change; log out and back in to see it everywhere. |
 
 **X11 window cache:** on X11 the desktop updates immediately, while Punterola's own window keeps the pointers it cached until reopened. If your session sets `XCURSOR_THEME`, Punterola disables **Use** and tells you why instead of claiming a change that did not happen.

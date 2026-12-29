@@ -38,7 +38,7 @@ Los packs sin licencia clara para redistribuir (como Posy y Breeze) quedan fuera
 - Sigue abriendo tus propios `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` y carpetas, con `.cur`, `.ani`, `install.inf` y temas XCursor de Linux.
 - Enseña los 17 cursores con su animación, sobre oscuro, claro o cuadrícula, y dónde hacen clic.
 - Deja tomar un cursor de otro pack para hacer tu mezcla, y cada autor conserva su crédito.
-- Cambia el tamaño del cursor en GNOME, KDE, Cinnamon y MATE (con deshacer). En Windows abre su ajuste de Accesibilidad.
+- Cambia el tamaño del cursor en GNOME, KDE, Cinnamon, MATE y Xfce (con deshacer). En Windows abre su ajuste de Accesibilidad.
 - Reúne 37 packs abiertos por estilos, con autor y licencia, en **Descubrir**.
 - Seis temas, ocho acentos, español e inglés, teclado completo y nada de procesador en reposo.
 
@@ -50,7 +50,7 @@ Los packs sin licencia clara para redistribuir (como Posy y Breeze) quedan fuera
 | **GNOME** | Aplica, cambia en vivo y deshace | Probado en contenedor (`gnome-shell 49`), aún sin GPU física. |
 | **KDE Plasma (Wayland)** | Aplica, cambia en vivo y deshace | Probado con `kwin_wayland 6.7`. Deja un `kcminputrc` vacío si no existía. Apps X11 antiguas sin verificar fuera de Plasma completo. |
 | **Cinnamon y MATE** | Aplican, cambian en vivo y deshacen | Probados en contenedor X11; aún sin equipo físico. |
-| **Xfce** | Aplica y cambia en vivo | No gestiona aún el tamaño. En un `HOME` nuevo (sin tema fijado), al deshacer escribe una anulación vacía en vez de restablecer. |
+| **Xfce** | Aplica, cambia en vivo y deshace | Probado en contenedor X11. Los programas ya abiertos pueden conservar el tamaño anterior hasta que los reabras. |
 | **Otros escritorios Linux** | Al volver a entrar | Los programas nuevos lo ven al momento; cierra sesión y vuelve a entrar para verlo en todo. |
 
 **Caché en X11:** en sesiones X11 el escritorio cambia al momento, pero la propia ventana de Punterola conserva los cursores que ya cargó hasta que la vuelves a abrir. Si tu sesión fija `XCURSOR_THEME`, Punterola apaga **Usar** y dice por qué en lugar de afirmar un cambio que no ocurrió.
