@@ -93,10 +93,15 @@ impl Role {
             } else {
                 [&[own], files, theme].concat()
             };
-            names
-                .iter()
-                .position(|n| plain(n) == wanted)
-                .map(|rank| (role, rank))
+            names.iter().enumerate().find_map(|(pos, n)| {
+                if n.eq_ignore_ascii_case(stem) {
+                    Some((role, pos * 2))
+                } else if plain(n) == wanted {
+                    Some((role, pos * 2 + 1))
+                } else {
+                    None
+                }
+            })
         })
     }
 
@@ -189,5 +194,19 @@ impl Role {
             Self::Pin => ("Pin", &[], &["location", "location select", "aero_pin"]),
             Self::Person => ("Person", &[], &["person select", "aero_person"]),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_alias_beats_punctuation_stripped_match() {
+        let exact = Role::guess("size_fdiag", true).unwrap();
+        let loose = Role::guess("size-fdiag", true).unwrap();
+        assert_eq!(exact.0, Role::SizeNWSE);
+        assert_eq!(loose.0, Role::SizeNWSE);
+        assert!(exact.1 < loose.1);
     }
 }

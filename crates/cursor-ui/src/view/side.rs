@@ -40,19 +40,22 @@ pub fn bar(app: &App) -> Piece<'_> {
             Page::Gallery,
         ));
     }
-    let body = body
-        .push(page(
-            app,
-            '\u{E8F1}',
-            l.t("Mis packs", "My packs"),
-            Page::Library,
-        ))
-        .push(page(
+    body = body.push(page(
+        app,
+        '\u{E8F1}',
+        l.t("Mis packs", "My packs"),
+        Page::Library,
+    ));
+    // With the packs inside, a list of links would only send people to look for files.
+    if !app.has_collection() {
+        body = body.push(page(
             app,
             '\u{E774}',
             l.t("Descubrir", "Discover"),
             Page::Catalogue,
-        ))
+        ));
+    }
+    let body = body
         .push(page(
             app,
             '\u{E81C}',

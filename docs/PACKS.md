@@ -24,6 +24,20 @@ Los paquetes de Punterola distribuyen una colección de cursores en `packs/`. Ca
 | Graphite | 2 | GPL-3.0-only | 32, 48, 64 |
 | Mocu | 2 | CC0-1.0 | 48, 96 |
 | Retrosmart | 2 | GPL-3.0-only | 32, 64 |
+| Oreo | 4 | GPL-2.0-only | 32, 64 |
+| Notwaita | 1 | LGPL-3.0-or-later OR CC-BY-SA-3.0-US | 32, 48, 64, 96 |
+| Sweet | 1 | GPL-3.0-only | 30, 45, 60 |
+| Simp1e | 1 | GPL-3.0-only | 32, 48 |
+| Hackneyed | 1 | X11 | 48, 96 |
+| DMZ | 2 | CC-BY-SA-3.0 | 32, 48 |
+| Adwaita | 1 | LGPL-3.0-only OR CC-BY-SA-3.0-US | 48, 96 |
+| Yaru | 1 | CC-BY-SA-4.0 | 32, 48, 64, 96 |
+| Colloid | 2 | GPL-3.0-only | 32, 48, 64 |
+| Qogir | 2 | GPL-3.0-only | 32, 48, 64, 96 |
+| Numix | 2 | GPL-3.0-or-later | 32, 64 |
+| Oxygen | 2 | LGPL-3.0-only | según el puntero |
+| Nordic | 1 | GPL-3.0-only | 30, 45, 60 |
+| Comix | 1 | GPL-3.0-or-later | 32, 48, 64, 96 |
 
 Los tamaños de la tabla están presentes en los nueve roles requeridos de todas las variantes de cada familia. La colección usa XCursor de Capitaine r4 compilado por Arch Linux ARM, que ofrece originales de hasta 144 px. Se conservan 48 y 96 px en los archivos convertidos. La versión oficial de Dracula comprobada trae originales de 30, 45 y 60 px. Se conservan los tres y la muestra usa el de 60 px. [Capitaine r4](https://github.com/keeferrourke/capitaine-cursors/releases/tag/r4) · [Dracula v4.0.0](https://github.com/dracula/gtk/releases/tag/v4.0.0)
 
@@ -38,11 +52,13 @@ El guion requiere Python 3.10 o posterior y Cargo. Si ya hay un binario de la CL
 
 La CLI lee la carpeta de origen y convierte a CUR y ANI. Conserva los 32, 48, 64 y 96 píxeles que ya existen y, si un fotograma carece de los cuatro, conserva los tamaños nativos de ese fotograma. También prepara las cinco caras desde la imagen nativa más grande de cada puntero. Las reduce si no caben y el guion las guarda como PNG de 480 × 96. El guion guarda los cursores en TAR/XZ con metadatos fijos y añade la licencia y los avisos dentro de cada archivo. Distribuye la carpeta completa, incluidos `NOTICE` y `licenses/`.
 
-Para BreezeX, Rosé Pine y Banana se emplean los archivos XCursor. En sus ediciones Windows vistas en la primera selección, la miniatura mostraba roles cruzados. Se retiraron las dos variantes de Numix por el mismo problema. Las ediciones Retrosmart Cur-font provienen del [fork que publica archivos listos para usar](https://github.com/useless-anvil/retrosmart-cursor/tree/1bb39e8681afae659fc46a47a9a938de147b85b9).
+Para BreezeX, Rosé Pine y Banana se emplean los archivos XCursor. En sus ediciones Windows vistas en la primera selección, la miniatura mostraba roles cruzados. Numix tuvo el mismo problema hasta que un nombre exacto pasó a ganar al que solo se parece. Las ediciones Retrosmart Cur-font provienen del [fork que publica archivos listos para usar](https://github.com/useless-anvil/retrosmart-cursor/tree/1bb39e8681afae659fc46a47a9a938de147b85b9).
 
 ## Catálogo de descargas
 
-La lista de descargas adicionales está en `crates/cursor-core/src/catalogue.json`, ordenada por interés para quien usa Windows.
+La lista está en `crates/cursor-core/src/catalogue.json`, ordenada por interés para quien usa Windows. Sirve para reconocer un pack por su nombre. La página **Descubrir** solo aparece si el programa se ejecuta sin la colección incluida.
+
+Fuera de la colección quedan cinco: Posy y Breeze (sin licencia determinada), y Volantes, OpenZone y Xcapy (no hay una descarga ya compilada que el guion pueda usar). Whiteglass y Redglass tampoco entran porque les faltan los cursores de redimensionar en diagonal.
 
 
 Comprobado el **2026-12-29**: se abrió el archivo de la columna «Texto leído» y todas las páginas respondieron 200. Se mira la licencia general; puede haber excepciones en archivos sueltos. «GPL-3.0», «GPL-2.0», «LGPL-3.0» sin sufijo: el archivo trae el texto y no se encontró dicho si vale «or later». No es asesoría legal.

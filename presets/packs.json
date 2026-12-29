@@ -735,6 +735,524 @@
           }
         }
       ]
+    },
+    {
+      "id": "oreo",
+      "family": "Oreo",
+      "author": "Alexey Varfolomeev (varlesh)",
+      "license": "GPL-2.0-only",
+      "page": "https://github.com/varlesh/oreo-cursors",
+      "style": "colourful",
+      "revision": "7483f2dec06ae0fce182f9e9fe96c7db23b312b5 (built release 2025.10.27)",
+      "sources": "https://github.com/varlesh/oreo-cursors/tree/7483f2dec06ae0fce182f9e9fe96c7db23b312b5",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/varlesh/oreo-cursors/7483f2dec06ae0fce182f9e9fe96c7db23b312b5/LICENSE",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/varlesh/oreo-cursors/7483f2dec06ae0fce182f9e9fe96c7db23b312b5/AUTHORS",
+          "sha256": "99ba8f33f65d356076554eadff1388ec42397fd5325f3f2053347f1fa005edf9"
+        }
+      ],
+      "variants": [
+        {
+          "id": "oreo-spark-blue",
+          "variant": "Spark Blue",
+          "swatch": "#5a50ff",
+          "root": "install/usr/share/icons/oreo_spark_blue_cursors",
+          "download": {
+            "url": "https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz",
+            "sha256": "8cb59803d4e80512ef3b52fc28708de4fd3ec7f106cd3381548daadc2998b455"
+          }
+        },
+        {
+          "id": "oreo-spark-pink",
+          "variant": "Spark Pink",
+          "swatch": "#ff4fa3",
+          "root": "install/usr/share/icons/oreo_spark_pink_cursors",
+          "download": {
+            "url": "https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz",
+            "sha256": "8cb59803d4e80512ef3b52fc28708de4fd3ec7f106cd3381548daadc2998b455"
+          }
+        },
+        {
+          "id": "oreo-spark-lime",
+          "variant": "Spark Lime",
+          "swatch": "#e6ee00",
+          "root": "install/usr/share/icons/oreo_spark_lime_cursors",
+          "download": {
+            "url": "https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz",
+            "sha256": "8cb59803d4e80512ef3b52fc28708de4fd3ec7f106cd3381548daadc2998b455"
+          }
+        },
+        {
+          "id": "oreo-spark-orange",
+          "variant": "Spark Orange",
+          "swatch": "#ffa52a",
+          "root": "install/usr/share/icons/oreo_spark_orange_cursors",
+          "download": {
+            "url": "https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz",
+            "sha256": "8cb59803d4e80512ef3b52fc28708de4fd3ec7f106cd3381548daadc2998b455"
+          }
+        }
+      ]
+    },
+    {
+      "id": "notwaita",
+      "family": "Notwaita",
+      "author": "Abdulkaiz Khatri",
+      "license": "LGPL-3.0-or-later OR CC-BY-SA-3.0-US",
+      "page": "https://github.com/ful1e5/notwaita-cursor",
+      "style": "classic",
+      "revision": "v1.0.0-alpha1 / db037306bbd731ae8d629d85a68269cc78ffd2b5",
+      "sources": "https://github.com/ful1e5/notwaita-cursor/tree/db037306bbd731ae8d629d85a68269cc78ffd2b5",
+      "credits": "GNOME Project, https://www.gnome.org",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/notwaita-cursor/db037306bbd731ae8d629d85a68269cc78ffd2b5/COPYING",
+          "sha256": "51f83b2b4e9ed2beebc9b8eed2ecad29314a58ed8c5184b22ad8f9df703d3ce5"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/notwaita-cursor/db037306bbd731ae8d629d85a68269cc78ffd2b5/COPYING_CCBYSA3",
+          "sha256": "207fe75c396c0ae197c57d42c727163428b6667d98cef3644e41c6f1afe1895f"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/notwaita-cursor/db037306bbd731ae8d629d85a68269cc78ffd2b5/COPYING_LGPL",
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+        },
+        {
+          "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        }
+      ],
+      "variants": [
+        {
+          "id": "notwaita-black",
+          "variant": "Black",
+          "swatch": "#202020",
+          "root": "Notwaita-Black",
+          "download": {
+            "url": "https://github.com/ful1e5/notwaita-cursor/releases/download/v1.0.0-alpha1/Notwaita-Black.tar.xz",
+            "sha256": "3ff17835106acffe96b3dfffa8428c61daad7c6e4b7596ba8e286ab9e667c7cf"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sweet",
+      "family": "Sweet",
+      "author": "EliverLara",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/EliverLara/Sweet/tree/nova/kde/cursors",
+      "style": "colourful",
+      "revision": "nova / 9d5c5e9001b1a00f717f228d1483171370002947",
+      "sources": "https://github.com/EliverLara/Sweet/tree/9d5c5e9001b1a00f717f228d1483171370002947/kde/cursors",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/EliverLara/Sweet/9d5c5e9001b1a00f717f228d1483171370002947/LICENSE",
+          "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+        }
+      ],
+      "variants": [
+        {
+          "id": "sweet",
+          "variant": "",
+          "swatch": "#c50ed2",
+          "root": "Sweet-9d5c5e9001b1a00f717f228d1483171370002947/kde/cursors/Sweet-cursors",
+          "download": {
+            "url": "https://codeload.github.com/EliverLara/Sweet/tar.gz/9d5c5e9001b1a00f717f228d1483171370002947",
+            "sha256": "3eeb6728d3d8610cffe31c4ae3c371828a74aefd4fc029bd58de0b84c23e8161"
+          }
+        }
+      ]
+    },
+    {
+      "id": "simp1e",
+      "family": "Simp1e",
+      "author": "zoli111 and others",
+      "license": "GPL-3.0-only",
+      "page": "https://gitlab.com/cursors/simp1e",
+      "style": "minimal",
+      "revision": "20250223 / f8f8f3c09dd0aa31cc9bc5499c683aad025984be (Alpine package 0_git20250312-r0)",
+      "sources": "https://gitlab.com/cursors/simp1e/-/tree/f8f8f3c09dd0aa31cc9bc5499c683aad025984be",
+      "texts": [
+        {
+          "url": "https://gitlab.com/cursors/simp1e/-/raw/f8f8f3c09dd0aa31cc9bc5499c683aad025984be/LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        },
+        {
+          "url": "https://gitlab.com/cursors/simp1e/-/raw/f8f8f3c09dd0aa31cc9bc5499c683aad025984be/AUTHORS",
+          "sha256": "42e7d44e0524018755d7d0f8bdd5f7d8f6637b9b2b1b93b3f4114f075b36adec"
+        }
+      ],
+      "variants": [
+        {
+          "id": "simp1e",
+          "variant": "",
+          "swatch": "#f4f4f4",
+          "root": "usr/share/icons/simp1e-cursors",
+          "download": {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/edge/testing/x86_64/simp1e-cursors-0_git20250312-r0.apk",
+            "sha256": "70d0fd2cb7686532f89fb25257ace8d43b1a163daca0f2e2ded84686c9bd5348"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hackneyed",
+      "family": "Hackneyed",
+      "author": "Richard Ferreira",
+      "license": "X11",
+      "page": "https://gitlab.com/Enthymeme/hackneyed-x11-cursors",
+      "style": "classic",
+      "revision": "0.9.3 / 6cb96737d5566e36fadf4526fb374778cbb114c7",
+      "sources": "https://gitlab.com/Enthymeme/hackneyed-x11-cursors/-/tree/6cb96737d5566e36fadf4526fb374778cbb114c7",
+      "texts": [
+        {
+          "url": "https://gitlab.com/Enthymeme/hackneyed-x11-cursors/-/raw/6cb96737d5566e36fadf4526fb374778cbb114c7/LICENSE",
+          "sha256": "f3850afff58a05205796f317e3e753b73fda50c89e8d81a03c639689f6aeaf1d"
+        }
+      ],
+      "variants": [
+        {
+          "id": "hackneyed",
+          "variant": "",
+          "swatch": "#ffffff",
+          "root": "Hackneyed",
+          "download": {
+            "url": "https://gitlab.com/-/project/6703061/uploads/1947bc32837caa903cfabf16c80971d7/Hackneyed-0.9.3-right-handed.tar.bz2",
+            "sha256": "9944266274c64767b9a5e2f4df548a7509e90fd7c92e4cc0e6077d8403516cda"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dmz",
+      "family": "DMZ",
+      "author": "Novell",
+      "license": "CC-BY-SA-3.0",
+      "page": "https://tracker.debian.org/pkg/dmz-cursor-theme",
+      "style": "classic",
+      "revision": "Debian package dmz-cursor-theme 0.4.5.3",
+      "sources": "https://sources.debian.org/src/dmz-cursor-theme/0.4.5.3/",
+      "texts": [
+        {
+          "url": "https://sources.debian.org/data/main/d/dmz-cursor-theme/0.4.5.3/debian/copyright",
+          "sha256": "37479b8418d8d4577ce25a576c25da8d8c4e18d08536786be64ae2755a0108d9"
+        }
+      ],
+      "variants": [
+        {
+          "id": "dmz-white",
+          "variant": "White",
+          "swatch": "#f2f2f2",
+          "root": "usr/share/icons/DMZ-White",
+          "download": {
+            "url": "https://snapshot.debian.org/archive/debian/20250908T144407Z/pool/main/d/dmz-cursor-theme/dmz-cursor-theme_0.4.5.3_all.deb",
+            "sha256": "dd53b32bebeb3aa2a6f9bdd8e3b2b6e759000ae700697816b800e3d45d266114"
+          }
+        },
+        {
+          "id": "dmz-black",
+          "variant": "Black",
+          "swatch": "#202020",
+          "root": "usr/share/icons/DMZ-Black",
+          "download": {
+            "url": "https://snapshot.debian.org/archive/debian/20250908T144407Z/pool/main/d/dmz-cursor-theme/dmz-cursor-theme_0.4.5.3_all.deb",
+            "sha256": "dd53b32bebeb3aa2a6f9bdd8e3b2b6e759000ae700697816b800e3d45d266114"
+          }
+        }
+      ]
+    },
+    {
+      "id": "adwaita",
+      "family": "Adwaita",
+      "author": "GNOME Project",
+      "license": "LGPL-3.0-only OR CC-BY-SA-3.0-US",
+      "page": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme",
+      "style": "classic",
+      "revision": "51.0 / 70ecd52fbe844304ed4f845a04a1757fa6284884 (Debian package 51.0-1)",
+      "sources": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/70ecd52fbe844304ed4f845a04a1757fa6284884",
+      "texts": [
+        {
+          "url": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/raw/70ecd52fbe844304ed4f845a04a1757fa6284884/COPYING",
+          "sha256": "51f83b2b4e9ed2beebc9b8eed2ecad29314a58ed8c5184b22ad8f9df703d3ce5"
+        },
+        {
+          "url": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/raw/70ecd52fbe844304ed4f845a04a1757fa6284884/COPYING_CCBYSA3",
+          "sha256": "207fe75c396c0ae197c57d42c727163428b6667d98cef3644e41c6f1afe1895f"
+        },
+        {
+          "url": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/raw/70ecd52fbe844304ed4f845a04a1757fa6284884/COPYING_LGPL",
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+        },
+        {
+          "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        }
+      ],
+      "variants": [
+        {
+          "id": "adwaita",
+          "variant": "",
+          "swatch": "#202020",
+          "root": "usr/share/icons/Adwaita",
+          "download": {
+            "url": "https://snapshot.debian.org/archive/debian/20260917T202223Z/pool/main/a/adwaita-icon-theme/adwaita-icon-theme_51.0-1_all.deb",
+            "sha256": "abe3c299a9982e47326b70c4311bb5d5c837a457894a477d9304c2044891b1c0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "yaru",
+      "family": "Yaru",
+      "author": "Ubuntu",
+      "license": "CC-BY-SA-4.0",
+      "page": "https://github.com/ubuntu/yaru",
+      "style": "classic",
+      "revision": "Debian package yaru-theme-icon 25.10.3-3",
+      "sources": "https://github.com/ubuntu/yaru/tree/8a124740511526233da6e53cae563ed686a9fee6",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/ubuntu/yaru/8a124740511526233da6e53cae563ed686a9fee6/icons/LICENSE_CCBYSA",
+          "sha256": "7a8af68d18de818e54697230278c0ade42e6bac15d4116ef9560f74176431118"
+        }
+      ],
+      "variants": [
+        {
+          "id": "yaru",
+          "variant": "",
+          "swatch": "#303030",
+          "root": "usr/share/icons/Yaru",
+          "download": {
+            "url": "https://snapshot.debian.org/archive/debian/20251125T023458Z/pool/main/y/yaru-theme/yaru-theme-icon_25.10.3-3_all.deb",
+            "sha256": "039481a8dc5660ecedefcaa35b1d6bd30c0c26724d9924ba49dd5f6259e8d5ed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "colloid",
+      "family": "Colloid",
+      "author": "Vince Liuice",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/vinceliuice/Colloid-icon-theme/tree/main/cursors",
+      "style": "colourful",
+      "revision": "d8bfd7339e3ab97a0c08b3e373a895119cc78ca8",
+      "sources": "https://github.com/vinceliuice/Colloid-icon-theme/tree/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8/cursors",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/vinceliuice/Colloid-icon-theme/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8/cursors/LICENSE",
+          "sha256": "605e9047a563c5c8396ffb18232aa4304ec56586aee537c45064c6fb425e44ad"
+        }
+      ],
+      "variants": [
+        {
+          "id": "colloid-dark",
+          "variant": "Dark",
+          "swatch": "#303030",
+          "root": "Colloid-icon-theme-d8bfd7339e3ab97a0c08b3e373a895119cc78ca8/cursors/dist",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Colloid-icon-theme/tar.gz/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8",
+            "sha256": "76134169d66125bca2291d7640c2bc30a24c5646c85af5d256f986486f354152"
+          }
+        },
+        {
+          "id": "colloid-white",
+          "variant": "White",
+          "swatch": "#f2f2f2",
+          "root": "Colloid-icon-theme-d8bfd7339e3ab97a0c08b3e373a895119cc78ca8/cursors/dist-dark",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Colloid-icon-theme/tar.gz/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8",
+            "sha256": "76134169d66125bca2291d7640c2bc30a24c5646c85af5d256f986486f354152"
+          }
+        }
+      ]
+    },
+    {
+      "id": "qogir",
+      "family": "Qogir",
+      "author": "Vince Liuice",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/vinceliuice/Qogir-icon-theme/tree/master/src/cursors",
+      "style": "minimal",
+      "revision": "000f7fbe330fa83f30c08e4fe97521413b6a652a",
+      "sources": "https://github.com/vinceliuice/Qogir-icon-theme/tree/000f7fbe330fa83f30c08e4fe97521413b6a652a/src/cursors",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/vinceliuice/Qogir-icon-theme/000f7fbe330fa83f30c08e4fe97521413b6a652a/src/cursors/LICENSE",
+          "sha256": "605e9047a563c5c8396ffb18232aa4304ec56586aee537c45064c6fb425e44ad"
+        }
+      ],
+      "variants": [
+        {
+          "id": "qogir-dark",
+          "variant": "Dark",
+          "swatch": "#2f3440",
+          "root": "Qogir-icon-theme-000f7fbe330fa83f30c08e4fe97521413b6a652a/src/cursors/dist",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Qogir-icon-theme/tar.gz/000f7fbe330fa83f30c08e4fe97521413b6a652a",
+            "sha256": "b7c1d4266a94b42a93a0651e24dde6cb07b84e53cfa49f1bb4fc7e9cd9909ca7"
+          }
+        },
+        {
+          "id": "qogir-white",
+          "variant": "White",
+          "swatch": "#f2f2f2",
+          "root": "Qogir-icon-theme-000f7fbe330fa83f30c08e4fe97521413b6a652a/src/cursors/dist-Dark",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Qogir-icon-theme/tar.gz/000f7fbe330fa83f30c08e4fe97521413b6a652a",
+            "sha256": "b7c1d4266a94b42a93a0651e24dde6cb07b84e53cfa49f1bb4fc7e9cd9909ca7"
+          }
+        }
+      ]
+    },
+    {
+      "id": "numix",
+      "family": "Numix",
+      "author": "Numix Project",
+      "license": "GPL-3.0-or-later",
+      "page": "https://github.com/numixproject/numix-cursor-theme",
+      "style": "minimal",
+      "revision": "v1.2 / c2e511d723a097b7a95fe7089cf898f95ab6c8ef",
+      "sources": "https://github.com/numixproject/numix-cursor-theme/tree/c2e511d723a097b7a95fe7089cf898f95ab6c8ef",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/numixproject/numix-cursor-theme/c2e511d723a097b7a95fe7089cf898f95ab6c8ef/LICENSE",
+          "sha256": "ca372a7d92560b1fa9f6d832b440e8bcd62d9adfa8870c98287deab66d98310e"
+        }
+      ],
+      "variants": [
+        {
+          "id": "numix-white",
+          "variant": "White",
+          "swatch": "#e8e8e8",
+          "root": "Numix-Cursor",
+          "download": {
+            "url": "https://github.com/numixproject/numix-cursor-theme/releases/download/v1.2/numix-cursor-1.2.tar",
+            "sha256": "0c5639f48097f29abe774e80700dddf1bef2a7c59ca8ac7997aeeffbbfcc9784"
+          }
+        },
+        {
+          "id": "numix-dark",
+          "variant": "Dark",
+          "swatch": "#404040",
+          "root": "Numix-Cursor-Light",
+          "download": {
+            "url": "https://github.com/numixproject/numix-cursor-theme/releases/download/v1.2/numix-cursor-1.2.tar",
+            "sha256": "0c5639f48097f29abe774e80700dddf1bef2a7c59ca8ac7997aeeffbbfcc9784"
+          }
+        }
+      ]
+    },
+    {
+      "id": "oxygen",
+      "family": "Oxygen",
+      "author": "KDE",
+      "license": "LGPL-3.0-only",
+      "page": "https://invent.kde.org/plasma/oxygen",
+      "style": "classic",
+      "revision": "v5.23.2 / bf804b3a3226d00a2a60018e25f493742fccfcde (Arch Linux ARM package 5.23.2-1)",
+      "sources": "https://invent.kde.org/plasma/oxygen/-/tree/bf804b3a3226d00a2a60018e25f493742fccfcde",
+      "texts": [
+        {
+          "url": "https://invent.kde.org/plasma/oxygen/-/raw/bf804b3a3226d00a2a60018e25f493742fccfcde/cursors/LICENSE",
+          "sha256": "a853c2ffec17057872340eee242ae4d96cbf2b520ae27d903e1b2fef1a5f9d1c"
+        },
+        {
+          "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        }
+      ],
+      "variants": [
+        {
+          "id": "oxygen-white",
+          "variant": "White",
+          "swatch": "#eef2f5",
+          "root": "usr/share/icons/Oxygen_White",
+          "download": {
+            "url": "https://distro.ibiblio.org/manjaro/pool/sync-arm/oxygen-5.23.2-1-aarch64.pkg.tar.xz",
+            "sha256": "87df12f96207249e1c503d7a1af41dd1b63cc7434490a331e3abf6f76e8ee8c1"
+          }
+        },
+        {
+          "id": "oxygen-black",
+          "variant": "Black",
+          "swatch": "#202428",
+          "root": "usr/share/icons/Oxygen_Black",
+          "download": {
+            "url": "https://distro.ibiblio.org/manjaro/pool/sync-arm/oxygen-5.23.2-1-aarch64.pkg.tar.xz",
+            "sha256": "87df12f96207249e1c503d7a1af41dd1b63cc7434490a331e3abf6f76e8ee8c1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nordic",
+      "family": "Nordic",
+      "author": "EliverLara",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/EliverLara/Nordic/tree/master/kde/cursors",
+      "style": "colourful",
+      "revision": "acdd7e420d7758d00d4be1732259eb70457272ce",
+      "sources": "https://github.com/EliverLara/Nordic/tree/acdd7e420d7758d00d4be1732259eb70457272ce/kde/cursors",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/EliverLara/Nordic/acdd7e420d7758d00d4be1732259eb70457272ce/LICENSE",
+          "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+        }
+      ],
+      "variants": [
+        {
+          "id": "nordic",
+          "variant": "",
+          "swatch": "#3b4252",
+          "root": "Nordic-acdd7e420d7758d00d4be1732259eb70457272ce/kde/cursors/Nordic-cursors",
+          "download": {
+            "url": "https://codeload.github.com/EliverLara/Nordic/tar.gz/acdd7e420d7758d00d4be1732259eb70457272ce",
+            "sha256": "b1bbf4b1305b435c071a8930d794da00961cdc9db4ff46a724605aff3b6651dd"
+          }
+        }
+      ]
+    },
+    {
+      "id": "comix",
+      "family": "Comix",
+      "author": "Jens Luetkens and others, packaged by hervad",
+      "license": "GPL-3.0-or-later",
+      "page": "https://github.com/hervad/comix-cursors-w11-hidpi",
+      "style": "playful",
+      "revision": "v0.1.1 / 39cca043df9e6fc7e0fa4007d4c1ac57be747c16",
+      "sources": "https://github.com/hervad/comix-cursors-w11-hidpi/tree/39cca043df9e6fc7e0fa4007d4c1ac57be747c16",
+      "credits": "ComixCursors by Jens Luetkens and contributors, https://gitlab.com/limitland/comixcursors",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/hervad/comix-cursors-w11-hidpi/39cca043df9e6fc7e0fa4007d4c1ac57be747c16/COPYING",
+          "sha256": "1f692fe8ef83f711dcf50fa45a42840e036d330ea6763886c09b05ca736f6a27"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/hervad/comix-cursors-w11-hidpi/39cca043df9e6fc7e0fa4007d4c1ac57be747c16/AUTHORS",
+          "sha256": "f66479878fe725c546a493d6aaf749a21dfd43e301d4145b9c4601465cbbf9b0"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/hervad/comix-cursors-w11-hidpi/39cca043df9e6fc7e0fa4007d4c1ac57be747c16/LICENSE.GPL",
+          "sha256": "0b383d5a63da644f628d99c33976ea6487ed89aaa59f0b3257992deac1171e6b"
+        }
+      ],
+      "variants": [
+        {
+          "id": "comix-black",
+          "variant": "Black",
+          "swatch": "#2c2f31",
+          "root": "Comix Black W11 HiDPI",
+          "download": {
+            "url": "https://github.com/hervad/comix-cursors-w11-hidpi/releases/download/v0.1.1/comix-black-w11-hidpi-v0.1.1.zip",
+            "sha256": "85d6505c380f5f563cf45264c89a64c846d6bc4ee11746437dafbb0907c29681"
+          }
+        }
+      ]
     }
   ]
 }

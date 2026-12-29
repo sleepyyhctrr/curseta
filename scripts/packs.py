@@ -138,8 +138,68 @@ def extract_entries(entries, prefix, dest):
             stream.write(data)
 
 
+def deb_data_tar(asset):
+    """Return the data.tar.* payload from a Debian .deb (ar archive) with size checks."""
+    raw = asset.read_bytes()
+    if len(raw) > DOWNLOAD_LIMIT or not raw.startswith(b"!<arch>\n"):
+        raise ValueError(f"Invalid .deb archive: {asset.name}")
+    pos = 8
+    members = 0
+    while pos + 60 <= len(raw):
+        members += 1
+        if members > 32:
+            raise ValueError(f"Too many members in .deb: {asset.name}")
+        header = raw[pos:pos + 60]
+        if header[58:60] != b"`\n":
+            raise ValueError(f"Corrupt ar header in .deb: {asset.name}")
+        name = header[0:16].decode("ascii", errors="strict").strip().rstrip("/")
+        size = int(header[48:58].decode("ascii", errors="strict").strip())
+        pos += 60
+        if size < 0 or pos + size > len(raw):
+            raise ValueError(f"Invalid member size in .deb: {asset.name}")
+        payload = raw[pos:pos + size]
+        pos += size + (size & 1)
+        if name.startswith("data.tar"):
+            return payload
+    raise ValueError(f"Missing data.tar in .deb: {asset.name}")
+
+
+def apk_tar_streams(asset):
+    """Decompress concatenated gzip tar streams from an Alpine .apk safely."""
+    raw = asset.read_bytes()
+    if len(raw) > DOWNLOAD_LIMIT:
+        raise ValueError(f"Archive too large: {asset.name}")
+    pos = 0
+    total = 0
+    streams = []
+    while pos < len(raw):
+        if len(streams) >= 8:
+            raise ValueError(f"Too many streams in .apk: {asset.name}")
+        decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        chunk = decompressor.decompress(raw[pos:], DOWNLOAD_LIMIT - total + 1)
+        total += len(chunk)
+        if total > DOWNLOAD_LIMIT or not decompressor.eof:
+            raise ValueError(f"Decompressed .apk too large: {asset.name}")
+        streams.append(chunk)
+        consumed = len(raw) - pos - len(decompressor.unused_data)
+        if consumed <= 0:
+            raise ValueError(f"Corrupt gzip stream in .apk: {asset.name}")
+        pos += consumed
+    return streams
+
+
+def tar_entries(archive):
+    for member in archive:
+        if member.isfile():
+            yield member.name, member.size, None, lambda: archive.extractfile(member).read()
+        elif member.issym():
+            yield member.name, 0, member.linkname, None
+
+
 def extract(asset, root, dest):
     prefix = PurePosixPath(root)
+    with asset.open("rb") as stream:
+        head = stream.read(8)
     if zipfile.is_zipfile(asset):
         with zipfile.ZipFile(asset) as archive:
             def entries():
@@ -154,15 +214,22 @@ def extract(asset, root, dest):
                         target = archive.read(member).decode("utf-8")
                     yield member.filename, member.file_size, target, lambda: archive.read(member)
             extract_entries(entries(), prefix, dest)
+    elif head == b"!<arch>\n":
+        payload = deb_data_tar(asset)
+        with tarfile.open(fileobj=io.BytesIO(payload), mode="r:*") as archive:
+            extract_entries(tar_entries(archive), prefix, dest)
     else:
         with tarfile.open(asset, "r:*") as archive:
-            def entries():
-                for member in archive:
-                    if member.isfile():
-                        yield member.name, member.size, None, lambda: archive.extractfile(member).read()
-                    elif member.issym():
-                        yield member.name, 0, member.linkname, None
-            extract_entries(entries(), prefix, dest)
+            extract_entries(tar_entries(archive), prefix, dest)
+        # Alpine .apk archives concatenate gzip tar streams (signature, metadata, data).
+        if head.startswith(b"\x1f\x8b") and not any(dest.iterdir()):
+            streams = apk_tar_streams(asset)
+            if len(streams) > 1:
+                def entries():
+                    for chunk in streams:
+                        with tarfile.open(fileobj=io.BytesIO(chunk), mode="r:") as archive:
+                            yield from tar_entries(archive)
+                extract_entries(entries(), prefix, dest)
 
 
 def png(rgba):

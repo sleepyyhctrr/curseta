@@ -1202,8 +1202,9 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
         .unwrap()
         .open_with(collection.clone());
 
-    // Starts on Gallery with Cursores and Descubrir in sidebar.
-    assert!(sees(&app, "Cursores") && sees(&app, "Descubrir"));
+    // Starts on Gallery. With packs inside, Descubrir would only send people to look for files.
+    assert!(sees(&app, "Cursores") && sees(&app, "Mis packs"));
+    assert!(look(&app, WIDE).find("Descubrir").is_err());
     assert!(sees(
         &app,
         "Elige uno con un clic. Podrás volver a tus cursores cuando quieras."
@@ -1214,10 +1215,6 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
     assert!(
         sees(&app, "Brisa") && sees(&app, "Albor") && sees(&app, "Prisma") && sees(&app, "Trazo")
     );
-    // Bibata_Cursor is in our synthetic collection, so it must not appear in Descubrir.
-    press(&mut app, "Descubrir");
-    assert!(look(&app, WIDE).find("Bibata").is_err());
-    press(&mut app, "Cursores");
 
     // Gallery screenshots: light/dark, ES/EN, wide/narrow.
     for (lang, tongue) in [(Lang::Es, "es"), (Lang::En, "en")] {
