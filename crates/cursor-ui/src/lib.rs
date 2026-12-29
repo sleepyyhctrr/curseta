@@ -183,7 +183,6 @@ pub struct App {
     pub(crate) hotspot: bool,
     pub(crate) hover: bool,
     pub(crate) busy: bool,
-    /// The time of the only pointer that moves. The others wait in their first frame.
     /// Changes to have the whole window drawn again. See [`App::theme`].
     fresh: bool,
     over: Option<Role>,

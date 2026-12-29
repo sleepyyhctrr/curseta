@@ -2,15 +2,15 @@
 
 use cursor_core::Role;
 use cursor_core::catalogue::{Known, Style};
-use iced::widget::{column, grid, row, space, text, toggler};
-use iced::{Center, Fill, Shrink};
+use iced::widget::{column, row, space, text, toggler};
+use iced::{Center, Fill};
 
 use super::focus::button;
 use super::{GAP, Piece, empty, heading, help, search, segments, sheet, short, sign, title};
 use crate::{App, Message};
 
 /// The least width of a row.
-const ROW: f32 = 330.0;
+const ROW: f32 = 400.0;
 
 pub fn page(app: &App) -> Piece<'_> {
     let l = app.lang;
@@ -70,12 +70,21 @@ pub fn page(app: &App) -> Piece<'_> {
         );
         return column![head.spacing(12).padding([18.0, super::MARGIN]), none].into();
     }
-    let rows = found.into_iter().map(|k| known(app, k));
-    let rows = grid(rows)
-        .columns(app.columns(ROW, GAP))
-        .spacing(GAP)
-        .height(Shrink);
-    sheet(app, head, rows)
+    // Neighbours are equally tall, so that a note leaves no hole beside it. The notes of the catalogue fit in one line.
+    let columns = app.columns(ROW, GAP);
+    let rows = found.chunks(columns).map(|some| {
+        let tall = if some.iter().any(|k| k.note.is_some()) {
+            74
+        } else {
+            56
+        };
+        let gaps = (some.len()..columns).map(|_| space::horizontal().into());
+        row(some.iter().map(|k| known(app, k)).chain(gaps))
+            .height(tall)
+            .spacing(GAP)
+            .into()
+    });
+    sheet(app, head, column(rows).spacing(GAP))
 }
 
 /// The whole row opens the page of its author.
@@ -104,10 +113,12 @@ fn known<'a>(app: &App, pack: &'a Known) -> Piece<'a> {
         row![words]
             .push(ready)
             .push(sign('\u{E8A7}', 14).color(look.quiet))
+            .height(Fill)
             .spacing(12)
             .align_y(Center),
     )
     .width(Fill)
+    .height(Fill)
     .padding([9, 14])
     .style(look.row())
     .on_press(Message::Open(pack.page.clone()))

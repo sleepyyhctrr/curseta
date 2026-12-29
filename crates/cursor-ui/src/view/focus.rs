@@ -34,6 +34,11 @@ impl<'a> Button<'a> {
         self
     }
 
+    pub fn height(mut self, height: impl Into<Length>) -> Self {
+        self.inner = self.inner.height(height);
+        self
+    }
+
     pub fn style(
         mut self,
         style: impl Fn(&Theme, Status) -> iced::widget::button::Style + 'a,
