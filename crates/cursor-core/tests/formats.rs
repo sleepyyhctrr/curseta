@@ -36,6 +36,22 @@ fn cur_keeps_every_size_pixel_and_hotspot() {
 }
 
 #[test]
+fn ani_that_counts_its_header_in_its_size_opens() {
+    let frames = (0..2)
+        .map(|i| Frame::new(vec![image(32, (1, 1), i)]).unwrap())
+        .collect();
+    let step = |frame| Step { frame, jiffies: 6 };
+    let pointer = Pointer::animated(frames, vec![step(0), step(1)]).unwrap();
+    let mut bytes = write(&pointer).unwrap();
+    // As the tool of some Linux packs writes it for Windows: eight bytes more than there are.
+    let all = bytes.len() as u32;
+    bytes[4..8].copy_from_slice(&all.to_le_bytes());
+    assert_eq!(read(&bytes).unwrap(), pointer);
+    // A file that was cut is still refused.
+    assert!(read(&bytes[..bytes.len() - 100]).is_err());
+}
+
+#[test]
 fn ani_keeps_frames_order_and_durations() {
     let frames = (0..3)
         .map(|n| Frame::new(vec![image(32, (1, 1), n)]).unwrap())
