@@ -105,6 +105,7 @@ fn from_an_empty_window_to_wearing_a_pack_and_back() {
         .unwrap();
     }
     bring(&mut app, temp.path(), &from);
+    assert!(!sees(&app, "Editar datos"));
     assert!(
         sees(&app, "Pack añadido.")
             && sees(
@@ -144,6 +145,46 @@ fn from_an_empty_window_to_wearing_a_pack_and_back() {
         let _ = app.update(Message::ConceptSaveIn(Some(out.path().into())));
     }
     assert!(out.path().join("Hand.cur").is_file() && out.path().join("Hand 2.cur").is_file());
+}
+
+#[test]
+fn concept_details_can_be_edited_and_undone_in_the_inspector() {
+    for (lang, tongue) in [(Lang::Es, "es"), (Lang::En, "en")] {
+        for (surface, tone) in [(Surface::Alabaster, "light"), (Surface::Carbon, "dark")] {
+            let temp = tempfile::tempdir().unwrap();
+            let mut app =
+                App::new(temp.path(), Box::new(MemorySystem::default()), true, lang).unwrap();
+            let _ = app.update(Message::Theme(surface));
+            let _ = app.update(Message::Go(Page::Settings));
+            #[cfg(windows)]
+            assert!(sees(
+                &app,
+                lang.t(
+                    "Puntero del mouse en Accesibilidad",
+                    "Mouse pointer accessibility settings"
+                )
+            ));
+            shot(&mut app, WIDE, &format!("pointer-settings-{tongue}-{tone}"));
+            press(&mut app, lang.t("Conceptos", "Concepts"));
+            press(
+                &mut app,
+                lang.t("Guardar en la biblioteca", "Save to library"),
+            );
+            let library = cursor_core::library::Library::open(temp.path().join("packs")).unwrap();
+            let original = library.list().unwrap().remove(0);
+            press(&mut app, lang.t("Usar este pack", "Use this pack"));
+            press(&mut app, lang.t("Editar datos", "Edit details"));
+            for (field, value) in ["Luna", "Nirela", "MIT"].into_iter().enumerate() {
+                let _ = app.update(Message::DetailsInput(field, value.into()));
+            }
+            shot(&mut app, WIDE, &format!("pack-details-{tongue}-{tone}"));
+            press(&mut app, lang.t("Guardar", "Save"));
+            assert!(sees(&app, "Nirela · MIT"));
+            assert!(sees(&app, lang.t("Lo llevas puesto", "You are wearing it")));
+            press(&mut app, lang.t("Deshacer", "Undo"));
+            assert_eq!(library.list().unwrap(), [original]);
+        }
+    }
 }
 
 #[test]
