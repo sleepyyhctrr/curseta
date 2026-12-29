@@ -113,6 +113,7 @@ impl Wardrobe {
         let (name, value) = match self.desktop {
             Desktop::Gsettings(schema) => (setting::gsettings_name(schema), id),
             Desktop::Kde => (KDE_NAME.to_owned(), id),
+            Desktop::Xfce => (setting::XFCE_NAME.to_owned(), id),
             Desktop::Default => (
                 DEFAULT_NAME.to_owned(),
                 format!("[Icon Theme]\n# Written by Punterola.\nInherits={id}\n"),

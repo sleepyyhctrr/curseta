@@ -22,6 +22,7 @@ The pointers in these pictures are our own concepts. **Punterola does not includ
 
 ## What works
 
+- Uses the cursor theme setting of Xfce when `xfconf-query` is available.
 - Changes pointer size with undo on GNOME, Cinnamon, MATE and KDE. On Windows, Settings links to Mouse pointer & touch.
 - Opens `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` and folders, with `.cur`, `.ani`, `install.inf` and Linux XCursor themes.
 - Shows the 17 pointers with their animation, on dark, light or checker, and where they click.

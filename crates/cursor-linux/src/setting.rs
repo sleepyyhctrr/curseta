@@ -30,12 +30,14 @@ pub enum Setting {
     GsettingsSize(&'static str, &'static str),
     Kde,
     KdeSize,
+    Xfce,
     /// `~/.icons/default/index.theme`, whole.
     Default,
 }
 
 pub const KDE_NAME: &str = "kde:cursorTheme";
 pub const KDE_SIZE_NAME: &str = "kde:cursor-size";
+pub const XFCE_NAME: &str = "xfce:CursorThemeName";
 pub const DEFAULT_NAME: &str = "xcursor:default";
 
 pub fn gsettings_name(schema: &str) -> String {
@@ -64,6 +66,7 @@ impl Setting {
         match name {
             KDE_NAME => Ok(Self::Kde),
             KDE_SIZE_NAME => Ok(Self::KdeSize),
+            XFCE_NAME => Ok(Self::Xfce),
             DEFAULT_NAME => Ok(Self::Default),
             _ => schema.ok_or_else(|| refused(format!("{name:?} is not a setting of Linux"))),
         }
@@ -75,6 +78,7 @@ impl Setting {
             Self::GsettingsSize(schema, folder) => read_gsettings_size(around, schema, folder),
             Self::Kde => read_kde(around, "cursorTheme"),
             Self::KdeSize => read_kde(around, "cursorSize"),
+            Self::Xfce => read_xfce(around),
             Self::Default => read_default(&default_file(around)?),
         }
     }
@@ -86,6 +90,7 @@ impl Setting {
     pub fn accepts(self, value: &Value) -> bool {
         match value {
             Value::Missing => true,
+            Value::Text(value) if self == Self::Xfce => !value.contains(['\n', '\r', '\0']),
             Value::Text(value) => !self.is_size() || value.parse::<i32>().is_ok(),
             _ => false,
         }
@@ -119,6 +124,7 @@ impl Setting {
             }
             Self::Kde => write_kde(around, "cursorTheme", text),
             Self::KdeSize => write_kde(around, "cursorSize", text),
+            Self::Xfce => write_xfce(around, text),
             Self::Default => write_default(&default_file(around)?, text),
         }
     }
@@ -273,6 +279,45 @@ pub fn tell_kde(around: &Surroundings) {
         "int32:0",
     ];
     let _ = program::run(around, "dbus-send", &args, &[]);
+}
+
+const XFCE_QUERY: &str = "xfconf-query";
+const XFCE_PROPERTY: &str = "/Gtk/CursorThemeName";
+const XFCE_ARGS: [&str; 4] = ["--channel", "xsettings", "--property", XFCE_PROPERTY];
+
+fn read_xfce(around: &Surroundings) -> Result<Value> {
+    // Listing distinguishes a missing property from a failed read.
+    let properties = program::run(
+        around,
+        XFCE_QUERY,
+        &["--channel", "xsettings", "--list"],
+        &[],
+    )?;
+    if !properties.lines().any(|property| property == XFCE_PROPERTY) {
+        return Ok(Value::Missing);
+    }
+    let theme = Value::Text(program::run(around, XFCE_QUERY, &XFCE_ARGS, &[])?);
+    if Setting::Xfce.accepts(&theme) {
+        Ok(theme)
+    } else {
+        Err(refused("Xfce did not return a cursor theme name"))
+    }
+}
+
+fn write_xfce(around: &Surroundings, theme: Option<&str>) -> Result<()> {
+    let mut args = XFCE_ARGS.to_vec();
+    let value;
+    if let Some(theme) = theme {
+        if read_xfce(around)? == Value::Missing {
+            args.extend(["--create", "--type", "string"]);
+        }
+        // Keep the existing type, and pass even a name starting in '-' as one argument.
+        value = format!("--set={theme}");
+        args.push(&value);
+    } else {
+        args.push("--reset");
+    }
+    program::run(around, XFCE_QUERY, &args, &[]).map(drop)
 }
 
 /// A link there leads to somebody else's file, and replacing it would not give it back.

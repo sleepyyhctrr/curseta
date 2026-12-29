@@ -78,6 +78,7 @@ pub enum Desktop {
     /// GNOME and those that keep its way: the schema of `gsettings`.
     Gsettings(&'static str),
     Kde,
+    Xfce,
     /// Any other session: the theme that libXcursor uses when nobody chooses one.
     Default,
 }
@@ -97,11 +98,10 @@ impl Desktop {
             Self::Gsettings(setting::CINNAMON)
         } else if has("MATE") {
             Self::Gsettings(setting::MATE)
+        } else if has("XFCE") || has("X-XFCE") {
+            Self::Xfce
         } else if has("GNOME") || has("Unity") || has("Budgie") || has("Pantheon") {
             Self::Gsettings(setting::GNOME)
-        } else if has("XFCE") {
-            // Its own setting wins over anything that could be written here.
-            return Err(refused("XFCE is not supported yet"));
         } else if !around.graphical {
             return Err(refused("there is no graphical desktop"));
         } else if around
@@ -139,6 +139,9 @@ impl LinuxPointers {
                 setting::kde_program(&around, "kreadconfig")?;
                 setting::kde_program(&around, "kwriteconfig")?;
             }
+            Desktop::Xfce => {
+                setting::Setting::Xfce.read(&around)?;
+            }
             Desktop::Default => themes::default_is_read(&around)?,
         }
         Ok(Self {
@@ -155,7 +158,7 @@ impl LinuxPointers {
     /// Whether what is on the screen changes now, or only programs opened from now on see it.
     pub fn takes_effect_now(&self) -> bool {
         match self.desktop {
-            Desktop::Gsettings(_) => true,
+            Desktop::Gsettings(_) | Desktop::Xfce => true,
             Desktop::Kde => program::find(&self.around, "dbus-send").is_some(),
             Desktop::Default => false,
         }
@@ -184,7 +187,7 @@ impl PointerSystem for LinuxPointers {
         let key = match self.desktop {
             Desktop::Gsettings(schema) => setting::gsettings_size_name(schema),
             Desktop::Kde => setting::KDE_SIZE_NAME.to_owned(),
-            Desktop::Default => return None,
+            Desktop::Xfce | Desktop::Default => return None,
         };
         let setting = Setting::of(&key).ok()?;
         let value = setting.read(&self.around).ok()?;

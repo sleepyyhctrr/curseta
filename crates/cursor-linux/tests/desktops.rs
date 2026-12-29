@@ -55,6 +55,27 @@ file="$XDG_CONFIG_HOME/kcminputrc"
 if [ "$7" = --delete ]; then rm -f "$file"; else printf '%s\n' "$8" > "$file"; fi
 if [ -f "$HOME/fake/broken" ]; then rm "$HOME/fake/broken"; exit 1; fi
 "#;
+const XFCONF: &str = r#"
+[ "$1 $2" = "--channel xsettings" ] || exit 3
+file="$HOME/fake/xfce-theme"
+if [ "$3" = --list ]; then
+  [ ! -f "$HOME/fake/disconnected" ] || exit 1
+  if [ -f "$file" ]; then echo /Gtk/CursorThemeName; fi
+  exit 0
+fi
+[ "$3 $4" = "--property /Gtk/CursorThemeName" ] || exit 3
+case "$5" in
+'') cat "$file"; exit $?;;
+--reset) rm -f "$file";;
+--set=*) [ -f "$file" ] || exit 5; printf '%s\n' "${5#--set=}" > "$file";;
+--create)
+  [ ! -f "$file" ] && [ "$6 $7" = "--type string" ] || exit 5
+  printf '%s\n' "${8#--set=}" > "$file";;
+*) exit 3;;
+esac
+if [ -f "$HOME/fake/broken" ]; then rm "$HOME/fake/broken"; exit 1; fi
+"#;
+
 const DBUS_SEND: &str = r#"
 echo "$4 $5" >> "$HOME/fake/signals"
 "#;
@@ -483,10 +504,53 @@ fn themes_go_where_programs_look() {
 }
 
 #[test]
+fn xfce_restores_an_unset_empty_or_named_theme() {
+    for had in [None, Some("\n"), Some("Mi tema de Ñandú's\n")] {
+        let computer = Computer::with(&[("xfconf-query", XFCONF)]);
+        let path = computer.home().join("fake/xfce-theme");
+        if let Some(had) = had {
+            fs::write(&path, had).unwrap();
+        }
+        let mut system = LinuxPointers::new(computer.around("XFCE:GNOME")).unwrap();
+        assert_eq!(system.desktop(), Desktop::Xfce);
+        let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
+        assert!(
+            computer
+                .fake("xfce-theme")
+                .unwrap()
+                .starts_with("punterola-")
+        );
+        computer.undo(&mut system, id).unwrap();
+        assert_eq!(computer.fake("xfce-theme").as_deref(), had);
+    }
+}
+
+#[test]
+fn xfce_rolls_back_a_failed_write_and_keeps_external_changes() {
+    let computer = Computer::with(&[("xfconf-query", XFCONF)]);
+    let path = computer.home().join("fake/xfce-theme");
+    let mut system = LinuxPointers::new(computer.around("X-XFCE")).unwrap();
+    let pack = computer.pack("a");
+    fs::write(computer.home().join("fake/broken"), "").unwrap();
+    assert!(computer.wear(&mut system, &pack).is_err());
+    assert!(!path.exists());
+    let id = computer.wear(&mut system, &pack).unwrap();
+    fs::write(&path, "other\n").unwrap();
+    assert!(matches!(
+        computer.undo(&mut system, id),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(fs::read_to_string(&path).unwrap(), "other\n");
+    fs::write(computer.home().join("fake/disconnected"), "").unwrap();
+    assert!(computer.wear(&mut system, &pack).is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "other\n");
+}
+
+#[test]
 fn without_a_desktop_that_can_be_changed_nothing_is_touched() {
     let computer = Computer::with(&[]);
     let refusal = |around: Surroundings| LinuxPointers::new(around).err().unwrap().to_string();
-    assert!(refusal(computer.around("XFCE")).contains("XFCE"));
+    assert!(refusal(computer.around("XFCE")).contains("xfconf-query"));
     assert!(refusal(computer.around("GNOME")).contains("gsettings"));
     assert!(refusal(computer.around("KDE")).contains("kreadconfig"));
     let mut around = computer.around("");
