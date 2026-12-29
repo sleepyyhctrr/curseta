@@ -4,6 +4,7 @@
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use cursor_core::system::Value;
 use cursor_core::{Error, Result};
@@ -31,6 +32,7 @@ pub enum Setting {
     Kde,
     KdeSize,
     Xfce,
+    XfceSize,
     /// `~/.icons/default/index.theme`, whole.
     Default,
 }
@@ -38,6 +40,7 @@ pub enum Setting {
 pub const KDE_NAME: &str = "kde:cursorTheme";
 pub const KDE_SIZE_NAME: &str = "kde:cursor-size";
 pub const XFCE_NAME: &str = "xfce:CursorThemeName";
+pub const XFCE_SIZE_NAME: &str = "xfce:CursorThemeSize";
 pub const DEFAULT_NAME: &str = "xcursor:default";
 
 pub fn gsettings_name(schema: &str) -> String {
@@ -67,24 +70,29 @@ impl Setting {
             KDE_NAME => Ok(Self::Kde),
             KDE_SIZE_NAME => Ok(Self::KdeSize),
             XFCE_NAME => Ok(Self::Xfce),
+            XFCE_SIZE_NAME => Ok(Self::XfceSize),
             DEFAULT_NAME => Ok(Self::Default),
             _ => schema.ok_or_else(|| refused(format!("{name:?} is not a setting of Linux"))),
         }
     }
 
-    pub fn read(self, around: &Surroundings) -> Result<Value> {
+    pub fn read(self, around: &Surroundings, xfce: &XfceCache) -> Result<Value> {
         match self {
             Self::Gsettings(schema, folder) => read_gsettings(around, schema, folder),
             Self::GsettingsSize(schema, folder) => read_gsettings_size(around, schema, folder),
             Self::Kde => read_kde(around, "cursorTheme"),
             Self::KdeSize => read_kde(around, "cursorSize"),
-            Self::Xfce => read_xfce(around),
+            Self::Xfce => read_xfce(around, xfce, XFCE_THEME),
+            Self::XfceSize => read_xfce(around, xfce, XFCE_SIZE),
             Self::Default => read_default(&default_file(around)?),
         }
     }
 
     pub fn is_size(self) -> bool {
-        matches!(self, Self::GsettingsSize(..) | Self::KdeSize)
+        matches!(
+            self,
+            Self::GsettingsSize(..) | Self::KdeSize | Self::XfceSize
+        )
     }
 
     pub fn accepts(self, value: &Value) -> bool {
@@ -124,7 +132,8 @@ impl Setting {
             }
             Self::Kde => write_kde(around, "cursorTheme", text),
             Self::KdeSize => write_kde(around, "cursorSize", text),
-            Self::Xfce => write_xfce(around, text),
+            Self::Xfce => write_xfce(around, XFCE_THEME, "string", text),
+            Self::XfceSize => write_xfce(around, XFCE_SIZE, "int", text),
             Self::Default => write_default(&default_file(around)?, text),
         }
     }
@@ -282,42 +291,193 @@ pub fn tell_kde(around: &Surroundings) {
 }
 
 const XFCE_QUERY: &str = "xfconf-query";
-const XFCE_PROPERTY: &str = "/Gtk/CursorThemeName";
-const XFCE_ARGS: [&str; 4] = ["--channel", "xsettings", "--property", XFCE_PROPERTY];
+const XFCE_THEME: &str = "/Gtk/CursorThemeName";
+const XFCE_SIZE: &str = "/Gtk/CursorThemeSize";
+const XFCE_LIST: [&str; 3] = ["--channel", "xsettings", "--list"];
 
-fn read_xfce(around: &Surroundings) -> Result<Value> {
-    // Listing distinguishes a missing property from a failed read.
-    let properties = program::run(
-        around,
-        XFCE_QUERY,
-        &["--channel", "xsettings", "--list"],
-        &[],
-    )?;
-    if !properties.lines().any(|property| property == XFCE_PROPERTY) {
-        return Ok(Value::Missing);
+#[derive(Default)]
+pub struct XfceCache {
+    theme_system: OnceLock<Option<Value>>,
+    size_system: OnceLock<Option<Value>>,
+    written: Mutex<XfceWritten>,
+}
+
+#[derive(Default)]
+struct XfceWritten {
+    theme: Option<Value>,
+    size: Option<Value>,
+}
+
+impl XfceCache {
+    pub fn remember_write(&self, setting: Setting, value: &Value) {
+        let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
+        let kept = matches!(value, Value::Text(_)).then(|| value.clone());
+        match setting {
+            Setting::Xfce => written.theme = kept,
+            Setting::XfceSize => written.size = kept,
+            _ => {}
+        }
     }
-    let theme = Value::Text(program::run(around, XFCE_QUERY, &XFCE_ARGS, &[])?);
-    if Setting::Xfce.accepts(&theme) {
-        Ok(theme)
-    } else {
-        Err(refused("Xfce did not return a cursor theme name"))
+
+    fn matches_written(&self, property: &str, now: &Value) -> bool {
+        let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
+        let slot = if property == XFCE_SIZE {
+            &mut written.size
+        } else {
+            &mut written.theme
+        };
+        if slot.as_ref() == Some(now) {
+            true
+        } else {
+            *slot = None;
+            false
+        }
+    }
+
+    fn clear_written(&self, property: &str) {
+        let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
+        if property == XFCE_SIZE {
+            written.size = None;
+        } else {
+            written.theme = None;
+        }
+    }
+
+    fn system_value(&self, around: &Surroundings, property: &str) -> Result<Option<Value>> {
+        let slot = if property == XFCE_SIZE {
+            &self.size_system
+        } else {
+            &self.theme_system
+        };
+        if let Some(cached) = slot.get() {
+            return Ok(cached.clone());
+        }
+        let value = xfce_system_value(around, property)?;
+        let _ = slot.set(value.clone());
+        Ok(value)
     }
 }
 
-fn write_xfce(around: &Surroundings, theme: Option<&str>) -> Result<()> {
-    let mut args = XFCE_ARGS.to_vec();
+pub fn can_write_xfce(around: &Surroundings) -> Result<()> {
+    program::run(around, XFCE_QUERY, &XFCE_LIST, &[])?;
+    xfce_unlocked(around, XFCE_THEME)
+}
+
+fn xfce_value(around: &Surroundings, property: &str) -> Result<Value> {
+    let properties = program::run(around, XFCE_QUERY, &XFCE_LIST, &[])?;
+    if !properties.lines().any(|name| name == property) {
+        return Ok(Value::Missing);
+    }
+    if property == XFCE_SIZE {
+        let said = xfce_dbus(around, "org.xfce.Xfconf.GetProperty", property)?;
+        let size = said
+            .strip_prefix("(<")
+            .and_then(|value| value.strip_suffix(">,)"))
+            .and_then(|value| value.parse::<i32>().ok())
+            .ok_or_else(|| refused("Xfce did not return an integer cursor size"))?;
+        Ok(Value::Text(size.to_string()))
+    } else {
+        let args = ["--channel", "xsettings", "--property", property];
+        let theme = Value::Text(program::run(around, XFCE_QUERY, &args, &[])?);
+        if !Setting::Xfce.accepts(&theme) {
+            return Err(refused("Xfce did not return a cursor theme name"));
+        }
+        Ok(theme)
+    }
+}
+
+fn xfce_dbus(around: &Surroundings, method: &str, property: &str) -> Result<String> {
+    program::run(
+        around,
+        "gdbus",
+        &[
+            "call",
+            "--session",
+            "--dest",
+            "org.xfce.Xfconf",
+            "--object-path",
+            "/org/xfce/Xfconf",
+            "--method",
+            method,
+            "xsettings",
+            property,
+        ],
+        &[],
+    )
+}
+
+fn xfce_unlocked(around: &Surroundings, property: &str) -> Result<()> {
+    if xfce_dbus(around, "org.xfce.Xfconf.IsPropertyLocked", property)? == "(false,)" {
+        Ok(())
+    } else {
+        Err(refused(format!("the Xfce setting {property} is locked")))
+    }
+}
+
+/// Read the system layer through xfconf itself, on a fresh bus with an empty user config folder.
+fn xfce_layer(around: &Surroundings, args: &[&str]) -> Result<String> {
+    let path = program::find(around, XFCE_QUERY)
+        .ok_or_else(|| refused(format!("{XFCE_QUERY} is not installed")))?;
+    let path = path
+        .to_str()
+        .ok_or_else(|| refused("the xfconf program path is not text"))?;
+    let mut command = vec!["--", path];
+    command.extend(args);
+    program::run(around, "dbus-run-session", &command, &[])
+}
+
+fn xfce_system_value(around: &Surroundings, property: &str) -> Result<Option<Value>> {
+    if program::find(around, "dbus-run-session").is_none() {
+        return Ok(None);
+    }
+    let empty = tempfile::tempdir().map_err(|e| refused(format!("cannot isolate xfconf: {e}")))?;
+    let system = Surroundings {
+        config_home: Some(empty.path().to_owned()),
+        ..around.clone()
+    };
+    let system_properties = xfce_layer(&system, &XFCE_LIST)?;
+    if !system_properties.lines().any(|name| name == property) {
+        return Ok(None);
+    }
+    let args = ["--channel", "xsettings", "--property", property];
+    Ok(Some(Value::Text(xfce_layer(&system, &args)?)))
+}
+
+fn read_xfce(around: &Surroundings, cache: &XfceCache, property: &str) -> Result<Value> {
+    xfce_unlocked(around, property)?;
+    let now = xfce_value(around, property)?;
+    if now == Value::Missing {
+        cache.clear_written(property);
+        return Ok(now);
+    }
+    // Keep an explicit value written in this session visible to history verification,
+    // so older Xfce records whose `before` equals the system default still undo cleanly.
+    if cache.matches_written(property, &now) {
+        return Ok(now);
+    }
+    // A value equal to the system default is treated as unset: undoing runs `--reset`
+    // and leaves the user with that same inherited setting.
+    if cache.system_value(around, property)?.as_ref() == Some(&now) {
+        return Ok(Value::Missing);
+    }
+    Ok(now)
+}
+
+fn write_xfce(around: &Surroundings, property: &str, kind: &str, text: Option<&str>) -> Result<()> {
+    let mut args = vec!["--channel", "xsettings", "--property", property];
     let value;
-    if let Some(theme) = theme {
-        if read_xfce(around)? == Value::Missing {
-            args.extend(["--create", "--type", "string"]);
+    if let Some(text) = text {
+        if xfce_value(around, property)? == Value::Missing {
+            args.extend(["--create", "--type", kind]);
         }
         // Keep the existing type, and pass even a name starting in '-' as one argument.
-        value = format!("--set={theme}");
+        value = format!("--set={text}");
         args.push(&value);
     } else {
         args.push("--reset");
     }
-    program::run(around, XFCE_QUERY, &args, &[]).map(drop)
+    // GLib decodes option arguments with the process locale. Rust supplies UTF-8 setting names.
+    program::run(around, XFCE_QUERY, &args, &[("LC_ALL", "C.UTF-8")]).map(drop)
 }
 
 /// A link there leads to somebody else's file, and replacing it would not give it back.
