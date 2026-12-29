@@ -20,6 +20,7 @@ static TURN: Mutex<()> = Mutex::new(());
 /// Keeps what is set in `$HOME/fake`. `broken` makes the next `set` or `reset` write and then fail.
 const GSETTINGS: &str = r#"
 kept="$HOME/fake/$2"
+[ "$3" != cursor-size ] || kept="$kept-size"
 case "$1" in
 writable) echo true;;
 get) if [ "$GSETTINGS_BACKEND" != memory ] && [ -f "$kept" ]; then cat "$kept"; else echo "'Adwaita'"; fi;;
@@ -31,16 +32,27 @@ if [ "$1" = set ] || [ "$1" = reset ]; then
 fi
 "#;
 const DCONF: &str = r#"
-[ -f "$HOME/fake/org.gnome.desktop.interface" ] && cat "$HOME/fake/org.gnome.desktop.interface"
+case "$2" in
+-d) [ ! -f "$HOME/fake/managed-size" ] || cat "$HOME/fake/managed-size";;
+/org/gnome/desktop/interface/cursor-size) file=org.gnome.desktop.interface-size;;
+/org/cinnamon/desktop/interface/cursor-size) file=org.cinnamon.desktop.interface-size;;
+/org/mate/desktop/peripherals/mouse/cursor-size) file=org.mate.peripherals-mouse-size;;
+*) file=org.gnome.desktop.interface;;
+esac
+[ -n "$file" ] && [ -f "$HOME/fake/$file" ] && cat "$HOME/fake/$file"
 exit 0
 "#;
 /// The only value of `kcminputrc` that matters, in a file of its own.
 const KREADCONFIG: &str = r#"
 [ "$XDG_CONFIG_DIRS" = /nonexistent ] || exit 3
-if [ -f "$XDG_CONFIG_HOME/kcminputrc" ]; then cat "$XDG_CONFIG_HOME/kcminputrc"; else echo "$8"; fi
+file="$XDG_CONFIG_HOME/kcminputrc"
+[ "$6" != cursorSize ] || file="$file-size"
+if [ -f "$file" ]; then cat "$file"; else echo "$8"; fi
 "#;
 const KWRITECONFIG: &str = r#"
-if [ "$7" = --delete ]; then rm -f "$XDG_CONFIG_HOME/kcminputrc"; else printf '%s\n' "$8" > "$XDG_CONFIG_HOME/kcminputrc"; fi
+file="$XDG_CONFIG_HOME/kcminputrc"
+[ "$6" != cursorSize ] || file="$file-size"
+if [ "$7" = --delete ]; then rm -f "$file"; else printf '%s\n' "$8" > "$file"; fi
 if [ -f "$HOME/fake/broken" ]; then rm "$HOME/fake/broken"; exit 1; fi
 "#;
 const DBUS_SEND: &str = r#"
@@ -225,6 +237,60 @@ fn each_desktop_has_its_setting() {
         let system = LinuxPointers::new(computer.around(desktop)).unwrap();
         assert_eq!(system.desktop(), Desktop::Gsettings(schema));
     }
+}
+
+#[test]
+fn size_restores_an_unset_or_explicit_value_without_touching_the_theme() {
+    for (desktop, schema) in [
+        ("GNOME", "org.gnome.desktop.interface"),
+        ("X-Cinnamon:GNOME", "org.cinnamon.desktop.interface"),
+        ("MATE", "org.mate.peripherals-mouse"),
+    ] {
+        let computer = Computer::gnome();
+        let mut system = LinuxPointers::new(computer.around(desktop)).unwrap();
+        let chosen = format!("{schema}-size");
+        let theme = computer.home().join("fake").join(schema);
+        fs::write(&theme, "'Adwaita'\n").unwrap();
+        let history = History::open(computer.path("history")).unwrap();
+        for had in [None, Some("24\n")] {
+            if let Some(had) = had {
+                fs::write(computer.home().join("fake").join(&chosen), had).unwrap();
+            }
+            let (key, previous) = system.cursor_size().unwrap();
+            assert_eq!(previous.as_deref(), had.map(str::trim_end));
+            let state = State::from([(key, Value::Text("48".into()))]);
+            let change = history.apply(&mut system, "Size", state, 0).unwrap();
+            assert_eq!(computer.fake(&chosen).as_deref(), Some("48\n"));
+            history.undo(&mut system, change.id).unwrap();
+            assert_eq!(computer.fake(&chosen).as_deref(), had);
+            assert_eq!(fs::read_to_string(&theme).unwrap(), "'Adwaita'\n");
+        }
+        fs::write(computer.home().join("fake/managed-size"), "24\n").unwrap();
+        assert!(system.cursor_size().is_none());
+    }
+}
+
+#[test]
+fn kde_size_restores_the_original_value_and_notifies_plasma() {
+    let computer = Computer::kde();
+    let mut system = LinuxPointers::new(computer.around("KDE")).unwrap();
+    let size = computer.home().join(".config/kcminputrc-size");
+    fs::write(&size, "024\n").unwrap();
+    let (key, previous) = system.cursor_size().unwrap();
+    assert_eq!(previous.as_deref(), Some("024"));
+    let history = History::open(computer.path("history")).unwrap();
+    let change = history
+        .apply(
+            &mut system,
+            "Size",
+            State::from([(key, Value::Text("48".into()))]),
+            0,
+        )
+        .unwrap();
+    assert_eq!(fs::read_to_string(&size).unwrap(), "48\n");
+    history.undo(&mut system, change.id).unwrap();
+    assert_eq!(fs::read_to_string(size).unwrap(), "024\n");
+    assert_eq!(computer.fake("signals").unwrap().lines().count(), 2);
 }
 
 #[test]

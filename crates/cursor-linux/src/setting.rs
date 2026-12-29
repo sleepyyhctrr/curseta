@@ -20,47 +20,81 @@ const SCHEMAS: [(&str, &str); 3] = [
     (MATE, "/org/mate/desktop/peripherals/mouse/"),
 ];
 const KEY: &str = "cursor-theme";
+const SIZE: &str = "cursor-size";
 /// What `kreadconfig` is asked to say when there is nothing.
 const NOTHING: &str = "curseta:nothing"; // The first name of the application. Saved records may have it.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Setting {
     Gsettings(&'static str, &'static str),
+    GsettingsSize(&'static str, &'static str),
     Kde,
+    KdeSize,
     /// `~/.icons/default/index.theme`, whole.
     Default,
 }
 
 pub const KDE_NAME: &str = "kde:cursorTheme";
+pub const KDE_SIZE_NAME: &str = "kde:cursor-size";
 pub const DEFAULT_NAME: &str = "xcursor:default";
 
 pub fn gsettings_name(schema: &str) -> String {
     format!("gsettings:{schema}")
 }
 
+pub fn gsettings_size_name(schema: &str) -> String {
+    format!("gsettings:{schema}:{SIZE}")
+}
+
 impl Setting {
     pub fn of(name: &str) -> Result<Self> {
-        let schema = name
-            .strip_prefix("gsettings:")
-            .and_then(|s| SCHEMAS.iter().find(|(known, _)| *known == s));
+        let schema = name.strip_prefix("gsettings:").and_then(|s| {
+            let size = s.strip_suffix(":cursor-size");
+            SCHEMAS
+                .iter()
+                .find(|(known, _)| *known == size.unwrap_or(s))
+                .map(|(schema, folder)| {
+                    if size.is_some() {
+                        Self::GsettingsSize(schema, folder)
+                    } else {
+                        Self::Gsettings(schema, folder)
+                    }
+                })
+        });
         match name {
             KDE_NAME => Ok(Self::Kde),
+            KDE_SIZE_NAME => Ok(Self::KdeSize),
             DEFAULT_NAME => Ok(Self::Default),
-            _ => schema
-                .map(|(schema, folder)| Self::Gsettings(schema, folder))
-                .ok_or_else(|| refused(format!("{name:?} is not a setting of Linux"))),
+            _ => schema.ok_or_else(|| refused(format!("{name:?} is not a setting of Linux"))),
         }
     }
 
     pub fn read(self, around: &Surroundings) -> Result<Value> {
         match self {
             Self::Gsettings(schema, folder) => read_gsettings(around, schema, folder),
-            Self::Kde => read_kde(around),
+            Self::GsettingsSize(schema, folder) => read_gsettings_size(around, schema, folder),
+            Self::Kde => read_kde(around, "cursorTheme"),
+            Self::KdeSize => read_kde(around, "cursorSize"),
             Self::Default => read_default(&default_file(around)?),
         }
     }
 
+    pub fn is_size(self) -> bool {
+        matches!(self, Self::GsettingsSize(..) | Self::KdeSize)
+    }
+
+    pub fn accepts(self, value: &Value) -> bool {
+        match value {
+            Value::Missing => true,
+            Value::Text(value) => !self.is_size() || value.parse::<i32>().is_ok(),
+            _ => false,
+        }
+    }
+
     pub fn write(self, around: &Surroundings, value: &Value) -> Result<()> {
+        if !self.accepts(value) {
+            return Err(refused("invalid Linux setting value"));
+        }
         let text = match value {
             Value::Text(text) => Some(text.as_str()),
             Value::Missing => None,
@@ -75,7 +109,16 @@ impl Setting {
                 };
                 program::run(around, "gsettings", &args, &[]).map(drop)
             }
-            Self::Kde => write_kde(around, text),
+            Self::GsettingsSize(schema, _) => {
+                if let Some(size) = text {
+                    program::run(around, "gsettings", &["set", schema, SIZE, size], &[])?;
+                } else {
+                    program::run(around, "gsettings", &["reset", schema, SIZE], &[])?;
+                }
+                Ok(())
+            }
+            Self::Kde => write_kde(around, "cursorTheme", text),
+            Self::KdeSize => write_kde(around, "cursorSize", text),
             Self::Default => write_default(&default_file(around)?, text),
         }
     }
@@ -108,6 +151,31 @@ fn read_gsettings(around: &Surroundings, schema: &str, folder: &str) -> Result<V
             Value::Text(now)
         },
     )
+}
+
+/// A system dconf value can hide whether the user also pinned that size. Refuse that case.
+fn read_gsettings_size(around: &Surroundings, schema: &str, folder: &str) -> Result<Value> {
+    if std::env::var_os("GSETTINGS_BACKEND").is_some_and(|backend| backend != "dconf")
+        || program::run(around, "gsettings", &["writable", schema, SIZE], &[])? != "true"
+    {
+        return Err(refused(
+            "the desktop cursor size cannot be saved and restored",
+        ));
+    }
+    let path = format!("{folder}{SIZE}");
+    if !program::run(around, "dconf", &["read", "-d", &path], &[])?.is_empty() {
+        return Err(refused(
+            "a system dconf database provides a default cursor size",
+        ));
+    }
+    let size = program::run(around, "dconf", &["read", &path], &[])?;
+    if size.is_empty() {
+        Ok(Value::Missing)
+    } else if let Ok(number) = size.parse::<i32>() {
+        Ok(Value::Text(number.to_string()))
+    } else {
+        Err(refused("dconf did not return an integer cursor size"))
+    }
 }
 
 /// A string as `GVariant` writes it.
@@ -165,19 +233,14 @@ pub fn kde_program(around: &Surroundings, name: &str) -> Result<String> {
         .ok_or_else(|| refused(format!("{name}{} is not installed", order[0])))
 }
 
-const KDE_KEY: [&str; 6] = [
-    "--file",
-    "kcminputrc",
-    "--group",
-    "Mouse",
-    "--key",
-    "cursorTheme",
-];
+fn kde_key(key: &str) -> [&str; 6] {
+    ["--file", "kcminputrc", "--group", "Mouse", "--key", key]
+}
 
 /// Only the file of the user: what the computer or the global theme say has to keep coming through.
-fn read_kde(around: &Surroundings) -> Result<Value> {
+fn read_kde(around: &Surroundings, key: &str) -> Result<Value> {
     let program_name = kde_program(around, "kreadconfig")?;
-    let args = [&KDE_KEY[..], &["--default", NOTHING]].concat();
+    let args = [&kde_key(key)[..], &["--default", NOTHING]].concat();
     let none = [("XDG_CONFIG_DIRS", "/nonexistent")];
     let said = program::run(around, &program_name, &args, &none)?;
     Ok(if said == NOTHING {
@@ -187,9 +250,9 @@ fn read_kde(around: &Surroundings) -> Result<Value> {
     })
 }
 
-fn write_kde(around: &Surroundings, value: Option<&str>) -> Result<()> {
+fn write_kde(around: &Surroundings, key: &str, value: Option<&str>) -> Result<()> {
     let program_name = kde_program(around, "kwriteconfig")?;
-    let mut args = KDE_KEY.to_vec();
+    let mut args = kde_key(key).to_vec();
     match value {
         // So that a value with a dash in front is not taken as an option.
         Some(value) => args.extend(["--", value]),

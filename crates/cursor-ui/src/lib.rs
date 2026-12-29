@@ -98,6 +98,9 @@ pub enum Message {
     Over(Role, bool),
     Front(bool),
     Wear,
+    CursorSize(u32),
+    #[cfg(windows)]
+    MouseAccessibility,
     Undo(u64),
     KeepConflicts(u64, std::collections::BTreeSet<String>),
     /// Goes on without the records that cannot be read.
@@ -180,6 +183,7 @@ pub struct App {
     pub(crate) shown: BTreeMap<Role, Picture>,
     pub(crate) worn: Option<PathBuf>,
     pub(crate) changes: Vec<Change>,
+    pub(crate) cursor_size: Option<(String, Option<String>)>,
     pub(crate) quarantined: Vec<PathBuf>,
     pub(crate) blocked: bool,
     pub(crate) page: Page,
@@ -260,6 +264,7 @@ impl App {
             shown: BTreeMap::new(),
             worn: None,
             changes: Vec::new(),
+            cursor_size: None,
             quarantined: Vec::new(),
             blocked: false,
             page: Page::Library,
@@ -424,6 +429,7 @@ impl App {
             }
             Err(e) => self.fail(&e),
         }
+        self.cursor_size = self.system.cursor_size();
         // Asked only once: on Linux, every question starts a program.
         let mut now = None;
         self.worn = self
@@ -648,6 +654,13 @@ impl App {
                 }
             }
             Message::Wear => self.wear(),
+            Message::CursorSize(size) => self.resize_pointer(size),
+            #[cfg(windows)]
+            Message::MouseAccessibility => {
+                if let Err(e) = open::that_detached("ms-settings:easeofaccess-mousepointer") {
+                    self.fail(&cursor_core::Error::System(e.to_string()));
+                }
+            }
             Message::Undo(id) => {
                 let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
                 self.went_back(result);
@@ -828,6 +841,30 @@ impl App {
             .and_then(|d| cursor_core::history::write_whole(&self.taste, &d));
         if let Err(e) = kept {
             self.fail(&e);
+        }
+    }
+
+    fn resize_pointer(&mut self, size: u32) {
+        let Some((key, current)) = self.cursor_size.as_ref() else {
+            return;
+        };
+        let size_value = size.to_string();
+        if current.as_deref() == Some(&size_value) {
+            return;
+        }
+        let name = self.lang.t("Tamaño del cursor", "Pointer size");
+        let title = format!("{name} · {size} px");
+        let time = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let state = State::from([(key.clone(), Value::Text(size_value))]);
+        let done = self
+            .history
+            .apply(self.system.as_mut(), &title, state, time);
+        self.reload();
+        match done {
+            Ok(change) => self.tell(title, false, Some(Back::Change(change.id))),
+            Err(e) => self.fail(&e),
         }
     }
 
@@ -1067,7 +1104,12 @@ impl App {
         self.changes
             .iter()
             .find(|c| c.phase.unfinished())
-            .or_else(|| self.changes.iter().find(|c| c.phase == Phase::Applied))
+            .or_else(|| {
+                self.changes.iter().find(|c| {
+                    c.phase == Phase::Applied
+                        && !c.after.keys().any(|key| key.ends_with(":cursor-size"))
+                })
+            })
     }
 }
 

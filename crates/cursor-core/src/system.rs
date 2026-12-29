@@ -23,6 +23,11 @@ pub type State = BTreeMap<String, Value>;
 pub trait PointerSystem {
     /// The settings with these names as they are now, with [`Value::Missing`] for the ones that do not exist.
     fn read(&self, names: &[&str]) -> Result<State>;
+    /// The setting name and stored size, if it can be changed and restored on this desktop.
+    fn cursor_size(&self) -> Option<(String, Option<String>)> {
+        None
+    }
+
     /// Checks the names and value types in a journal record without touching the desktop.
     fn valid_record_state(&self, _state: &State) -> bool {
         true
