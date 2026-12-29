@@ -26,23 +26,44 @@ pub fn bar(app: &App) -> Piece<'_> {
     let head = container(head)
         .width(Fill)
         .padding(if slim { [5, 0] } else { [5, 7] });
-    let body = column![
-        head,
-        space().height(8),
-        page(app, '\u{E8F1}', l.t("Mis packs", "My packs"), Page::Library),
-        page(
+    let mut body = column![head, space().height(8)];
+    if app.has_collection() {
+        body = body.push(page(
             app,
-            '\u{E774}',
-            l.t("Descubrir", "Discover"),
-            Page::Catalogue
-        ),
-        page(app, '\u{E81C}', l.t("Historial", "History"), Page::History),
-        space::vertical(),
-        bring(app),
-        space().height(6),
-        page(app, '\u{E713}', l.t("Ajustes", "Settings"), Page::Settings),
-    ]
-    .spacing(3);
+            '\u{E80A}',
+            l.t("Cursores", "Cursors"),
+            Page::Gallery,
+        ));
+    }
+    let more = if app.has_collection() {
+        l.t("Más packs", "More packs")
+    } else {
+        l.t("Descubrir", "Discover")
+    };
+    let body = body
+        .push(page(
+            app,
+            '\u{E8F1}',
+            l.t("Mis packs", "My packs"),
+            Page::Library,
+        ))
+        .push(page(app, '\u{E774}', more, Page::Catalogue))
+        .push(page(
+            app,
+            '\u{E81C}',
+            l.t("Historial", "History"),
+            Page::History,
+        ))
+        .push(space::vertical())
+        .push(bring(app))
+        .push(space().height(6))
+        .push(page(
+            app,
+            '\u{E713}',
+            l.t("Ajustes", "Settings"),
+            Page::Settings,
+        ))
+        .spacing(3);
     container(body)
         .width(if slim { SLIM } else { SIDE_BAR })
         .height(Fill)
@@ -52,6 +73,7 @@ pub fn bar(app: &App) -> Piece<'_> {
 fn page<'a>(app: &App, code: char, words: &'a str, page: Page) -> Piece<'a> {
     // The pages that open from another one light the sign of that one.
     let on = match app.page {
+        Page::Pack if app.from_gallery => Page::Gallery,
         Page::Pack => Page::Library,
         Page::Concept => Page::Settings,
         other => other,

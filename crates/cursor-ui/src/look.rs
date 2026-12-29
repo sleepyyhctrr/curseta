@@ -217,6 +217,14 @@ impl Look {
     fn chosen(self) -> Color {
         mix(self.field, self.accent, if self.dark { 0.13 } else { 0.08 })
     }
+    pub fn badge(self) -> impl Fn(&Theme) -> container::Style {
+        move |_| container::Style {
+            background: Some(self.chosen().into()),
+            text_color: Some(self.accent),
+            border: round(None, 8.0),
+            ..container::Style::default()
+        }
+    }
     fn tint(self) -> Color {
         mix(
             self.canvas,

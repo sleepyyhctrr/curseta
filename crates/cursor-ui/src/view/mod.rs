@@ -5,6 +5,7 @@ mod animation;
 mod catalogue;
 mod concept;
 pub(crate) mod focus;
+mod gallery;
 mod history;
 mod inspector;
 mod library;
@@ -13,6 +14,7 @@ mod settings;
 mod side;
 
 use cursor_core::Role;
+use cursor_core::catalogue::Style;
 use iced::widget::{
     Column, Row, Tooltip, column, container, image, opaque, row, scrollable, space, stack, text,
     text_input, tooltip,
@@ -84,6 +86,7 @@ fn short(words: &str, most: usize) -> String {
 pub fn view(app: &App) -> Piece<'_> {
     let look = app.look;
     let middle = match app.page {
+        Page::Gallery => gallery::page(app),
         Page::Library => library::page(app),
         Page::Pack => pack::page(app),
         Page::Catalogue => catalogue::page(app),
@@ -270,6 +273,27 @@ fn dot<'a>(app: &App, colour: iced::Color, on: bool, say: Message) -> Button<'a>
         .padding(4)
         .style(app.look.ring(on))
         .on_press(say)
+}
+
+fn style_segments<'a>(
+    app: &App,
+    chosen: Option<Style>,
+    say: impl Fn(Option<Style>) -> Message,
+) -> Piece<'a> {
+    let l = app.lang;
+    segments(
+        app,
+        chosen,
+        [
+            (l.t("Todos", "All"), None),
+            (l.t("Sencillos", "Minimal"), Some(Style::Minimal)),
+            (l.t("Clásicos", "Classic"), Some(Style::Classic)),
+            (l.t("De colores", "Colourful"), Some(Style::Colourful)),
+            (l.t("Píxel", "Pixel"), Some(Style::Pixel)),
+            (l.t("Divertidos", "Playful"), Some(Style::Playful)),
+        ],
+        say,
+    )
 }
 
 #[cfg(test)]

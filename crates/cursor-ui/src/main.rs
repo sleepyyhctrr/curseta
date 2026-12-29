@@ -48,10 +48,14 @@ fn start() -> Result<App, String> {
     let root = cursor_core::library::home(std::path::Path::new(&home));
     let (system, real, outfit) = desktop().map_err(|e| e.to_string())?;
     let app = App::new(&root, system, real, Lang::of_the_system()).map_err(|e| e.to_string())?;
-    Ok(match outfit {
+    let app = match outfit {
         Some((outfit, later)) => app.dressed_by(outfit, later),
         None => app,
-    })
+    };
+    let collection = std::env::current_exe()
+        .map(|exe| cursor_core::collection::Collection::of_the_program(&exe))
+        .unwrap_or_default();
+    Ok(app.with_collection(collection))
 }
 
 fn main() -> std::process::ExitCode {

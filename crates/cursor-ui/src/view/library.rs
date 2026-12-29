@@ -12,8 +12,17 @@ use crate::{App, Message, Page};
 pub fn page(app: &App) -> Piece<'_> {
     let l = app.lang;
     if app.packs.is_empty() {
-        let get = action(app, '\u{E774}', l.t("Descubrir packs", "Discover packs"))
-            .on_press(Message::Go(Page::Catalogue));
+        let get = if app.has_collection() {
+            action(
+                app,
+                '\u{E80A}',
+                l.t("Ver cursores incluidos", "Browse included cursors"),
+            )
+            .on_press(Message::Go(Page::Gallery))
+        } else {
+            action(app, '\u{E774}', l.t("Descubrir packs", "Discover packs"))
+                .on_press(Message::Go(Page::Catalogue))
+        };
         return empty(
             app,
             &[Role::Wait, Role::Arrow, Role::Hand],

@@ -1,12 +1,12 @@
 //! Packs that others made, and where they are.
 
 use cursor_core::Role;
-use cursor_core::catalogue::{Known, Style};
+use cursor_core::catalogue::Known;
 use iced::widget::{column, row, space, text, toggler};
 use iced::{Center, Fill};
 
 use super::focus::button;
-use super::{GAP, Piece, empty, heading, help, search, segments, sheet, short, sign, title};
+use super::{GAP, Piece, empty, heading, help, search, sheet, short, sign, style_segments, title};
 use crate::{App, Message};
 
 /// The least width of a row.
@@ -16,19 +16,7 @@ pub fn page(app: &App) -> Piece<'_> {
     let l = app.lang;
     let found = app.found();
     let find = search(app, l.t("Buscar", "Search"), &app.wanted, Message::Wanted);
-    let styles = segments(
-        app,
-        app.style,
-        [
-            (l.t("Todos", "All"), None),
-            (l.t("Sencillos", "Minimal"), Some(Style::Minimal)),
-            (l.t("Clásicos", "Classic"), Some(Style::Classic)),
-            (l.t("De colores", "Colourful"), Some(Style::Colourful)),
-            (l.t("Píxel", "Pixel"), Some(Style::Pixel)),
-            (l.t("Divertidos", "Playful"), Some(Style::Playful)),
-        ],
-        Message::Style,
-    );
+    let styles = style_segments(app, app.style, Message::Style);
     let ready = super::focus::control(
         toggler(app.ready)
             .label(l.t("Listos para Windows", "Ready for Windows"))
@@ -39,20 +27,26 @@ pub fn page(app: &App) -> Piece<'_> {
             .on_toggle(Message::Ready),
         move |key, repeat| super::focus::activate(key, repeat, &Message::Ready(!app.ready)),
     );
-    let head = column![
-        heading(
-            app,
+    let (name, subtitle) = if app.has_collection() {
+        (
+            l.t("Más packs", "More packs"),
+            l.t(
+                "Otros packs que no vienen incluidos: descárgalos en su página y suéltalos en esta ventana.",
+                "Other packs not included here: get them from their page and drop them on this window.",
+            ),
+        )
+    } else {
+        (
             l.t("Descubrir", "Discover"),
-            Some(found.len()),
-            Some(find)
-        ),
-        help(
-            app,
             l.t(
                 "Son de sus autores: descárgalos en su página y suéltalos en esta ventana.",
-                "They belong to their authors: get them from their page and drop them on this window."
-            )
-        ),
+                "They belong to their authors: get them from their page and drop them on this window.",
+            ),
+        )
+    };
+    let head = column![
+        heading(app, name, Some(found.len()), Some(find)),
+        help(app, subtitle),
         row![styles, space::horizontal(), ready]
             .spacing(12)
             .align_y(Center),

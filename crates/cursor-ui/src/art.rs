@@ -28,14 +28,48 @@ pub fn text_font() -> Font {
     })
 }
 
-/// Pixels of one of our own pictures, or nothing if it were broken.
+/// Pixels of a PNG picture, or nothing if it were broken.
 fn pixels(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
-    let mut reader = png::Decoder::new(std::io::Cursor::new(data))
-        .read_info()
-        .ok()?;
-    let mut out = vec![0; reader.output_buffer_size()?];
-    let info = reader.next_frame(&mut out).ok()?;
-    (info.color_type == png::ColorType::Rgba).then_some((info.width, info.height, out))
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(data));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().ok()?;
+    let info = reader.info();
+    if info.width == 0 || info.height == 0 || info.width > 2048 || info.height > 512 {
+        return None;
+    }
+    let mut buf = vec![0; reader.output_buffer_size()?];
+    let frame = reader.next_frame(&mut buf).ok()?;
+    let pixels = &buf[..frame.buffer_size()];
+    let rgba = match frame.color_type {
+        png::ColorType::Rgba => pixels.to_vec(),
+        png::ColorType::Rgb => {
+            let mut out = Vec::with_capacity((frame.width * frame.height * 4) as usize);
+            for &[r, g, b] in pixels.as_chunks::<3>().0 {
+                out.extend_from_slice(&[r, g, b, 255]);
+            }
+            out
+        }
+        png::ColorType::GrayscaleAlpha => {
+            let mut out = Vec::with_capacity((frame.width * frame.height * 4) as usize);
+            for &[g, a] in pixels.as_chunks::<2>().0 {
+                out.extend_from_slice(&[g, g, g, a]);
+            }
+            out
+        }
+        png::ColorType::Grayscale => {
+            let mut out = Vec::with_capacity((frame.width * frame.height * 4) as usize);
+            for &g in pixels {
+                out.extend_from_slice(&[g, g, g, 255]);
+            }
+            out
+        }
+        png::ColorType::Indexed => return None,
+    };
+    Some((frame.width, frame.height, rgba))
+}
+pub(crate) fn decode_png(data: &[u8]) -> Option<Handle> {
+    let (w, h, p) = pixels(data)?;
+    Some(Handle::from_rgba(w, h, p))
 }
 fn picture(data: &[u8]) -> Handle {
     pixels(data).map_or_else(

@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cursor_core::catalogue::{self, Known, Style};
+use cursor_core::collection::{Collection, Included};
 use cursor_core::concept::Concept;
 use cursor_core::history::{Change, History, Phase};
 use cursor_core::library::{Installed, Library, PackDetails};
@@ -30,6 +31,8 @@ use picture::Picture;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
+    /// Included packs ready to use.
+    Gallery,
     /// Every pack.
     Library,
     /// The 17 pointers of one.
@@ -38,6 +41,23 @@ pub enum Page {
     History,
     Concept,
     Settings,
+}
+
+/// Included packs that share the same family name.
+#[derive(Clone, Debug)]
+pub(crate) struct Family {
+    pub name: String,
+    pub style: Style,
+    /// Indices into `collection.packs()`.
+    pub variants: Vec<usize>,
+    /// Index inside `self.variants` currently shown on the card.
+    pub chosen: usize,
+}
+
+/// An included pack opened to inspect or try before saving it in the library.
+pub(crate) struct IncludedPreview {
+    pub included: Included,
+    pub card: Installed,
 }
 
 /// The four arrows of the keyboard.
@@ -119,6 +139,12 @@ pub enum Message {
     /// The chosen pointer, taken from another pack.
     Swap(usize),
     Search(String),
+    /// What is looked for in the gallery of included packs.
+    GalleryWanted(String),
+    GalleryStyle(Option<Style>),
+    GalleryVariant(usize, usize),
+    GalleryWear(usize),
+    GalleryPreview(usize),
     /// What is looked for in the catalogue.
     Wanted(String),
     Style(Option<Style>),
@@ -213,6 +239,13 @@ pub struct App {
     /// The chosen pointer as it is in every pack, by the place of the pack.
     pub(crate) alike: BTreeMap<(usize, Role), Handle>,
     pub(crate) search: String,
+    collection: Collection,
+    pub(crate) families: Vec<Family>,
+    pub(crate) gallery_pictures: BTreeMap<String, Handle>,
+    pub(crate) gallery_wanted: String,
+    pub(crate) gallery_style: Option<Style>,
+    pub(crate) from_gallery: bool,
+    preview: Option<IncludedPreview>,
     /// Read once: it does not change while the application is open.
     known: Vec<Known>,
     pub(crate) wanted: String,
@@ -292,6 +325,13 @@ impl App {
             role: None,
             alike: BTreeMap::new(),
             search: String::new(),
+            collection: Collection::default(),
+            families: Vec::new(),
+            gallery_pictures: BTreeMap::new(),
+            gallery_wanted: String::new(),
+            gallery_style: None,
+            from_gallery: false,
+            preview: None,
             known: catalogue::all().unwrap_or_default(),
             wanted: String::new(),
             style: None,
@@ -317,6 +357,108 @@ impl App {
         let worn = self.worn.clone();
         self.open_folder(worn.as_deref());
         self
+    }
+
+    /// Adds the packs that come with the program. Without any, the application starts in the library as before.
+    pub fn with_collection(mut self, collection: Collection) -> Self {
+        let mut families: Vec<Family> = Vec::new();
+        for (i, pack) in collection.packs().iter().enumerate() {
+            if let Some(family) = families.iter_mut().find(|f| f.name == pack.family) {
+                family.variants.push(i);
+            } else {
+                families.push(Family {
+                    name: pack.family.clone(),
+                    style: pack.style,
+                    variants: vec![i],
+                    chosen: 0,
+                });
+            }
+        }
+        self.collection = collection;
+        self.families = families;
+        self.gallery_pictures.clear();
+        if !self.families.is_empty() {
+            // Pre-select the variant that is already in use, if any.
+            for family in &mut self.families {
+                if let Some(pos) = family.variants.iter().position(|&idx| {
+                    let inc = &self.collection.packs()[idx];
+                    self.packs
+                        .iter()
+                        .any(|p| Some(&p.folder) == self.worn.as_ref() && matches_included(p, inc))
+                }) {
+                    family.chosen = pos;
+                }
+            }
+            // Decode only the visible variant of each family; other variants decode on demand.
+            let visible: Vec<usize> = self
+                .families
+                .iter()
+                .filter_map(|f| f.variants.get(f.chosen).copied())
+                .collect();
+            for idx in visible {
+                self.ensure_gallery_picture(idx);
+            }
+            self.page = Page::Gallery;
+        }
+        self
+    }
+
+    pub(crate) fn has_collection(&self) -> bool {
+        !self.families.is_empty()
+    }
+
+    pub(crate) fn included(&self, index: usize) -> Option<&Included> {
+        self.collection.packs().get(index)
+    }
+
+    pub(crate) fn previewing(&self) -> Option<&IncludedPreview> {
+        self.preview.as_ref().filter(|_| self.page == Page::Pack)
+    }
+
+    pub(crate) fn included_installed_index(&self, inc: &Included) -> Option<usize> {
+        self.packs.iter().position(|p| matches_included(p, inc))
+    }
+
+    pub(crate) fn is_included_worn(&self, inc: &Included) -> bool {
+        self.worn.as_ref().is_some_and(|folder| {
+            self.packs
+                .iter()
+                .any(|p| &p.folder == folder && matches_included(p, inc))
+        })
+    }
+
+    /// Indices of families matching the gallery search and style filter.
+    pub(crate) fn gallery_found(&self) -> Vec<usize> {
+        let wanted = self.gallery_wanted.trim().to_lowercase();
+        let has = |v: &str| v.to_lowercase().contains(&wanted);
+        (0..self.families.len())
+            .filter(|&i| {
+                let family = &self.families[i];
+                self.gallery_style.is_none_or(|s| s == family.style)
+                    && (wanted.is_empty()
+                        || has(&family.name)
+                        || family.variants.iter().any(|&idx| {
+                            self.collection
+                                .packs()
+                                .get(idx)
+                                .is_some_and(|p| has(&p.variant) || has(&p.author))
+                        }))
+            })
+            .collect()
+    }
+
+    fn ensure_gallery_picture(&mut self, index: usize) {
+        let Some(pack) = self.collection.packs().get(index) else {
+            return;
+        };
+        if self.gallery_pictures.contains_key(&pack.id) {
+            return;
+        }
+        if let Ok(bytes) = self.collection.picture(pack)
+            && let Some(handle) = art::decode_png(&bytes)
+        {
+            self.gallery_pictures.insert(pack.id.clone(), handle);
+        }
     }
 
     /// Iced only draws again what changed, and with the screen at 125 or 150 % it leaves the edges of the words that were there.
@@ -386,6 +528,13 @@ impl App {
         let has = |v: &str| v.to_lowercase().contains(&wanted);
         self.known
             .iter()
+            .filter(|k| {
+                !self
+                    .collection
+                    .packs()
+                    .iter()
+                    .any(|p| p.page.eq_ignore_ascii_case(&k.page))
+            })
             .filter(|k| self.style.is_none_or(|s| s == k.style))
             .filter(|k| !self.ready || k.windows)
             .filter(|k| has(&k.name) || has(&k.author) || k.license.as_deref().is_some_and(has))
@@ -409,6 +558,20 @@ impl App {
 
     fn fail(&mut self, error: &cursor_core::Error) {
         self.tell(self.lang.error(error), true, None);
+    }
+
+    fn fail_included(&mut self, error: &cursor_core::Error) {
+        let words = match error {
+            cursor_core::Error::Pack(_) | cursor_core::Error::Io { .. } => self
+                .lang
+                .t(
+                    "Este pack incluido está dañado o falta. No se ha cambiado nada.",
+                    "This included pack is damaged or missing. Nothing was changed.",
+                )
+                .to_owned(),
+            other => self.lang.error(other),
+        };
+        self.tell(words, true, None);
     }
 
     /// Looks again at the packs, the history and what the desktop has now.
@@ -463,6 +626,9 @@ impl App {
     }
 
     pub(crate) fn chosen(&self) -> Option<&Installed> {
+        if let Some(preview) = self.previewing() {
+            return Some(&preview.card);
+        }
         self.selected.and_then(|i| self.packs.get(i))
     }
 
@@ -610,7 +776,11 @@ impl App {
             {
                 self.page = Page::Pack
             }
-            Message::Select(index) => self.select(Some(index)),
+            Message::Select(index) => {
+                self.preview = None;
+                self.from_gallery = false;
+                self.select(Some(index));
+            }
             Message::Theme(surface) => {
                 self.surface = surface;
                 self.dress();
@@ -638,6 +808,9 @@ impl App {
             Message::Over(..) => {}
             Message::Go(page) => {
                 self.details = None;
+                if page != Page::Pack {
+                    self.leave_preview();
+                }
                 (self.page, self.role, self.over) = (page, None, None);
                 if page == Page::Concept && self.concept_shown.is_none() {
                     self.draw_concept();
@@ -667,7 +840,13 @@ impl App {
                     self.dawn(light);
                 }
             }
-            Message::Wear => self.wear(),
+            Message::Wear => {
+                if let Some(inc) = self.previewing().map(|p| p.included.clone()) {
+                    self.wear_included(&inc);
+                } else {
+                    self.wear();
+                }
+            }
             Message::CursorSize(size) => self.resize_pointer(size),
             #[cfg(windows)]
             Message::MouseAccessibility => {
@@ -839,13 +1018,43 @@ impl App {
                     self.select(Some(*first));
                 }
             }
+            Message::GalleryWanted(words) => self.gallery_wanted = words,
+            Message::GalleryStyle(style) => self.gallery_style = style,
+            Message::GalleryVariant(family_idx, variant_pos) => {
+                if let Some(family) = self.families.get_mut(family_idx)
+                    && variant_pos < family.variants.len()
+                {
+                    family.chosen = variant_pos;
+                    let pack_idx = family.variants[variant_pos];
+                    self.ensure_gallery_picture(pack_idx);
+                }
+            }
+            Message::GalleryWear(family_idx) => {
+                if let Some(inc) = self
+                    .families
+                    .get(family_idx)
+                    .and_then(|f| f.variants.get(f.chosen))
+                    .and_then(|&idx| self.collection.packs().get(idx))
+                    .cloned()
+                {
+                    self.wear_included(&inc);
+                }
+            }
+            Message::GalleryPreview(family_idx) => self.preview_included(family_idx),
             Message::Wanted(words) => self.wanted = words,
             Message::Style(style) => self.style = style,
             Message::Ready(on) => self.ready = on,
             Message::Tab(back) => return view::focus::tab(back),
             Message::Find => {
-                if self.page != Page::Catalogue {
-                    (self.page, self.role) = (Page::Library, None);
+                if !matches!(self.page, Page::Catalogue | Page::Gallery) {
+                    (self.page, self.role) = (
+                        if self.has_collection() {
+                            Page::Gallery
+                        } else {
+                            Page::Library
+                        },
+                        None,
+                    );
                 }
                 return view::focus::search();
             }
@@ -853,11 +1062,28 @@ impl App {
                 _ if self.details.is_some() => self.details = None,
                 _ if self.notice.is_some() => self.notice = None,
                 (Page::Pack, Some(_)) => self.role = None,
-                (Page::Pack, None) => self.page = Page::Library,
+                (Page::Pack, None) => {
+                    let back = if self.from_gallery {
+                        Page::Gallery
+                    } else {
+                        Page::Library
+                    };
+                    self.leave_preview();
+                    self.page = back;
+                }
+                (Page::Gallery, _) if !self.gallery_wanted.is_empty() => {
+                    self.gallery_wanted.clear()
+                }
                 (Page::Library, _) => self.search.clear(),
                 (Page::Catalogue, _) if !self.wanted.is_empty() => self.wanted.clear(),
                 (Page::Concept, _) => self.page = Page::Settings,
-                _ => self.page = Page::Library,
+                _ => {
+                    self.page = if self.has_collection() {
+                        Page::Gallery
+                    } else {
+                        Page::Library
+                    }
+                }
             },
             Message::Enter if self.page == Page::Library && self.selected.is_some() => {
                 self.page = Page::Pack
@@ -1002,6 +1228,112 @@ impl App {
         }
     }
 
+    fn wear_included(&mut self, inc: &Included) {
+        let pack = match self.collection.pack(inc) {
+            Ok(pack) => pack,
+            Err(e) => {
+                self.fail_included(&e);
+                return;
+            }
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or(Duration::ZERO)
+            .as_secs();
+        let mut saved: Option<Installed> = None;
+        let done = self
+            .history
+            .apply_with(self.system.as_mut(), &pack.info.name, now, || {
+                let installed = self.library.add(&pack)?;
+                let state = (self.outfit)(&installed, true)?;
+                saved = Some(installed);
+                Ok(state)
+            });
+        self.reload();
+        match done {
+            Ok(change) => {
+                if let Some(installed) = saved {
+                    if self.page == Page::Pack && self.preview.is_some() {
+                        self.preview = None;
+                    }
+                    self.open_folder(Some(&installed.folder));
+                }
+                self.tell(
+                    format!(
+                        "{} {}",
+                        self.lang.t("Ahora llevas", "You are wearing"),
+                        change.title
+                    ),
+                    false,
+                    Some(Back::Change(change.id)),
+                );
+            }
+            Err(e) => self.fail(&e),
+        }
+    }
+
+    fn preview_included(&mut self, family_idx: usize) {
+        let Some(inc) = self
+            .families
+            .get(family_idx)
+            .and_then(|f| f.variants.get(f.chosen))
+            .and_then(|&idx| self.collection.packs().get(idx))
+            .cloned()
+        else {
+            return;
+        };
+        if let Some(idx) = self.included_installed_index(&inc) {
+            self.preview = None;
+            self.select(Some(idx));
+            self.from_gallery = true;
+            (self.page, self.role, self.over) = (Page::Pack, None, None);
+            return;
+        }
+        let pack = match self.collection.pack(&inc) {
+            Ok(pack) => pack,
+            Err(e) => {
+                self.fail_included(&e);
+                return;
+            }
+        };
+        let files: BTreeMap<Role, String> = pack
+            .pointers
+            .iter()
+            .map(|(&role, pointer)| {
+                let ext = if pointer.is_animated() { "ani" } else { "cur" };
+                (role, format!("{}.{ext}", role.name()))
+            })
+            .collect();
+        let Ok(card) = serde_json::from_value::<Installed>(serde_json::json!({
+            "info": pack.info,
+            "files": files,
+        })) else {
+            self.fail_included(&cursor_core::Error::Pack("cannot preview pack".into()));
+            return;
+        };
+        self.details = None;
+        self.shown = pack
+            .pointers
+            .into_iter()
+            .map(|(r, p)| (r, Picture::new(p, self.side, self.backdrop, self.hotspot)))
+            .collect();
+        self.preview = Some(IncludedPreview {
+            included: inc,
+            card,
+        });
+        self.from_gallery = true;
+        (self.page, self.role, self.over) = (Page::Pack, None, None);
+    }
+
+    fn leave_preview(&mut self) {
+        let had_preview = self.preview.take().is_some();
+        self.from_gallery = false;
+        if had_preview {
+            let selected = self.selected;
+            self.select(selected);
+        }
+    }
+
     fn wear(&mut self) {
         let Some(pack) = self.selected.and_then(|i| self.packs.get(i)) else {
             return;
@@ -1046,6 +1378,9 @@ impl App {
 
     /// Out of the list, but not out of the disk: it can be put back, and the history still leads to it.
     fn remove(&mut self) {
+        if self.previewing().is_some() {
+            return;
+        }
         let Some(pack) = self.chosen().cloned() else {
             return;
         };
@@ -1088,6 +1423,9 @@ impl App {
 
     /// A mixture with this pointer of another pack. Changing a mixture makes a new one that takes its place.
     fn swap(&mut self, from: usize) {
+        if self.previewing().is_some() {
+            return;
+        }
         let (Some(role), Some(base), Some(from)) = (
             self.role,
             self.chosen().cloned(),
@@ -1245,6 +1583,22 @@ impl App {
                 })
             })
     }
+
+    /// The earliest pointer change that is still applied, to go all the way back to the original cursors.
+    pub(crate) fn first_applied(&self) -> Option<&Change> {
+        self.changes.iter().rfind(|c| {
+            c.phase == Phase::Applied && !c.after.keys().any(|key| key.ends_with(":cursor-size"))
+        })
+    }
+}
+
+fn matches_included(installed: &Installed, included: &Included) -> bool {
+    installed.info.mixed.is_empty()
+        && !installed.made_here()
+        && installed.info.name == included.name()
+        && installed.info.author.as_deref() == Some(included.author.as_str())
+        && installed.info.license.as_deref() == Some(included.license.as_str())
+        && installed.info.source.as_deref() == Some(included.page.as_str())
 }
 
 /// Whether Windows shows its applications in light colours. The window cannot tell it: Iced fixes the theme of its frame,

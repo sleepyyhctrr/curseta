@@ -676,3 +676,645 @@ fn words_that_change_get_a_clean_window() {
     assert_ne!(back(&app), before);
     assert_eq!(back(&app).into_rgba8(), before.into_rgba8());
 }
+
+// --- Included collection helpers (pure Rust, using our own Concept drawings) ---
+
+fn crc32(data: &[u8]) -> u32 {
+    let mut crc = !0u32;
+    for &byte in data {
+        crc ^= u32::from(byte);
+        for _ in 0..8 {
+            crc = (crc >> 1) ^ (0xEDB8_8320 & (0u32.wrapping_sub(crc & 1)));
+        }
+    }
+    !crc
+}
+
+fn sha256_hex(data: &[u8]) -> String {
+    const K: [u32; 64] = [
+        0x428a_2f98,
+        0x7137_4491,
+        0xb5c0_fbcf,
+        0xe9b5_dba5,
+        0x3956_c25b,
+        0x59f1_11f1,
+        0x923f_82a4,
+        0xab1c_5ed5,
+        0xd807_aa98,
+        0x1283_5b01,
+        0x2431_85be,
+        0x550c_7dc3,
+        0x72be_5d74,
+        0x80de_b1fe,
+        0x9bdc_06a7,
+        0xc19b_f174,
+        0xe49b_69c1,
+        0xefbe_4786,
+        0x0fc1_9dc6,
+        0x240c_a1cc,
+        0x2de9_2c6f,
+        0x4a74_84aa,
+        0x5cb0_a9dc,
+        0x76f9_88da,
+        0x983e_5152,
+        0xa831_c66d,
+        0xb003_27c8,
+        0xbf59_7fc7,
+        0xc6e0_0bf3,
+        0xd5a7_9147,
+        0x06ca_6351,
+        0x1429_2967,
+        0x27b7_0a85,
+        0x2e1b_2138,
+        0x4d2c_6dfc,
+        0x5338_0d13,
+        0x650a_7354,
+        0x766a_0abb,
+        0x81c2_c92e,
+        0x9272_2c85,
+        0xa2bf_e8a1,
+        0xa81a_664b,
+        0xc24b_8b70,
+        0xc76c_51a3,
+        0xd192_e819,
+        0xd699_0624,
+        0xf40e_3585,
+        0x106a_a070,
+        0x19a4_c116,
+        0x1e37_6c08,
+        0x2748_774c,
+        0x34b0_bcb5,
+        0x391c_0cb3,
+        0x4ed8_aa4a,
+        0x5b9c_ca4f,
+        0x682e_6ff3,
+        0x748f_82ee,
+        0x78a5_636f,
+        0x84c8_7814,
+        0x8cc7_0208,
+        0x90be_fffa,
+        0xa450_6ceb,
+        0xbef9_a3f7,
+        0xc671_78f2,
+    ];
+    let mut h: [u32; 8] = [
+        0x6a09_e667,
+        0xbb67_ae85,
+        0x3c6e_f372,
+        0xa54f_f53a,
+        0x510e_527f,
+        0x9b05_688c,
+        0x1f83_d9ab,
+        0x5be0_cd19,
+    ];
+    let bit_len = (data.len() as u64) * 8;
+    let mut msg = data.to_vec();
+    msg.push(0x80);
+    while (msg.len() % 64) != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+    for chunk in msg.as_chunks::<64>().0 {
+        let mut w = [0u32; 64];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[i - 7])
+                .wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
+        for i in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let t1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let t2 = s0.wrapping_add(maj);
+            hh = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(t1);
+            d = c;
+            c = b;
+            b = a;
+            a = t1.wrapping_add(t2);
+        }
+        for (slot, delta) in h.iter_mut().zip([a, b, c, d, e, f, g, hh]) {
+            *slot = slot.wrapping_add(delta);
+        }
+    }
+    h.iter().map(|v| format!("{v:08x}")).collect()
+}
+
+fn vlq(mut n: u64, out: &mut Vec<u8>) {
+    loop {
+        let mut b = (n & 0x7F) as u8;
+        n >>= 7;
+        if n != 0 {
+            b |= 0x80;
+        }
+        out.push(b);
+        if n == 0 {
+            break;
+        }
+    }
+}
+
+fn xz_uncompressed(data: &[u8]) -> Vec<u8> {
+    let flags = [0x00u8, 0x01u8]; // CRC32
+    let mut out = Vec::new();
+    // Stream Header
+    out.extend_from_slice(b"\xFD7zXZ\x00");
+    out.extend_from_slice(&flags);
+    out.extend_from_slice(&crc32(&flags).to_le_bytes());
+
+    // Block Header (12 bytes total: size=2 => (2+1)*4 = 12)
+    let block_head = [2u8, 0x00, 0x21, 0x01, 0x00, 0x00, 0x00, 0x00];
+    out.extend_from_slice(&block_head);
+    out.extend_from_slice(&crc32(&block_head).to_le_bytes());
+
+    // Compressed Data: LZMA2 uncompressed chunks
+    let mut comp = Vec::new();
+    for (i, chunk) in data.chunks(65_536).enumerate() {
+        comp.push(if i == 0 { 0x01 } else { 0x02 });
+        comp.extend_from_slice(&((chunk.len() - 1) as u16).to_be_bytes());
+        comp.extend_from_slice(chunk);
+    }
+    comp.push(0x00);
+    let unpadded = (block_head.len() + 4 + comp.len() + 4) as u64;
+    let pad = (4 - (comp.len() % 4)) % 4;
+    out.extend_from_slice(&comp);
+    out.resize(out.len() + pad, 0);
+    out.extend_from_slice(&crc32(data).to_le_bytes());
+
+    // Index
+    let mut idx = vec![0x00u8, 0x01u8];
+    vlq(unpadded, &mut idx);
+    vlq(data.len() as u64, &mut idx);
+    while idx.len() % 4 != 0 {
+        idx.push(0);
+    }
+    let idx_crc = crc32(&idx);
+    idx.extend_from_slice(&idx_crc.to_le_bytes());
+    out.extend_from_slice(&idx);
+
+    // Stream Footer
+    let backward = ((idx.len() / 4) - 1) as u32;
+    let mut foot_body = Vec::with_capacity(6);
+    foot_body.extend_from_slice(&backward.to_le_bytes());
+    foot_body.extend_from_slice(&flags);
+    out.extend_from_slice(&crc32(&foot_body).to_le_bytes());
+    out.extend_from_slice(&foot_body);
+    out.extend_from_slice(b"YZ");
+    out
+}
+
+fn tar_bytes(files: &[(String, Vec<u8>)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (name, data) in files {
+        let mut head = [0u8; 512];
+        let nb = name.as_bytes();
+        head[..nb.len()].copy_from_slice(nb);
+        head[100..108].copy_from_slice(b"0000644\0");
+        head[108..116].copy_from_slice(b"0000000\0");
+        head[116..124].copy_from_slice(b"0000000\0");
+        let size = format!("{:011o}\0", data.len());
+        head[124..136].copy_from_slice(size.as_bytes());
+        head[136..148].copy_from_slice(b"00000000000\0");
+        head[148..156].copy_from_slice(b"        ");
+        head[156] = b'0';
+        head[257..263].copy_from_slice(b"ustar\0");
+        head[263..265].copy_from_slice(b"00");
+        let sum: u32 = head.iter().map(|&b| u32::from(b)).sum();
+        let sum_str = format!("{sum:06o}\0 ");
+        head[148..156].copy_from_slice(sum_str.as_bytes());
+        out.extend_from_slice(&head);
+        out.extend_from_slice(data);
+        let rem = data.len() % 512;
+        if rem != 0 {
+            out.resize(out.len() + (512 - rem), 0);
+        }
+    }
+    out.resize(out.len() + 1024, 0);
+    out
+}
+
+fn faces_png(top: &str, bottom: &str, border: &str) -> Vec<u8> {
+    use cursor_core::collection::{FACE, FACES};
+    let width = FACE * FACES.len() as u32;
+    let height = FACE;
+    let mut rgba = vec![0u8; (width * height * 4) as usize];
+    for (slot, &role) in FACES.iter().enumerate() {
+        let concept = Concept {
+            fill: [top.into(), bottom.into()],
+            border: border.into(),
+            ..Concept::sample(role)
+        };
+        let ptr = concept.draw(&[FACE]).unwrap();
+        let img = ptr.frames()[0].best(FACE).unwrap();
+        for y in 0..FACE {
+            for x in 0..FACE {
+                let src = ((y * FACE + x) * 4) as usize;
+                let dst = ((y * width + slot as u32 * FACE + x) * 4) as usize;
+                rgba[dst..dst + 4].copy_from_slice(&img.pixels()[src..src + 4]);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    let mut enc = png::Encoder::new(&mut out, width, height);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header().unwrap().write_image_data(&rgba).unwrap();
+    out
+}
+
+struct SampleSpec<'a> {
+    id: &'a str,
+    family: &'a str,
+    variant: &'a str,
+    author: &'a str,
+    license: &'a str,
+    page: &'a str,
+    style: Style,
+    swatch: &'a str,
+    top: &'a str,
+    bottom: &'a str,
+    border: &'a str,
+}
+
+fn build_collection(root: &Path) -> cursor_core::collection::Collection {
+    use cursor_core::collection::Included;
+    std::fs::create_dir_all(root).unwrap();
+    let specs = [
+        SampleSpec {
+            id: "brisa-cian",
+            family: "Brisa",
+            variant: "Cian",
+            author: "Nirela",
+            license: "MIT",
+            page: "https://github.com/ful1e5/Bibata_Cursor",
+            style: Style::Minimal,
+            swatch: "#2AD9C5",
+            top: "#8AF5E6",
+            bottom: "#12A594",
+            border: "#1D1A27",
+        },
+        SampleSpec {
+            id: "brisa-ambar",
+            family: "Brisa",
+            variant: "Ámbar",
+            author: "Nirela",
+            license: "MIT",
+            page: "https://github.com/ful1e5/Bibata_Cursor",
+            style: Style::Minimal,
+            swatch: "#F08C1E",
+            top: "#FFD9A0",
+            bottom: "#F08C1E",
+            border: "#1D1A27",
+        },
+        SampleSpec {
+            id: "brisa-obsidiana",
+            family: "Brisa",
+            variant: "Obsidiana",
+            author: "Nirela",
+            license: "MIT",
+            page: "https://github.com/ful1e5/Bibata_Cursor",
+            style: Style::Minimal,
+            swatch: "#23252C",
+            top: "#4E5260",
+            bottom: "#1A1B20",
+            border: "#F4F4F6",
+        },
+        SampleSpec {
+            id: "albor-nieve",
+            family: "Albor",
+            variant: "Nieve",
+            author: "Nirela",
+            license: "CC-BY-SA-4.0",
+            page: "https://example.invalid/albor",
+            style: Style::Classic,
+            swatch: "#F2F4F8",
+            top: "#FFFFFF",
+            bottom: "#C9CDD6",
+            border: "#1D1A27",
+        },
+        SampleSpec {
+            id: "albor-grafito",
+            family: "Albor",
+            variant: "Grafito",
+            author: "Nirela",
+            license: "CC-BY-SA-4.0",
+            page: "https://example.invalid/albor",
+            style: Style::Classic,
+            swatch: "#4B505C",
+            top: "#6A7080",
+            bottom: "#2B2E36",
+            border: "#F5F5F7",
+        },
+        SampleSpec {
+            id: "prisma-coral",
+            family: "Prisma",
+            variant: "Coral",
+            author: "Nirela",
+            license: "GPL-3.0",
+            page: "https://example.invalid/prisma",
+            style: Style::Colourful,
+            swatch: "#E8505B",
+            top: "#FFB9B9",
+            bottom: "#E8505B",
+            border: "#1D1A27",
+        },
+        SampleSpec {
+            id: "prisma-violeta",
+            family: "Prisma",
+            variant: "Violeta",
+            author: "Nirela",
+            license: "GPL-3.0",
+            page: "https://example.invalid/prisma",
+            style: Style::Colourful,
+            swatch: "#7E57E0",
+            top: "#DCCBFF",
+            bottom: "#7E57E0",
+            border: "#1D1A27",
+        },
+        SampleSpec {
+            id: "prisma-hielo",
+            family: "Prisma",
+            variant: "Hielo",
+            author: "Nirela",
+            license: "GPL-3.0",
+            page: "https://example.invalid/prisma",
+            style: Style::Colourful,
+            swatch: "#3E9BE8",
+            top: "#C3E4FF",
+            bottom: "#3E9BE8",
+            border: "#1D1A27",
+        },
+        SampleSpec {
+            id: "trazo-bosque",
+            family: "Trazo",
+            variant: "",
+            author: "Nirela",
+            license: "MIT",
+            page: "https://example.invalid/trazo",
+            style: Style::Playful,
+            swatch: "#39A97C",
+            top: "#97F0CA",
+            bottom: "#228B62",
+            border: "#14241D",
+        },
+    ];
+    let mut packs = Vec::new();
+    for s in specs {
+        let mut entries = Vec::new();
+        for role in Role::ALL {
+            let concept = Concept {
+                fill: [s.top.into(), s.bottom.into()],
+                border: s.border.into(),
+                ..Concept::sample(role)
+            };
+            let ptr = concept.draw(&[32, 48, 64]).unwrap();
+            let ext = if ptr.is_animated() { "ani" } else { "cur" };
+            entries.push((
+                format!("{}/{}.{}", s.id, role.name(), ext),
+                write(&ptr).unwrap(),
+            ));
+        }
+        let archive = xz_uncompressed(&tar_bytes(&entries));
+        let sha256 = sha256_hex(&archive);
+        std::fs::write(root.join(format!("{}.tar.xz", s.id)), &archive).unwrap();
+        std::fs::write(
+            root.join(format!("{}.png", s.id)),
+            faces_png(s.top, s.bottom, s.border),
+        )
+        .unwrap();
+        packs.push(Included {
+            id: s.id.into(),
+            family: s.family.into(),
+            variant: s.variant.into(),
+            author: s.author.into(),
+            license: s.license.into(),
+            page: s.page.into(),
+            source: format!("{}.tar.xz", s.id),
+            source_sha256: sha256.clone(),
+            style: s.style,
+            swatch: s.swatch.into(),
+            sha256,
+        });
+    }
+    let index = serde_json::json!({ "format": 1, "packs": packs });
+    std::fs::write(root.join("index.json"), serde_json::to_vec(&index).unwrap()).unwrap();
+    cursor_core::collection::Collection::open(root).unwrap()
+}
+
+fn gallery_shot(app: &mut App, size: (f32, f32), name: &str) {
+    let _ = app.update(Message::Wide(size.0));
+    if let Some(folder) = std::env::var_os("PUNTEROLA_GALLERY_SHOTS") {
+        std::fs::create_dir_all(&folder).unwrap();
+        assert!(
+            look(app, size)
+                .snapshot(&app.theme())
+                .unwrap()
+                .matches_image(Path::new(&folder).join(name))
+                .unwrap()
+        );
+    }
+}
+
+#[test]
+fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
+    let temp = tempfile::tempdir().unwrap();
+    let col_dir = temp.path().join("included");
+    let app_dir = temp.path().join("app");
+    let collection = build_collection(&col_dir);
+    let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
+        .unwrap()
+        .with_collection(collection);
+
+    // Starts on Gallery with Cursores in sidebar and Más packs replacing Descubrir.
+    assert!(sees(&app, "Cursores") && sees(&app, "Más packs"));
+    assert!(sees(
+        &app,
+        "Elige uno con un clic. Podrás volver a tus cursores cuando quieras."
+    ));
+    assert!(look(&app, WIDE).find("Descubrir").is_err());
+    assert!(
+        sees(&app, "Brisa") && sees(&app, "Albor") && sees(&app, "Prisma") && sees(&app, "Trazo")
+    );
+    // Bibata_Cursor is in our synthetic collection, so it must not appear in Más packs.
+    press(&mut app, "Más packs");
+    assert!(look(&app, WIDE).find("Bibata").is_err());
+    press(&mut app, "Cursores");
+
+    // Gallery screenshots: light/dark, ES/EN, wide/narrow.
+    for (lang, tongue) in [(Lang::Es, "es"), (Lang::En, "en")] {
+        let _ = app.update(Message::Language(lang));
+        for (surface, tone) in [(Surface::Carbon, "dark"), (Surface::Alabaster, "light")] {
+            let _ = app.update(Message::Theme(surface));
+            gallery_shot(&mut app, WIDE, &format!("galeria-{tongue}-{tone}-1240x780"));
+            gallery_shot(
+                &mut app,
+                NARROW,
+                &format!("galeria-{tongue}-{tone}-900x600"),
+            );
+        }
+    }
+    let _ = app.update(Message::Wide(WIDE.0));
+    let _ = app.update(Message::Language(Lang::Es));
+    let _ = app.update(Message::Theme(Surface::Carbon));
+
+    // Previewing a pack from the card opens Page::Pack with author & license without saving to library.
+    let _ = app.update(Message::GalleryPreview(0));
+    assert!(sees(&app, "Probarlos"));
+    assert!(
+        sees(&app, "Brisa Cian") && sees(&app, "Nirela · MIT") && sees(&app, "Página del autor")
+    );
+    assert!(sees(&app, "Cursores") && sees(&app, "Usar este pack"));
+    let lib = cursor_core::library::Library::open(app_dir.join("packs")).unwrap();
+    assert_eq!(lib.list().unwrap().len(), 0);
+    gallery_shot(&mut app, WIDE, "galeria-detalle-es-dark");
+    press(&mut app, "Cursores");
+    assert!(sees(
+        &app,
+        "Elige uno con un clic. Podrás volver a tus cursores cuando quieras."
+    ));
+
+    // Search and style filter.
+    press(&mut app, "Clásicos");
+    assert!(sees(&app, "Albor") && look(&app, WIDE).find("Brisa").is_err());
+    press(&mut app, "Todos");
+    let _ = app.update(Message::GalleryWanted("prisma".into()));
+    assert!(sees(&app, "Prisma") && look(&app, WIDE).find("Albor").is_err());
+    let _ = app.update(Message::Escape);
+    assert!(sees(&app, "Brisa") && sees(&app, "Prisma"));
+
+    // One-click wear applies Brisa Cian, adds to library, shows En uso and undo notice.
+    let _ = app.update(Message::GalleryWear(0));
+    assert!(sees(&app, "Ahora llevas Brisa Cian"));
+    assert!(sees(&app, "En uso"));
+    assert!(sees(&app, "Volver a mis cursores"));
+    assert_eq!(lib.list().unwrap().len(), 1);
+    gallery_shot(&mut app, WIDE, "galeria-en-uso-es-dark-1240x780");
+    gallery_shot(&mut app, NARROW, "galeria-en-uso-es-dark-900x600");
+    let _ = app.update(Message::Theme(Surface::Alabaster));
+    gallery_shot(&mut app, WIDE, "galeria-en-uso-es-light-1240x780");
+    let _ = app.update(Message::Theme(Surface::Carbon));
+    let _ = app.update(Message::Wide(WIDE.0));
+
+    // Switch swatch to Ámbar (variant 1) and wear it.
+    let _ = app.update(Message::GalleryVariant(0, 1));
+    assert!(sees(&app, "Ámbar") && sees(&app, "Usar"));
+    let _ = app.update(Message::GalleryWear(0));
+    assert!(sees(&app, "Ahora llevas Brisa Ámbar"));
+    assert_eq!(lib.list().unwrap().len(), 2);
+
+    // Repeating Brisa Cian must NOT duplicate in library.
+    let _ = app.update(Message::GalleryVariant(0, 0));
+    let _ = app.update(Message::GalleryWear(0));
+    assert_eq!(lib.list().unwrap().len(), 2);
+
+    // Removing a pack from Mis packs and wearing it again brings it back without duplicating.
+    let _ = app.update(Message::GalleryVariant(0, 1));
+    let _ = app.update(Message::GalleryPreview(0));
+    press(&mut app, "\u{E74D}");
+    assert_eq!(lib.list().unwrap().len(), 1);
+    press(&mut app, "Cursores");
+    let _ = app.update(Message::GalleryVariant(0, 1));
+    let _ = app.update(Message::GalleryWear(0));
+    assert_eq!(lib.list().unwrap().len(), 2);
+
+    // Restore my cursors goes all the way back to before the very first change!
+    press(&mut app, "Volver a mis cursores");
+    assert!(sees(&app, "Los cursores vuelven a estar como antes."));
+    assert!(look(&app, WIDE).find("En uso").is_err());
+    assert!(look(&app, WIDE).find("Volver a mis cursores").is_err());
+
+    // Damaged included pack shows plain message and leaves library/history untouched.
+    let history = cursor_core::history::History::open(app_dir.join("history")).unwrap();
+    let count_before = lib.list().unwrap().len();
+    let history_before = history.list().unwrap();
+    std::fs::write(col_dir.join("trazo-bosque.tar.xz"), b"corrupt").unwrap();
+    let _ = app.update(Message::GalleryWear(3));
+    assert!(sees(
+        &app,
+        "Este pack incluido está dañado o falta. No se ha cambiado nada."
+    ));
+    assert_eq!(lib.list().unwrap().len(), count_before);
+    assert_eq!(history.list().unwrap(), history_before);
+    assert!(look(&app, WIDE).find("En uso").is_err());
+}
+
+#[test]
+fn gallery_preview_wear_moves_to_in_use_and_system_state_restores() {
+    use cursor_core::system::{PointerSystem, State};
+    use std::{cell::RefCell, rc::Rc};
+
+    #[derive(Clone, Default)]
+    struct Desktop(Rc<RefCell<MemorySystem>>);
+
+    impl PointerSystem for Desktop {
+        fn read(&self, names: &[&str]) -> cursor_core::Result<State> {
+            self.0.borrow().read(names)
+        }
+        fn write(&mut self, state: &State) -> cursor_core::Result<()> {
+            self.0.borrow_mut().write(state)
+        }
+        fn announce(&mut self) -> cursor_core::Result<()> {
+            self.0.borrow_mut().announce()
+        }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let col_dir = temp.path().join("included");
+    let app_dir = temp.path().join("app");
+    let collection = build_collection(&col_dir);
+    let desktop = Desktop::default();
+    let names: Vec<&str> = Role::ALL.iter().map(|r| r.name()).collect();
+    let initial = desktop.read(&names).unwrap();
+
+    let mut app = App::new(&app_dir, Box::new(desktop.clone()), true, Lang::Es)
+        .unwrap()
+        .with_collection(collection);
+
+    // Open preview and apply from inspector directly.
+    let _ = app.update(Message::GalleryPreview(0));
+    assert!(sees(&app, "Probarlos"));
+    press(&mut app, "Usar este pack");
+    assert!(sees(&app, "Lo llevas puesto"));
+    assert_ne!(desktop.read(&names).unwrap(), initial);
+
+    // Back to gallery, wear another variant, then restore all the way back to initial state.
+    press(&mut app, "Cursores");
+    let _ = app.update(Message::GalleryVariant(0, 1));
+    let _ = app.update(Message::GalleryWear(0));
+    assert_ne!(desktop.read(&names).unwrap(), initial);
+
+    press(&mut app, "Volver a mis cursores");
+    assert_eq!(desktop.read(&names).unwrap(), initial);
+}
+
+#[test]
+fn without_a_collection_the_app_starts_in_my_packs() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap()
+    .with_collection(cursor_core::collection::Collection::default());
+    assert!(sees(&app, "Trae tu primer pack"));
+    assert!(sees(&app, "Mis packs") && sees(&app, "Descubrir"));
+    assert!(look(&app, WIDE).find("Cursores").is_err());
+    assert!(look(&app, WIDE).find("Más packs").is_err());
+}

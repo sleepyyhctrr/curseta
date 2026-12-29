@@ -258,6 +258,18 @@ fn one<'a>(app: &'a App, pack: &'a Installed, role: Role) -> Piece<'a> {
         };
         body = body.push(quiet(app, words));
     }
+    if app.previewing().is_some() {
+        return body
+            .push(
+                text(l.t(
+                    "Úsalo primero si quieres mezclarlo con otros packs.",
+                    "Use it first if you want to mix it with other packs.",
+                ))
+                .size(12)
+                .color(look.muted),
+            )
+            .into();
+    }
     let others: Vec<Piece> = app
         .packs
         .iter()
@@ -314,7 +326,12 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         .padding(11)
     };
     let mut foot = Column::new().spacing(10);
-    if Some(&pack.folder) == app.worn.as_ref() {
+    let previewing = app.previewing();
+    let is_worn = match previewing {
+        Some(preview) => app.is_included_worn(&preview.included),
+        None => Some(&pack.folder) == app.worn.as_ref(),
+    };
+    if is_worn {
         let status = row![
             sign('\u{E73E}', 13),
             text(l.t("Lo llevas puesto", "You are wearing it")).size(13)
@@ -334,6 +351,11 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
                 .style(look.plain())
                 .on_press(Message::Undo(change.id))
             }));
+    } else if previewing.is_some() {
+        let wear = wide('\u{E73E}', l.t("Usar este pack", "Use this pack"))
+            .style(look.main())
+            .on_press(Message::Wear);
+        foot = foot.push(wear);
     } else {
         let wear = wide('\u{E73E}', l.t("Usar este pack", "Use this pack"))
             .style(look.main())

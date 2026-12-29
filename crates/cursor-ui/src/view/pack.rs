@@ -25,8 +25,13 @@ pub fn back<'a>(app: &App, words: &'a str, page: Page) -> Piece<'a> {
 pub fn page(app: &App) -> Piece<'_> {
     let (l, look) = (app.lang, app.look);
     // The name is in the inspector, at the side. Here it would be the same twice.
+    let (back_words, back_page) = if app.from_gallery {
+        (l.t("Cursores", "Cursors"), Page::Gallery)
+    } else {
+        (l.t("Mis packs", "My packs"), Page::Library)
+    };
     let head = row![
-        back(app, l.t("Mis packs", "My packs"), Page::Library),
+        back(app, back_words, back_page),
         space::horizontal(),
         segments(
             app,
