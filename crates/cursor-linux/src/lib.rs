@@ -186,6 +186,15 @@ impl PointerSystem for LinuxPointers {
         })
     }
 
+    fn matches_pack(
+        &self,
+        pack: &cursor_core::library::Installed,
+        current: &State,
+        expected: &State,
+    ) -> bool {
+        current == expected || themes::wears_legacy(&self.around, pack, current, expected)
+    }
+
     fn check_resources(&self, state: &State) -> Result<()> {
         for (name, value) in state {
             if let Value::Text(value) = value {

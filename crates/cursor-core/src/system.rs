@@ -28,6 +28,16 @@ pub trait PointerSystem {
         true
     }
 
+    /// Recognises the pack behind the current settings, including settings written by earlier versions.
+    fn matches_pack(
+        &self,
+        _pack: &crate::library::Installed,
+        current: &State,
+        expected: &State,
+    ) -> bool {
+        current == expected
+    }
+
     /// Checks that every resource named by these settings is available.
     fn check_resources(&self, _state: &State) -> Result<()> {
         Ok(())

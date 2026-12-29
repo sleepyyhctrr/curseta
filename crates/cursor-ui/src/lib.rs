@@ -435,7 +435,8 @@ impl App {
                         let names: Vec<&str> = state.keys().map(String::as_str).collect();
                         self.system.read(&names).ok()
                     });
-                    now.as_ref() == Some(&state)
+                    now.as_ref()
+                        .is_some_and(|current| self.system.matches_pack(p, current, &state))
                 })
             })
             .map(|p| p.folder.clone());
@@ -909,7 +910,7 @@ impl App {
         let wanted = (self.outfit)(pack, false)?;
         let names = wanted.keys().map(String::as_str).collect::<Vec<_>>();
         let current = self.system.read(&names)?;
-        Ok(current == wanted || current.values().any(|value| {
+        Ok(self.system.matches_pack(pack, &current, &wanted) || current.values().any(|value| {
             matches!(value, Value::Text(path) if Path::new(path).starts_with(&pack.folder))
         }))
     }

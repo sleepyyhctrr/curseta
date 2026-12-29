@@ -248,6 +248,36 @@ pub(crate) fn check_setting(
     check_themes(around, &search_path(around), names, 0)
 }
 
+pub(crate) fn wears_legacy(
+    around: &Surroundings,
+    pack: &Installed,
+    current: &State,
+    expected: &State,
+) -> bool {
+    let Some(key) = expected.keys().next() else {
+        return false;
+    };
+    let Some(Value::Text(value)) = current.get(key) else {
+        return false;
+    };
+    let name = if key == DEFAULT_NAME {
+        inherited(value).unwrap_or_default()
+    } else {
+        value
+    };
+    if !name.starts_with("curseta-") || name.contains('/') {
+        return false;
+    }
+    let Some(pack_name) = pack.folder.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    search_path(around)
+        .iter()
+        .map(|path| path.join(name))
+        .find(|theme| theme.is_dir())
+        .is_some_and(|theme| is_ours(&theme, pack_name))
+}
+
 fn inherited(index: &str) -> Option<&str> {
     index.lines().find_map(|line| {
         let (key, value) = line.split_once('=')?;
@@ -317,11 +347,18 @@ fn check_theme(
                 .data_home
                 .clone()
                 .unwrap_or_else(|| around.home.join(".local/share"));
-            let pack = Installed::read_saved(
-                &cursor_core::library::home(&data)
-                    .join("packs")
-                    .join(pack_name),
-            )?;
+            let roots = if name.starts_with("curseta-") {
+                ["Curseta", "Punterola"]
+            } else {
+                ["Punterola", "Curseta"]
+            };
+            let [first, second] = roots.map(|root| data.join(root).join("packs").join(pack_name));
+            let pack = match Installed::read_saved(&first) {
+                Err(Error::MissingResource(_)) if second.symlink_metadata().is_ok() => {
+                    Installed::read_saved(&second)?
+                }
+                result => result?,
+            };
             check_managed(theme, pack.files.keys().copied())?;
         } else {
             check_managed(theme, roles.into_iter())?;

@@ -306,15 +306,32 @@ fn legacy_theme_uses_the_removed_card_to_detect_a_whole_missing_role() {
     let Value::Text(name) = value(&before) else {
         panic!()
     };
-    let theme = computer.home().join(".local/share/icons").join(name);
+    let icons = computer.home().join(".local/share/icons");
+    let legacy = name.replacen("punterola-", "curseta-", 1);
+    let theme = icons.join(&legacy);
+    fs::rename(icons.join(name), &theme).unwrap();
+    fs::remove_file(theme.join(".punterola")).unwrap();
     fs::write(
-        theme.join(".punterola"),
+        computer.home().join("fake").join(SCHEMA),
+        format!("'{legacy}'\n"),
+    )
+    .unwrap();
+    fs::write(
+        theme.join(".curseta"),
         first.folder.file_name().unwrap().as_encoded_bytes(),
     )
     .unwrap();
+    computer.library().remove(&first).unwrap();
+    let old_packs = computer.home().join(".local/share/Curseta/packs");
+    fs::create_dir_all(&old_packs).unwrap();
+    fs::rename(
+        &first.folder,
+        old_packs.join(first.folder.file_name().unwrap()),
+    )
+    .unwrap();
+    assert!(system.matches_pack(&first, &now(&system, &before), &before));
     let second = computer.pack("second");
     let id = computer.wear(&mut system, &second).unwrap();
-    computer.library().remove(&first).unwrap();
     for alias in cursor_core::linux_theme::names(Role::Arrow) {
         fs::remove_file(theme.join("cursors").join(alias)).unwrap();
     }
