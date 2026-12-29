@@ -5,10 +5,21 @@
 <p align="center"><a href="README.md">English</a> · <strong>Español</strong> · <a href="https://sleepyyhctrr.github.io/punterola/es/">Web</a></p>
 
 > [!WARNING]
-> **Prealfa.** Punterola es un prototipo temprano. Faltan muchas cosas, cualquier cosa puede cambiar y los paquetes todavía van sin firma y sin publicar (la publicación la decide el propietario).
+> **Prealfa.** Punterola es un prototipo temprano. Faltan muchas cosas, cualquier cosa puede cambiar y las descargas van sin firma.
 > El botón **Usar** cambia los cursores reales de Windows o de Linux. Guarda los que tenías para poder volver en un clic, pero lo ha probado poca gente en equipos de uso diario. No confíes aún en él.
 
 Abres Punterola, ves **18 familias de cursores (39 variantes)** ya incluidas junto al programa, pasas la mano para probarlas, te pones una con un clic y vuelves a las tuyas con otro. Sin buscar, sin descargar archivos comprimidos y sin descomprimir nada. Gratis, de código abierto y nativa en Rust: sin WebView, sin cuenta, sin telemetría y sin nada en segundo plano.
+
+## Descargar
+
+[**Versión 0.1.0**](https://github.com/sleepyyhctrr/punterola/releases/tag/v0.1.0), prealfa:
+
+| | |
+|---|---|
+| **Windows x64** | [Instalador](https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-windows-x64-setup.exe) · [ZIP portátil](https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-windows-x64-portable.zip) |
+| **Linux x64** | [AppImage](https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.AppImage) · [.deb](https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.deb) · [.rpm](https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.rpm) · [.tar.gz](https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/Punterola-0.1.0-linux-x64.tar.gz) |
+
+Las descargas no están firmadas. Puedes compararlas con [SHA256SUMS](https://github.com/sleepyyhctrr/punterola/releases/download/v0.1.0/SHA256SUMS).
 
 ![La galería de cursores incluidos](docs/images/library-es.png)
 
@@ -53,7 +64,7 @@ Los packs sin licencia clara para redistribuir (como Posy y Breeze) quedan fuera
 
 **Caché en X11:** en sesiones X11 el escritorio cambia al momento, pero la propia ventana de Punterola conserva los cursores que ya cargó hasta que la vuelves a abrir. Si tu sesión fija `XCURSOR_THEME`, Punterola apaga **Usar** y dice por qué en lugar de afirmar un cambio que no ocurrió.
 
-## Paquetes (sin publicar todavía)
+## Paquetes
 
 Los guiones de `packaging/` generan paquetes **sin firma** con `packs/` junto al programa:
 
@@ -62,7 +73,7 @@ Los guiones de `packaging/` generan paquetes **sin firma** con `packs/` junto al
 
 ## Qué falta
 
-- Firma digital, actualizaciones automáticas y publicación de descargas.
+- Firma digital y actualizaciones automáticas.
 - Verla funcionar en más equipos reales: Windows 10 físico, varios monitores y escritorios Linux completos con GPU física.
 - Lectores de pantalla: la biblioteca gráfica (Iced) aún no los admite.
 - macOS. Allí la aplicación es solo un ensayo.
