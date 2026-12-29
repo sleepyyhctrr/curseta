@@ -5,6 +5,7 @@ use iced::widget::{Row, column, container, image, row, space, text, tooltip};
 use iced::{Center, Color, ContentFit, Fill};
 
 use super::animation::try_on;
+use super::fit::line;
 use super::focus::button;
 use super::{
     Piece, action, empty, heading, hint, search, sheet, short, sign, style_segments, title,
@@ -60,7 +61,14 @@ pub fn page(app: &App) -> Piece<'_> {
 
 fn status(app: &App) -> Piece<'_> {
     let l = app.lang;
-    let (main, second) = if let Some((reason, help)) = app.reach.refusal(l) {
+    let unfinished = app.unfinished();
+    let (main, second) = if unfinished.is_some() {
+        (
+            l.t("Un cambio quedó a medias.", "A change was left halfway.")
+                .to_owned(),
+            None,
+        )
+    } else if let Some((reason, help)) = app.reach.refusal(l) {
         (reason.to_owned(), Some(help))
     } else if let Some(pack) = app.putting() {
         (
@@ -95,22 +103,42 @@ fn status(app: &App) -> Piece<'_> {
             None,
         )
     };
-    let arrow = app
-        .worn_arrow
-        .clone()
+    let arrow = unfinished
+        .is_none()
+        .then(|| app.worn_arrow.clone())
+        .flatten()
         .map(|handle| image(handle).width(24).height(24));
-    let words = column![text(main).size(13).color(app.look.text)]
+    let words = column![line(main, 13, app.look.text)]
         .push(second.map(|line| text(line).size(12).color(app.look.muted)))
         .spacing(2)
         .width(Fill);
-    let restore = (app.can_go_home() || app.putting().is_some()).then(|| {
-        action(
-            app,
-            '\u{E7A7}',
-            l.t("Volver a mis cursores", "Restore my cursors"),
+    let restore = if let Some(change) = unfinished {
+        let (words, message) = if change.conflicts.is_empty() {
+            (
+                l.t("Terminar de volver", "Finish going back"),
+                Message::Undo(change.id),
+            )
+        } else {
+            (
+                l.t("Revisar en Historial", "Review in History"),
+                Message::Go(crate::Page::History),
+            )
+        };
+        Some(action(app, '\u{E7A7}', words).on_press_maybe((!app.blocked).then_some(message)))
+    } else if app.can_go_home() || app.putting().is_some() {
+        Some(
+            action(
+                app,
+                '\u{E7A7}',
+                l.t("Volver a mis cursores", "Restore my cursors"),
+            )
+            .on_press_maybe(
+                (app.putting().is_none() && app.can_go_home()).then_some(Message::Home),
+            ),
         )
-        .on_press_maybe(app.can_wear_now().then_some(Message::Home))
-    });
+    } else {
+        None
+    };
     row![]
         .push(arrow)
         .push(words)
@@ -244,7 +272,7 @@ fn card(app: &App, family_idx: usize) -> Option<Piece<'_>> {
                 } else {
                     option.variant.clone()
                 };
-                Some(hint(app, dot, label, tooltip::Position::Top).into())
+                Some(hint(app, dot, label, tooltip::Position::Top))
             });
         container(Row::with_children(circles).spacing(2).align_y(Center))
             .height(32)
@@ -300,16 +328,6 @@ fn card(app: &App, family_idx: usize) -> Option<Piece<'_>> {
 }
 
 fn parse_swatch(hex: &str) -> Color {
-    let hex = hex.trim().strip_prefix('#').unwrap_or(hex.trim());
-    if hex.len() == 6
-        && let (Ok(r), Ok(g), Ok(b)) = (
-            u8::from_str_radix(&hex[0..2], 16),
-            u8::from_str_radix(&hex[2..4], 16),
-            u8::from_str_radix(&hex[4..6], 16),
-        )
-    {
-        Color::from_rgb8(r, g, b)
-    } else {
-        Color::from_rgb8(0x88, 0x88, 0x88)
-    }
+    let [red, green, blue] = cursor_core::collection::swatch_rgb(hex).unwrap_or([0x88; 3]);
+    Color::from_rgb8(red, green, blue)
 }

@@ -85,7 +85,7 @@ fn page<'a>(app: &App, code: char, words: &'a str, page: Page) -> Piece<'a> {
             .padding([11, 0])
             .style(app.look.choice(on))
             .on_press(say);
-        return hint(app, face, words, tooltip::Position::Right).into();
+        return hint(app, face, words, tooltip::Position::Right);
     }
     button(labelled(code, words))
         .width(Fill)
@@ -122,7 +122,7 @@ fn fold<'a>(app: &App) -> Piece<'a> {
         .padding([8, 7])
         .style(look.choice(false))
         .on_press(Message::Fold);
-    hint(app, face, words, tooltip::Position::Right).into()
+    hint(app, face, words, tooltip::Position::Right)
 }
 
 /// The way in for a pack: a file, or a folder that was already opened.
@@ -136,7 +136,7 @@ fn bring(app: &App) -> Piece<'_> {
             .style(look.plain())
             .on_press_maybe(free(Message::PickFile));
         let words = l.t("Añadir un pack · Ctrl+O", "Add a pack · Ctrl+O");
-        return hint(app, face, words, tooltip::Position::Right).into();
+        return hint(app, face, words, tooltip::Position::Right);
     }
     let words = l.t("Suelta un pack o elígelo", "Drop a pack or choose it");
     let file = button(

@@ -4,6 +4,7 @@
 mod animation;
 mod catalogue;
 mod concept;
+mod fit;
 pub(crate) mod focus;
 mod gallery;
 mod history;
@@ -16,8 +17,8 @@ mod side;
 use cursor_core::Role;
 use cursor_core::catalogue::Style;
 use iced::widget::{
-    Column, Row, Tooltip, column, container, image, opaque, row, scrollable, space, stack, text,
-    text_input, tooltip,
+    Column, Row, column, container, image, opaque, row, scrollable, space, stack, text, text_input,
+    tooltip,
 };
 use iced::{Center, Element, Fill, Font, font};
 
@@ -64,15 +65,17 @@ fn hint<'a>(
     piece: impl Into<Piece<'a>>,
     words: impl text::IntoFragment<'a>,
     at: tooltip::Position,
-) -> Tooltip<'a, Message> {
-    tooltip(
-        piece,
-        container(text(words).size(12))
-            .padding([6, 10])
-            .style(app.look.card()),
-        at,
+) -> Piece<'a> {
+    focus::hinted(
+        tooltip(
+            piece,
+            container(text(words).size(12))
+                .padding([6, 10])
+                .style(app.look.card()),
+            at,
+        )
+        .gap(6),
     )
-    .gap(6)
 }
 /// With an ellipsis when it is too long, because a name cut in the middle looks like a mistake.
 fn short(words: &str, most: usize) -> String {

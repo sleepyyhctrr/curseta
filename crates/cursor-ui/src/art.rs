@@ -67,12 +67,19 @@ fn pixels(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     };
     Some((frame.width, frame.height, rgba))
 }
-/// A decoded gallery preview strip and its five cropped pointer faces with grab points in `0..=1`.
+/// A cropped pointer with its grab point in `0..=1`.
+pub(crate) type Face = (Handle, (f32, f32));
+
+/// A decoded gallery preview strip and its five pointers. One with nothing to see is left out, or it would leave the
+/// hand without a pointer.
 #[derive(Clone, Debug)]
 pub(crate) struct Faces {
     pub strip: Handle,
-    pub each: [(Handle, (f32, f32)); cursor_core::collection::FACES.len()],
+    pub each: [Option<Face>; cursor_core::collection::FACES.len()],
 }
+
+/// Less than this cannot be told from nothing.
+const FAINT: u8 = 16;
 
 /// Decodes a horizontal 5-pointer strip in the order of [`cursor_core::collection::FACES`].
 pub(crate) fn decode_faces(data: &[u8]) -> Option<Faces> {
@@ -84,8 +91,7 @@ pub(crate) fn decode_faces(data: &[u8]) -> Option<Faces> {
     let tile = h as usize;
     let stride = w as usize * 4;
     let strip = Handle::from_rgba(w, h, rgba.clone());
-    let mut each: Vec<(Handle, (f32, f32))> =
-        Vec::with_capacity(cursor_core::collection::FACES.len());
+    let mut each: Vec<Option<Face>> = Vec::with_capacity(cursor_core::collection::FACES.len());
     for (slot, &role) in cursor_core::collection::FACES.iter().enumerate() {
         let mut crop = Vec::with_capacity(tile * tile * 4);
         let x0 = slot * tile * 4;
@@ -93,8 +99,9 @@ pub(crate) fn decode_faces(data: &[u8]) -> Option<Faces> {
             let start = y * stride + x0;
             crop.extend_from_slice(&rgba[start..start + tile * 4]);
         }
+        let seen = crop.iter().skip(3).step_by(4).any(|alpha| *alpha >= FAINT);
         let grab = grab_point(&crop, tile, role);
-        each.push((Handle::from_rgba(h, h, crop), grab));
+        each.push(seen.then(|| (Handle::from_rgba(h, h, crop), grab)));
     }
     Some(Faces {
         strip,
@@ -179,8 +186,9 @@ mod tests {
         for x in 20..=24 {
             put(&mut rgba, 1, x, 5, 255);
         }
-        // Other slots have opaque pixels off-center, yet must stay (0.5, 0.5).
-        for slot in 2..5 {
+        // Other slots have opaque pixels off-center, yet must stay (0.5, 0.5). The fourth one has nothing to see.
+        put(&mut rgba, 3, 2, 2, 1);
+        for slot in [2, 4] {
             put(&mut rgba, slot, 2, 2, 255);
         }
 
@@ -191,11 +199,18 @@ mod tests {
         enc.write_header().unwrap().write_image_data(&rgba).unwrap();
 
         let faces = decode_faces(&data).expect("valid 5-face strip");
-        assert_eq!(faces.each[0].1, (10.5 / FACE as f32, 3.5 / FACE as f32));
-        assert_eq!(faces.each[1].1, (22.5 / FACE as f32, 5.5 / FACE as f32));
-        for face in faces.each.iter().skip(2) {
-            assert_eq!(face.1, (0.5, 0.5));
-        }
+        let grabs = faces.each.map(|face| face.map(|(_, grab)| grab));
+        let side = FACE as f32;
+        assert_eq!(
+            grabs,
+            [
+                Some((10.5 / side, 3.5 / side)),
+                Some((22.5 / side, 5.5 / side)),
+                Some((0.5, 0.5)),
+                None,
+                Some((0.5, 0.5)),
+            ]
+        );
         assert!(decode_faces(PUNTEROLA).is_none());
     }
 }

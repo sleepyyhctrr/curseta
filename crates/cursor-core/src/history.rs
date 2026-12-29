@@ -261,17 +261,21 @@ impl History {
         let before = system.read(&names(&after))?;
         let id = self.usable(system)?.last_id;
         self.apply_prepared(system, pending(title, time, before, after, id, false)?)
+            .map(|(change, _)| change)
     }
 
     /// Derive a restoration from the journal while holding the same lock as the write.
     /// An interrupted operation must be resolved separately so it cannot change the chosen baseline.
+    /// `expected` is what the user was looking at: a later change from outside is never written over.
+    /// The files of the restored settings may be gone, and those settings are returned with the change.
     pub fn apply_from_history(
         &self,
         system: &mut dyn PointerSystem,
         title: &str,
         time: u64,
+        expected: &State,
         choose: impl FnOnce(&HistoryReport) -> Result<State>,
-    ) -> Result<Option<Change>> {
+    ) -> Result<Option<(Change, BTreeSet<String>)>> {
         let _lock = self.lock()?;
         let report = self.usable(system)?;
         if report
@@ -283,6 +287,9 @@ impl History {
         }
         let after = choose(&report)?;
         let before = system.read(&names(&after))?;
+        if &before != expected {
+            return Err(Error::Conflict);
+        }
         if before == after {
             return Ok(None);
         }
@@ -290,18 +297,12 @@ impl History {
         self.apply_prepared(system, change).map(Some)
     }
 
-    fn apply_prepared(&self, system: &mut dyn PointerSystem, mut change: Change) -> Result<Change> {
+    fn apply_prepared(
+        &self,
+        system: &mut dyn PointerSystem,
+        mut change: Change,
+    ) -> Result<(Change, BTreeSet<String>)> {
         let (before, after) = (&change.before, &change.after);
-        system.check_resources(after)?;
-        // A pointer whose file is gone is common, and no reason to refuse a new one.
-        for (role, value) in before {
-            match system.check_resources(&State::from([(role.clone(), value.clone())])) {
-                Err(Error::MissingResource(_)) => {
-                    change.lost.insert(role.clone());
-                }
-                result => result?,
-            }
-        }
         if after.is_empty()
             || !before.keys().eq(after.keys())
             || !system.valid_record_state(before)
@@ -309,12 +310,28 @@ impl History {
         {
             return Err(Error::System("invalid settings for the history".into()));
         }
+        let mut missing = BTreeSet::new();
+        if change.baseline {
+            missing_resources(system, after, &mut missing)?;
+        } else {
+            system.check_resources(after)?;
+        }
+        // A pointer whose file is gone is common, and no reason to refuse a new one.
+        missing_resources(system, before, &mut change.lost)?;
+
+        if change.baseline && system.read(&names(before))? != *before {
+            return Err(Error::Conflict);
+        }
 
         self.save(&change)?;
         self.mark_active(change.id)?;
-        if let Err(cause) =
+        let written = if change.baseline {
+            self.put_restoration(system, &mut change)
+                .and_then(|()| missing_resources(system, &change.after, &mut missing))
+        } else {
             put(system, &change.after).and_then(|()| system.check_resources(&change.after))
-        {
+        };
+        if let Err(cause) = written {
             if let Err(repair) = self.resume(system, change, None) {
                 return Err(Error::Broken {
                     cause: cause.to_string(),
@@ -325,7 +342,26 @@ impl History {
         }
         change.phase = Phase::Applied;
         self.finish(&change)?;
-        Ok(change)
+        Ok((change, missing))
+    }
+
+    fn put_restoration(&self, system: &mut dyn PointerSystem, change: &mut Change) -> Result<()> {
+        for (role, value) in &change.after {
+            if system.read(&[role])?.get(role) != change.before.get(role) {
+                change.phase = Phase::Conflict;
+                change.conflicts.insert(role.clone());
+                self.save(change)?;
+                return Err(Error::Conflict);
+            }
+            if Some(value) != change.before.get(role) {
+                system.write(&State::from([(role.clone(), value.clone())]))?;
+            }
+        }
+        system.announce_restoration(&change.after)?;
+        if system.read(&names(&change.after))? != change.after {
+            return Err(Error::Conflict);
+        }
+        Ok(())
     }
 
     /// Takes back one change, only if nobody has touched its settings since.
@@ -408,6 +444,9 @@ impl History {
         mut change: Change,
         reviewed: Option<&BTreeSet<String>>,
     ) -> Result<()> {
+        // Nobody can choose anything else until an interrupted change is finished, so a file that has gone since
+        // cannot stop it. The role gets its old value back and is written down as lost.
+        let lenient = change.baseline || change.phase.unfinished();
         let now = system.read(&names(&change.before))?;
         let conflict_count = change.conflicts.len();
         for (role, before) in &change.before {
@@ -427,6 +466,9 @@ impl History {
             .filter(|(role, _)| !change.conflicts.contains(*role))
             .map(|(role, value)| (role.clone(), value.clone()))
             .collect();
+        if lenient {
+            missing_resources(system, &target, &mut change.lost)?;
+        }
         system.check_resources(&present(&target, &change.lost))?;
 
         // Keep the conflict roles in the journal even if we only restore the rest.
@@ -471,7 +513,11 @@ impl History {
             change.phase = Phase::Conflict;
             self.save(&change)?;
         }
-        system.check_resources(&present(&verified, &change.lost))?;
+        if lenient {
+            missing_resources(system, &verified, &mut change.lost)?;
+        } else {
+            system.check_resources(&present(&verified, &change.lost))?;
+        }
         if !change.conflicts.is_empty() {
             if reviewed == Some(&change.conflicts) {
                 change.phase = Phase::PartlyRestored;
@@ -535,6 +581,22 @@ fn present(state: &State, lost: &BTreeSet<String>) -> State {
         .filter(|(role, _)| !lost.contains(*role))
         .map(|(role, value)| (role.clone(), value.clone()))
         .collect()
+}
+
+fn missing_resources(
+    system: &dyn PointerSystem,
+    state: &State,
+    lost: &mut BTreeSet<String>,
+) -> Result<()> {
+    for (role, value) in state {
+        match system.check_resources(&State::from([(role.clone(), value.clone())])) {
+            Err(Error::MissingResource(_)) => {
+                lost.insert(role.clone());
+            }
+            result => result?,
+        }
+    }
+    Ok(())
 }
 
 fn names(state: &State) -> Vec<&str> {

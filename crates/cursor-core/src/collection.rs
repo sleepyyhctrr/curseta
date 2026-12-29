@@ -90,6 +90,9 @@ impl Collection {
         if index.packs.iter().any(|p| !is_id(&p.id)) {
             return Err(Error::Pack("an invalid name in the collection".into()));
         }
+        if index.packs.iter().any(|p| swatch_rgb(&p.swatch).is_none()) {
+            return Err(Error::Pack("an invalid colour in the collection".into()));
+        }
         Ok(Self {
             root: root.to_owned(),
             packs: index.packs,
@@ -134,6 +137,16 @@ impl Collection {
         }
         files::read_limited(&self.root.join(format!("{id}.{kind}")), limits::FILE as u64)
     }
+}
+
+/// The colour of `#rrggbb`, and nothing for any other text.
+pub fn swatch_rgb(swatch: &str) -> Option<[u8; 3]> {
+    let hex = swatch.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let rgb = u32::from_str_radix(hex, 16).ok()?.to_be_bytes();
+    Some([rgb[1], rgb[2], rgb[3]])
 }
 
 fn is_id(id: &str) -> bool {

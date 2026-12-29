@@ -31,7 +31,7 @@ pub fn page(app: &App) -> Piece<'_> {
             app.accent == accent,
             Message::Accent(accent),
         );
-        hint(app, circle, name, tooltip::Position::Top).into()
+        hint(app, circle, name, tooltip::Position::Top)
     });
     let language = segments(
         app,
@@ -79,7 +79,7 @@ pub fn page(app: &App) -> Piece<'_> {
         #[cfg(windows)]
         {
             Some(
-                action(
+                column![action(
                     app,
                     '\u{E7F4}',
                     l.t(
@@ -87,7 +87,12 @@ pub fn page(app: &App) -> Piece<'_> {
                         "Mouse pointer accessibility settings",
                     ),
                 )
-                .on_press(Message::MouseAccessibility)
+                .on_press(Message::MouseAccessibility),
+                text(l.t(
+                    "Cambiar el tamaño o el color en Windows puede sustituir el pack en uso.",
+                    "Changing the pointer size or colour in Windows can replace the active pack.",
+                )).size(12).color(app.look.muted)]
+                .spacing(6)
                 .into(),
             )
         }

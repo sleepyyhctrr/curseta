@@ -48,6 +48,27 @@ pub struct Library {
     root: PathBuf,
 }
 
+/// A library addition with its files copied to a private directory.
+pub struct PreparedPack {
+    card: Installed,
+    bodies: Vec<(String, Vec<u8>)>,
+    staging: Staging,
+}
+
+impl PreparedPack {
+    pub fn card(&self) -> &Installed {
+        &self.card
+    }
+}
+
+impl std::fmt::Debug for PreparedPack {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PreparedPack")
+            .field("card", &self.card)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Library {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
@@ -109,6 +130,15 @@ impl Library {
         self.publish(pack, false).map(|(card, _)| card)
     }
 
+    /// The slow part of [`Library::add`], which can be done away from the window. Dropping it leaves nothing behind.
+    pub fn prepare_add(&self, pack: &Pack) -> Result<PreparedPack> {
+        self.stage(pack, false)
+    }
+
+    pub fn commit_add(&self, prepared: PreparedPack) -> Result<Installed> {
+        self.publish_staged(prepared).map(|(card, _)| card)
+    }
+
     pub fn add_concept(
         &self,
         concept: &crate::concept::Concept,
@@ -127,6 +157,10 @@ impl Library {
     }
 
     fn publish(&self, pack: &Pack, made_here: bool) -> Result<(Installed, bool)> {
+        self.publish_staged(self.stage(pack, made_here)?)
+    }
+
+    fn stage(&self, pack: &Pack, made_here: bool) -> Result<PreparedPack> {
         let mut files = BTreeMap::new();
         let mut bodies = Vec::new();
         for (role, pointer) in &pack.pointers {
@@ -156,6 +190,30 @@ impl Library {
         card.folder = self
             .root
             .join(format!("{}-{hash:016x}", slug(&pack.info.name)));
+        let staging = Staging::new(&self.root)?;
+        for (name, body) in &bodies {
+            write_new(&staging.path().join(name), body)?;
+        }
+        if let Some(text) = &pack.license_text {
+            write_new(&staging.path().join("LICENSE.txt"), text.as_bytes())?;
+        }
+        write_new(&staging.path().join(CARD), &description)?;
+        Ok(PreparedPack {
+            card,
+            bodies,
+            staging,
+        })
+    }
+
+    fn publish_staged(&self, prepared: PreparedPack) -> Result<(Installed, bool)> {
+        let PreparedPack {
+            card,
+            bodies,
+            staging,
+        } = prepared;
+        if card.folder.parent() != Some(self.root.as_path()) {
+            return Err(Error::Pack("it is not in this library".into()));
+        }
         let _lock = self.lock()?;
         match card.folder.symlink_metadata() {
             Ok(meta) if files::directory(&meta) => {
@@ -188,14 +246,6 @@ impl Library {
             Err(error) => return Err(Error::io(&card.folder)(error)),
         }
 
-        let staging = Staging::new(&self.root)?;
-        for (name, body) in &bodies {
-            write_new(&staging.path().join(name), body)?;
-        }
-        if let Some(text) = &pack.license_text {
-            write_new(&staging.path().join("LICENSE.txt"), text.as_bytes())?;
-        }
-        write_new(&staging.path().join(CARD), &description)?;
         staging.publish(&card.folder)?;
         Ok((card, true))
     }
@@ -350,6 +400,20 @@ impl Library {
 }
 
 impl Installed {
+    /// Old library cards carry no archive checksum. Compare the stored cursors directly.
+    pub fn has_contents(&self, pack: &Pack) -> bool {
+        self.files.len() == pack.pointers.len()
+            && pack.pointers.iter().all(|(role, pointer)| {
+                self.files.get(role).is_some_and(|name| {
+                    self.file(name)
+                        .and_then(|path| files::read_limited(&path, crate::limits::FILE as u64))
+                        .ok()
+                        .zip(write(pointer).ok())
+                        .is_some_and(|(saved, original)| saved == original)
+                })
+            })
+    }
+
     pub fn made_here(&self) -> bool {
         self.made_here
     }

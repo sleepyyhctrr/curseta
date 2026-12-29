@@ -10,7 +10,11 @@ use iced::advanced::{Clipboard, Layout, Shell, Widget, layout, overlay, renderer
 use iced::{Event, Fill, Length, Point, Rectangle, Renderer, Size, Theme, Vector, mouse, window};
 
 use super::Piece;
-use crate::{Message, art::Faces, picture::Picture};
+use crate::{
+    Message,
+    art::{Face, Faces},
+    picture::Picture,
+};
 
 const TRY_ON_SIDE: f32 = 32.0;
 
@@ -39,13 +43,17 @@ impl TryOn<'_> {
         viewport: &Rectangle,
         cursor: mouse::Cursor,
         unfocused: bool,
-    ) -> Option<(Point, Rectangle)> {
-        if unfocused || self.faces.is_none() {
+    ) -> Option<(Point, Rectangle, &Face)> {
+        if unfocused {
             return None;
         }
+        let each = &self.faces?.each;
         let clip = bounds.intersection(viewport)?;
         let at = cursor.position_over(clip)?;
-        Some((at, clip))
+        let along = (at.x - bounds.x) / bounds.width.max(1.0) * each.len() as f32;
+        // Where there is nothing to draw, the pointer of the system stays.
+        let face = each.get((along as usize).min(each.len() - 1))?.as_ref()?;
+        Some((at, clip, face))
     }
 }
 
@@ -122,25 +130,18 @@ impl Widget<Message, Theme, Renderer> for TryOn<'_> {
                 state.unfocused = false;
                 let now = self
                     .active(layout.bounds(), viewport, cursor, false)
-                    .map(|(at, _)| at);
+                    .map(|(at, ..)| at);
                 redraw = state.last != now;
                 state.last = now;
             }
             Event::Mouse(mouse::Event::CursorLeft) => {
                 redraw = state.last.take().is_some();
             }
-            Event::Mouse(mouse::Event::CursorMoved { .. }) => {
-                state.unfocused = false;
-                let now = self
-                    .active(layout.bounds(), viewport, cursor, false)
-                    .map(|(at, _)| at);
-                redraw = state.last != now;
-                state.last = now;
-            }
-            Event::Mouse(mouse::Event::WheelScrolled { .. }) => {
+            // The hand can go over a window that is behind another one, so only the focus brings it back.
+            Event::Mouse(mouse::Event::CursorMoved { .. } | mouse::Event::WheelScrolled { .. }) => {
                 let now = self
                     .active(layout.bounds(), viewport, cursor, state.unfocused)
-                    .map(|(at, _)| at);
+                    .map(|(at, ..)| at);
                 redraw = state.last != now;
                 state.last = now;
             }
@@ -205,18 +206,11 @@ impl Widget<Message, Theme, Renderer> for TryOn<'_> {
             viewport,
         );
         let unfocused = tree.state.downcast_ref::<TryOnState>().unfocused;
-        let bounds = layout.bounds();
-        let (Some(faces), Some((at, clip))) =
-            (self.faces, self.active(bounds, viewport, cursor, unfocused))
+        let Some((at, clip, (handle, (hx, hy)))) =
+            self.active(layout.bounds(), viewport, cursor, unfocused)
         else {
             return;
         };
-        let count = faces.each.len();
-        let width = bounds.width.max(1.0);
-        let slot = (((at.x - bounds.x) / width) * count as f32)
-            .floor()
-            .clamp(0.0, (count - 1) as f32) as usize;
-        let (handle, (hx, hy)) = &faces.each[slot];
         let dest = Rectangle::new(
             Point::new(at.x - hx * TRY_ON_SIDE, at.y - hy * TRY_ON_SIDE),
             Size::new(TRY_ON_SIDE, TRY_ON_SIDE),
@@ -383,11 +377,11 @@ mod tests {
         Faces {
             strip: blank(),
             each: [
-                (blank(), (0.1, 0.1)),
-                (blank(), (0.5, 0.1)),
-                (blank(), (0.5, 0.5)),
-                (blank(), (0.5, 0.5)),
-                (blank(), (0.5, 0.5)),
+                Some((blank(), (0.1, 0.1))),
+                Some((blank(), (0.5, 0.1))),
+                Some((blank(), (0.5, 0.5))),
+                None,
+                Some((blank(), (0.5, 0.5))),
             ],
         }
     }
@@ -487,6 +481,26 @@ mod tests {
             mouse::Interaction::Hidden
         );
 
+        // Moving over a window without focus neither brings it back nor hides the cursor.
+        let mut shell = Shell::new(&mut messages);
+        widget.update(
+            &mut tree,
+            &Event::Mouse(mouse::Event::CursorMoved {
+                position: Point::new(42.0, 40.0),
+            }),
+            layout,
+            inside,
+            &renderer,
+            &mut clipboard,
+            &mut shell,
+            &viewport,
+        );
+        assert_eq!(shell.redraw_request(), window::RedrawRequest::Wait);
+        assert_ne!(
+            widget.mouse_interaction(&tree, layout, inside, &viewport, &renderer),
+            mouse::Interaction::Hidden
+        );
+
         // Refocusing + CursorLeft restores cursor.
         let mut shell = Shell::new(&mut messages);
         widget.update(
@@ -536,5 +550,86 @@ mod tests {
             no_faces.mouse_interaction(&tree_none, layout, inside, &viewport, &renderer),
             mouse::Interaction::Hidden
         );
+    }
+
+    #[test]
+    fn try_on_draws_the_face_under_the_hand_by_its_grab_point() {
+        use iced::advanced::renderer::Headless as _;
+
+        let colours = [
+            [255, 0, 0, 255],
+            [0, 255, 0, 255],
+            [0, 0, 255, 255],
+            [0, 0, 0, 0],
+            [255, 0, 255, 255],
+        ];
+        // Every face is a full square, but only the first two are not held by the middle.
+        let grabs = [(0.0, 0.0), (0.5, 0.0), (0.5, 0.5), (0.5, 0.5), (0.5, 0.5)];
+        let mut slot = 0;
+        let faces = Faces {
+            strip: Handle::from_rgba(1, 1, vec![0; 4]),
+            each: colours.map(|colour: [u8; 4]| {
+                let handle = Handle::from_rgba(32, 32, colour.repeat(32 * 32));
+                slot += 1;
+                (colour[3] != 0).then_some((handle, grabs[slot - 1]))
+            }),
+        };
+        let size = Size::new(500.0, 100.0);
+        let widget = TryOn {
+            child: space().width(size.width).height(size.height).into(),
+            faces: Some(&faces),
+        };
+        let mut renderer = Renderer::new(iced::Font::DEFAULT, iced::Pixels(16.0));
+        for (slot, (colour, (hx, hy))) in colours.into_iter().zip(grabs).enumerate() {
+            let at = Point::new(slot as f32 * 100.0 + 50.0, 50.0);
+            let tree = Tree::new(&widget as &dyn Widget<Message, Theme, Renderer>);
+            let node = layout::Node::new(size);
+            let viewport = Rectangle::with_size(size);
+            let cursor = mouse::Cursor::Available(at);
+            renderer.reset(viewport);
+            widget.draw(
+                &tree,
+                &mut renderer,
+                &Theme::Dark,
+                &renderer::Style::default(),
+                Layout::new(&node),
+                cursor,
+                &viewport,
+            );
+            let pixels = renderer.screenshot(Size::new(500, 100), 1.0, iced::Color::BLACK);
+            let pixel = |x: f32, y: f32| {
+                let start = (y as usize * 500 + x as usize) * 4;
+                pixels[start..start + 4].to_vec()
+            };
+            let (left, top) = (at.x - hx * TRY_ON_SIDE, at.y - hy * TRY_ON_SIDE);
+            let (right, bottom) = (left + TRY_ON_SIDE, top + TRY_ON_SIDE);
+            let inside = if colour[3] == 0 {
+                vec![0, 0, 0, 255]
+            } else {
+                colour.to_vec()
+            };
+            for (x, y) in [
+                (left + 2.0, top + 2.0),
+                (right - 3.0, top + 2.0),
+                (left + 2.0, bottom - 3.0),
+                (right - 3.0, bottom - 3.0),
+            ] {
+                assert_eq!(pixel(x, y), inside, "face {slot} at {x},{y}");
+            }
+            for (x, y) in [
+                (left - 3.0, at.y),
+                (right + 2.0, at.y),
+                (at.x, top - 3.0),
+                (at.x, bottom + 2.0),
+            ] {
+                assert_eq!(pixel(x, y), [0, 0, 0, 255], "around face {slot}");
+            }
+            assert_eq!(
+                widget.mouse_interaction(&tree, Layout::new(&node), cursor, &viewport, &renderer)
+                    == mouse::Interaction::Hidden,
+                colour[3] != 0,
+                "an empty face keeps the pointer of the system"
+            );
+        }
     }
 }

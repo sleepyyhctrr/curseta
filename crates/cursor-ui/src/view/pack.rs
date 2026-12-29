@@ -118,7 +118,7 @@ pub fn tools(app: &App) -> Piece<'_> {
             .padding([5, 7])
             .style(look.choice(app.backdrop == backdrop))
             .on_press(Message::Backdrop(backdrop));
-        hint(app, face, words, tooltip::Position::Bottom).into()
+        hint(app, face, words, tooltip::Position::Bottom)
     });
     row![
         container(iced::widget::Row::with_children(backs).spacing(2))

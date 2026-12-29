@@ -127,3 +127,38 @@ fn concurrent_imports_publish_one_complete_card() {
         );
     });
 }
+
+#[test]
+fn a_prepared_pack_is_not_in_the_library_until_it_is_committed() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = Library::open(dir.path()).unwrap();
+    let pointer = cursor_core::concept::Concept::sample(Role::Arrow)
+        .draw(&[32])
+        .unwrap();
+    let pack = Pack {
+        info: cursor_core::PackInfo {
+            name: "Sample".into(),
+            ..Default::default()
+        },
+        pointers: std::collections::BTreeMap::from([(Role::Arrow, pointer)]),
+        ..Pack::default()
+    };
+    drop(library.prepare_add(&pack).unwrap());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+
+    let first = library.prepare_add(&pack).unwrap();
+    let second = library.prepare_add(&pack).unwrap();
+    assert!(library.list().unwrap().is_empty());
+    let kept = library.commit_add(first).unwrap();
+    assert_eq!(library.commit_add(second).unwrap(), kept);
+    assert!(kept.has_contents(&pack));
+    assert_eq!(library.list().unwrap(), [kept]);
+
+    let other = tempfile::tempdir().unwrap();
+    let elsewhere = Library::open(other.path()).unwrap();
+    assert!(
+        elsewhere
+            .commit_add(library.prepare_add(&pack).unwrap())
+            .is_err()
+    );
+}

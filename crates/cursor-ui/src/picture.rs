@@ -48,6 +48,7 @@ impl Backdrop {
 }
 
 /// A pointer ready to be shown. The clock says which of its frames is seen.
+#[derive(Debug)]
 pub struct Picture {
     pointer: Pointer,
     round: u64,
