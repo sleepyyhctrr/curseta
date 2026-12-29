@@ -2,11 +2,13 @@
 
 use iced::advanced::widget::operation::{self, Focusable, Outcome, Scrollable};
 use iced::advanced::widget::{Id, Operation, Tree, tree};
-use iced::advanced::{Clipboard, Layout, Shell, Widget, layout, renderer};
+use iced::advanced::{Clipboard, Layout, Shell, Widget, layout, overlay, renderer};
 use iced::keyboard::{self, Key, key::Named};
 use iced::widget::button::Status;
-use iced::widget::scrollable;
-use iced::{Color, Event, Length, Padding, Rectangle, Renderer, Size, Theme, Vector, mouse};
+use iced::widget::{Tooltip, scrollable};
+use iced::{
+    Color, Event, Length, Padding, Rectangle, Renderer, Size, Theme, Vector, mouse, window,
+};
 
 use super::Piece;
 use crate::Message;
@@ -267,6 +269,129 @@ impl<KeyAction: Fn(Named, bool) -> Option<Message>> Widget<Message, Theme, Rende
     }
 }
 
+/// A hint that also opens when its control is reached with the keyboard.
+pub(super) fn hinted(tip: Tooltip<'_, Message>) -> Piece<'_> {
+    iced::Element::new(Hinted { tip })
+}
+
+struct Hinted<'a> {
+    tip: Tooltip<'a, Message>,
+}
+
+impl Widget<Message, Theme, Renderer> for Hinted<'_> {
+    fn tag(&self) -> tree::Tag {
+        self.tip.tag()
+    }
+
+    fn state(&self) -> tree::State {
+        self.tip.state()
+    }
+
+    fn children(&self) -> Vec<Tree> {
+        self.tip.children()
+    }
+
+    fn diff(&self, tree: &mut Tree) {
+        self.tip.diff(tree);
+    }
+
+    fn size(&self) -> Size<Length> {
+        self.tip.size()
+    }
+
+    fn size_hint(&self) -> Size<Length> {
+        self.tip.size_hint()
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        self.tip.layout(tree, renderer, limits)
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        self.tip.operate(tree, layout, renderer, operation);
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        let focused = tree.children.first().is_some_and(|child| {
+            child.tag == tree::Tag::of::<Focus>() && child.state.downcast_ref::<Focus>().0
+        });
+        // The hint only asks where the hand is. With the focus here, it is told that it is over the control. Clicks
+        // keep their real place, so they cannot press it.
+        let looking = matches!(
+            event,
+            Event::Window(window::Event::RedrawRequested(_))
+                | Event::Mouse(mouse::Event::CursorMoved { .. } | mouse::Event::CursorLeft)
+        );
+        let shown = layout.bounds().intersection(viewport);
+        let cursor = match shown {
+            Some(shown) if focused && looking => mouse::Cursor::Available(shown.center()),
+            _ => cursor,
+        };
+        self.tip.update(
+            tree, event, layout, cursor, renderer, clipboard, shell, viewport,
+        );
+    }
+
+    fn mouse_interaction(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &Renderer,
+    ) -> mouse::Interaction {
+        self.tip
+            .mouse_interaction(tree, layout, cursor, viewport, renderer)
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        self.tip
+            .draw(tree, renderer, theme, style, layout, cursor, viewport);
+    }
+
+    fn overlay<'b>(
+        &'b mut self,
+        tree: &'b mut Tree,
+        layout: Layout<'b>,
+        renderer: &Renderer,
+        viewport: &Rectangle,
+        translation: Vector,
+    ) -> Option<overlay::Element<'b, Message, Theme, Renderer>> {
+        self.tip
+            .overlay(tree, layout, renderer, viewport, translation)
+    }
+}
+
 pub(crate) fn search() -> iced::Task<Message> {
     iced::advanced::widget::operate(operation::focusable::unfocus::<()>())
         .discard()
@@ -388,5 +513,60 @@ impl Operation for Place {
             ))),
             None => Outcome::None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use iced::widget::{space, tooltip};
+
+    #[test]
+    fn a_hint_opens_with_the_focus_and_does_not_press() {
+        struct NoClipboard;
+        impl Clipboard for NoClipboard {
+            fn read(&self, _: iced::advanced::clipboard::Kind) -> Option<String> {
+                None
+            }
+            fn write(&mut self, _: iced::advanced::clipboard::Kind, _: String) {}
+        }
+        let renderer = Renderer::new(iced::Font::DEFAULT, iced::Pixels(16.0));
+        let face = button(space().width(30).height(30)).on_press(Message::Quiet);
+        let mut hint = hinted(tooltip(face, "Ámbar", tooltip::Position::Top));
+        let mut tree = Tree::new(&hint);
+        let viewport = Rectangle::with_size(Size::new(200.0, 200.0));
+        let limits = layout::Limits::new(Size::ZERO, viewport.size());
+        let node = hint.as_widget_mut().layout(&mut tree, &renderer, &limits);
+        let mut messages = Vec::new();
+        let mut open = |tree: &mut Tree, event: Event| {
+            hint.as_widget_mut().update(
+                tree,
+                &event,
+                Layout::new(&node),
+                mouse::Cursor::Available(iced::Point::new(150.0, 150.0)),
+                &renderer,
+                &mut NoClipboard,
+                &mut Shell::new(&mut messages),
+                &viewport,
+            );
+            hint.as_widget_mut()
+                .overlay(tree, Layout::new(&node), &renderer, &viewport, Vector::ZERO)
+                .is_some()
+        };
+        let drawn = || Event::Window(window::Event::RedrawRequested(std::time::Instant::now()));
+        assert!(!open(&mut tree, drawn()));
+        tree.children[0].state.downcast_mut::<Focus>().focus();
+        assert!(open(&mut tree, drawn()));
+        // Moving the hand somewhere else does not close it, and a click there does.
+        let position = iced::Point::new(150.0, 150.0);
+        assert!(open(
+            &mut tree,
+            Event::Mouse(mouse::Event::CursorMoved { position })
+        ));
+        let left = mouse::Button::Left;
+        open(&mut tree, Event::Mouse(mouse::Event::ButtonPressed(left)));
+        open(&mut tree, Event::Mouse(mouse::Event::ButtonReleased(left)));
+        assert!(!open(&mut tree, drawn()));
+        assert!(messages.is_empty());
     }
 }

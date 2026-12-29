@@ -2,18 +2,27 @@
 
 use cursor_core::Role;
 use cursor_core::library::Installed;
-use iced::widget::{Row, column, container, grid, image, row, space, text};
+use iced::widget::{Row, column, container, grid, image, row, space};
 use iced::{Center, Fill, Shrink};
 
 use super::focus::button;
-use super::{GAP, PACK, Piece, action, empty, heading, search, sheet, short, sign};
+use super::{GAP, PACK, Piece, action, empty, heading, search, sheet, short, sign, txt};
 use crate::{App, Message, Page};
 
 pub fn page(app: &App) -> Piece<'_> {
     let l = app.lang;
     if app.packs.is_empty() {
-        let get = action(app, '\u{E774}', l.t("Descubrir packs", "Discover packs"))
-            .on_press(Message::Go(Page::Catalogue));
+        let get = if app.has_collection() {
+            action(
+                app,
+                '\u{E80A}',
+                l.t("Ver cursores incluidos", "Browse included cursors"),
+            )
+            .on_press(Message::Go(Page::Gallery))
+        } else {
+            action(app, '\u{E774}', l.t("Descubrir packs", "Discover packs"))
+                .on_press(Message::Go(Page::Catalogue))
+        };
         return empty(
             app,
             &[Role::Wait, Role::Arrow, Role::Hand],
@@ -71,12 +80,18 @@ fn tile<'a>(app: &'a App, i: usize, pack: &'a Installed) -> Piece<'a> {
     let worn = Some(&pack.folder) == app.worn.as_ref();
     // Only what is known. An author that is missing is told in the inspector, where there is something to do about it.
     let below: Piece = if worn {
-        row![sign('\u{E73E}', 11), text(l.t("En uso", "In use")).size(12)]
-            .spacing(5)
-            .align_y(Center)
-            .into()
+        row![
+            sign('\u{E73E}', 11),
+            txt(app, l.t("En uso", "In use")).size(12)
+        ]
+        .spacing(5)
+        .align_y(Center)
+        .into()
     } else if let Some(author) = &pack.info.author {
-        text(short(author, 28)).size(12).color(look.quiet).into()
+        txt(app, short(author, 28))
+            .size(12)
+            .color(look.quiet)
+            .into()
     } else {
         space().into()
     };
@@ -85,7 +100,7 @@ fn tile<'a>(app: &'a App, i: usize, pack: &'a Installed) -> Piece<'a> {
         ..container::Style::default()
     });
     let words = column![
-        text(short(&pack.info.name, 46))
+        txt(app, short(&pack.info.name, 46))
             .size(13)
             .align_x(Center)
             .width(Fill),

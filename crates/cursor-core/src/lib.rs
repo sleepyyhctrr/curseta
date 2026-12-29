@@ -6,6 +6,7 @@
 pub mod ani;
 pub mod archive;
 pub mod catalogue;
+pub mod collection;
 pub mod concept;
 pub mod cur;
 mod error;
@@ -21,12 +22,14 @@ pub mod linux_theme;
 pub mod pack;
 pub mod role;
 pub mod system;
+mod together;
 pub mod xcursor;
 
 pub use error::{Error, Result};
 pub use image::{Frame, Image, Pointer, Step};
 pub use pack::{Credit, Pack, PackInfo};
 pub use role::Role;
+pub use together::together;
 
 /// What a file or a pack may hold. A pack comes from strangers.
 pub mod limits {
@@ -52,6 +55,15 @@ pub(crate) fn read_with(data: &[u8], budget: &mut image::Budget) -> Result<Point
         xcursor::read_with(data, budget)
     } else {
         cur::read_with(data, budget)
+    }
+}
+
+/// Its first frame, still, after checking the whole file as [`read`] does.
+pub fn read_first(data: &[u8]) -> Result<Pointer> {
+    if data.starts_with(b"RIFF") {
+        ani::read_first(data)
+    } else {
+        read(data).map(Pointer::into_first)
     }
 }
 

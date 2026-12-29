@@ -32,6 +32,8 @@ pub struct PackDetails {
 const CARD: &str = "pack.json";
 /// The card of a pack that was taken out. Its files stay, because the history may lead back to them.
 const OUT: &str = "removed.json";
+/// Whoever prepares a pack holds this file, shared with the others. If nobody does, what is half made was abandoned.
+const PREPARING: &str = ".preparing";
 
 /// Where everything is kept. Who came when the application was called Curseta goes on with that folder: the desktop and the
 /// history have paths inside of it, and moving it would break them.
@@ -48,11 +50,79 @@ pub struct Library {
     root: PathBuf,
 }
 
+/// A library addition with its files copied to a private directory.
+pub struct PreparedPack {
+    card: Installed,
+    bodies: Vec<(String, Vec<u8>)>,
+    staging: Staging,
+    preparing: std::fs::File,
+}
+
+impl PreparedPack {
+    pub fn card(&self) -> &Installed {
+        &self.card
+    }
+}
+
+impl std::fmt::Debug for PreparedPack {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PreparedPack")
+            .field("card", &self.card)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Library {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
         std::fs::create_dir_all(&root).map_err(Error::io(&root))?;
-        Ok(Self { root })
+        let library = Self { root };
+        library.sweep();
+        Ok(library)
+    }
+
+    /// Removes what was being prepared when a program died. It never waits: with another window at work, it is left
+    /// for the next time.
+    fn sweep(&self) {
+        let abandoned = || -> Vec<PathBuf> {
+            std::fs::read_dir(&self.root)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|entry| entry.file_name().to_string_lossy().starts_with(".staging-"))
+                .map(|entry| entry.path())
+                .filter(|path| {
+                    path.symlink_metadata()
+                        .is_ok_and(|meta| files::directory(&meta))
+                })
+                .collect()
+        };
+        if abandoned().is_empty() {
+            return;
+        }
+        if let Ok(alone) = self.preparing()
+            && alone.try_lock().is_ok()
+        {
+            for folder in abandoned() {
+                let _ = std::fs::remove_dir_all(folder);
+            }
+        }
+    }
+
+    fn preparing(&self) -> Result<std::fs::File> {
+        let path = self.root.join(PREPARING);
+        std::fs::File::options()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(&path)
+            .map_err(Error::io(&path))
+    }
+
+    /// Does something else that has to take turns with the other windows.
+    pub fn locked<T>(&self, edit: impl FnOnce() -> Result<T>) -> Result<T> {
+        let _lock = self.lock()?;
+        edit()
     }
 
     /// Check that the selected card is still visible and has the same contents.
@@ -109,6 +179,15 @@ impl Library {
         self.publish(pack, false).map(|(card, _)| card)
     }
 
+    /// The slow part of [`Library::add`], which can be done away from the window. Dropping it leaves nothing behind.
+    pub fn prepare_add(&self, pack: &Pack) -> Result<PreparedPack> {
+        self.stage(pack, false)
+    }
+
+    pub fn commit_add(&self, prepared: PreparedPack) -> Result<Installed> {
+        self.publish_staged(prepared).map(|(card, _)| card)
+    }
+
     pub fn add_concept(
         &self,
         concept: &crate::concept::Concept,
@@ -127,6 +206,10 @@ impl Library {
     }
 
     fn publish(&self, pack: &Pack, made_here: bool) -> Result<(Installed, bool)> {
+        self.publish_staged(self.stage(pack, made_here)?)
+    }
+
+    fn stage(&self, pack: &Pack, made_here: bool) -> Result<PreparedPack> {
         let mut files = BTreeMap::new();
         let mut bodies = Vec::new();
         for (role, pointer) in &pack.pointers {
@@ -156,6 +239,36 @@ impl Library {
         card.folder = self
             .root
             .join(format!("{}-{hash:016x}", slug(&pack.info.name)));
+        let preparing = self.preparing()?;
+        preparing
+            .lock_shared()
+            .map_err(Error::io(self.root.join(PREPARING)))?;
+        let staging = Staging::new(&self.root)?;
+        for (name, body) in &bodies {
+            write_new(&staging.path().join(name), body)?;
+        }
+        if let Some(text) = &pack.license_text {
+            write_new(&staging.path().join("LICENSE.txt"), text.as_bytes())?;
+        }
+        write_new(&staging.path().join(CARD), &description)?;
+        Ok(PreparedPack {
+            card,
+            bodies,
+            staging,
+            preparing,
+        })
+    }
+
+    fn publish_staged(&self, prepared: PreparedPack) -> Result<(Installed, bool)> {
+        let PreparedPack {
+            card,
+            bodies,
+            staging,
+            preparing: _preparing,
+        } = prepared;
+        if card.folder.parent() != Some(self.root.as_path()) {
+            return Err(Error::Pack("it is not in this library".into()));
+        }
         let _lock = self.lock()?;
         match card.folder.symlink_metadata() {
             Ok(meta) if files::directory(&meta) => {
@@ -188,14 +301,6 @@ impl Library {
             Err(error) => return Err(Error::io(&card.folder)(error)),
         }
 
-        let staging = Staging::new(&self.root)?;
-        for (name, body) in &bodies {
-            write_new(&staging.path().join(name), body)?;
-        }
-        if let Some(text) = &pack.license_text {
-            write_new(&staging.path().join("LICENSE.txt"), text.as_bytes())?;
-        }
-        write_new(&staging.path().join(CARD), &description)?;
         staging.publish(&card.folder)?;
         Ok((card, true))
     }
@@ -350,6 +455,20 @@ impl Library {
 }
 
 impl Installed {
+    /// Old library cards carry no archive checksum. Compare the stored cursors directly.
+    pub fn has_contents(&self, pack: &Pack) -> bool {
+        self.files.len() == pack.pointers.len()
+            && pack.pointers.iter().all(|(role, pointer)| {
+                self.files.get(role).is_some_and(|name| {
+                    self.file(name)
+                        .and_then(|path| files::read_limited(&path, crate::limits::FILE as u64))
+                        .ok()
+                        .zip(write(pointer).ok())
+                        .is_some_and(|(saved, original)| saved == original)
+                })
+            })
+    }
+
     pub fn made_here(&self) -> bool {
         self.made_here
     }
@@ -413,18 +532,23 @@ impl Installed {
         crate::read(&files::read_limited(&path, crate::limits::FILE as u64).ok()?).ok()
     }
 
+    /// The first moment of one of its pointers. The rest are checked too, one by one and without keeping them.
+    pub fn first_moment(&self, role: Role) -> Option<crate::Pointer> {
+        let path = self.file(self.files.get(&role)?).ok()?;
+        crate::read_first(&files::read_limited(&path, crate::limits::FILE as u64).ok()?).ok()
+    }
+
     /// Reads its pointers again, to show them.
     pub fn pointers(&self) -> Result<BTreeMap<Role, crate::Pointer>> {
-        self.files
-            .iter()
-            .map(|(role, name)| {
-                let path = self.file(name)?;
-                Ok((
-                    *role,
-                    crate::read(&files::read_limited(&path, crate::limits::FILE as u64)?)?,
-                ))
-            })
-            .collect()
+        let files: Vec<_> = self.files.iter().collect();
+        crate::together::try_together(&files, |(role, name)| {
+            let path = self.file(name)?;
+            Ok((
+                **role,
+                crate::read(&files::read_limited(&path, crate::limits::FILE as u64)?)?,
+            ))
+        })
+        .map(|pointers| pointers.into_iter().collect())
     }
 
     /// What Windows has to have for this pack. A role that the pack does not bring gets the one of Windows, so that two packs

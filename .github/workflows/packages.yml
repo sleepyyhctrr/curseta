@@ -1,0 +1,179 @@
+name: Packages
+# Builds and tests the packages. It never publishes: a release is made from the artifact of a green run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+env:
+  CARGO_INCREMENTAL: 0
+jobs:
+  packs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches the version
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          echo "Cargo.toml: $version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "The tag $GITHUB_REF_NAME is not v$version" >&2
+            exit 1
+          fi
+      # packs.py checks the SHA-256 of every download, also of those that come from the cache.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/packs-cache
+          key: packs-${{ hashFiles('presets/packs.json') }}
+          restore-keys: packs-
+      - name: Build the packs
+        env:
+          PUNTEROLA_PACKS_CACHE: ${{ runner.temp }}/packs-cache
+        run: |
+          cargo build --locked --release -p cursor-cli
+          # gnu.org often does not answer. Ubuntu ships the same text, and the cache is keyed by checksum.
+          gpl=/usr/share/common-licenses/GPL-3
+          mkdir -p "$PUNTEROLA_PACKS_CACHE"
+          cp "$gpl" "$PUNTEROLA_PACKS_CACHE/$(sha256sum "$gpl" | cut -d ' ' -f 1)"
+          for attempt in 1 2 3; do
+            if python3 scripts/packs.py --cli target/release/punterola; then exit 0; fi
+            echo "Attempt $attempt failed" >&2
+            sleep 10
+          done
+          exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packs
+          path: packs/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The same MinGW build that is used by hand, so the Windows runner only packages and tests.
+  windows-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare MinGW
+        run: |
+          rust=$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')
+          docker build --build-arg "RUST_VERSION=$rust" -t punterola-windows - < packaging/Dockerfile.windows
+      - name: Build the programs
+        run: |
+          mkdir binaries
+          docker run --rm --init --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$PWD,dst=/src,readonly" \
+            --mount "type=bind,src=$PWD/binaries,dst=/out" \
+            -e HOME=/tmp -e CARGO_HOME=/tmp/cargo -e PUNTEROLA_WORK=/tmp -e CARGO_INCREMENTAL \
+            punterola-windows bash /src/packaging/build-windows.sh /src /out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-binaries
+          path: binaries/
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    needs: [packs, windows-build]
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packs
+          path: packs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-binaries
+          path: binaries
+      - name: Package
+        run: ./packaging/package-windows.ps1 -Packs packs -Output dist -Binaries binaries
+      - name: Start the portable copy
+        run: ./packaging/test-windows.ps1 -Packs packs -Dist dist -Kind portable
+      - name: Install, start and uninstall
+        run: ./packaging/test-windows.ps1 -Packs packs -Dist dist -Kind setup
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    needs: packs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packs
+          path: packs
+      - name: Package
+        run: PUNTEROLA_WORK=$RUNNER_TEMP bash packaging/package-linux.sh packs dist HEAD
+      - name: .deb on Debian 12
+        run: bash packaging/test-linux.sh packs dist debian:12-slim deb
+      - name: .deb on Ubuntu 24.04
+        run: bash packaging/test-linux.sh packs dist ubuntu:24.04 deb
+      - name: .rpm on Fedora 43
+        run: bash packaging/test-linux.sh packs dist fedora:43 rpm
+      - name: AppImage, extracted
+        run: bash packaging/test-linux.sh packs dist ubuntu:24.04 appimage
+      - name: .tar.gz
+        run: bash packaging/test-linux.sh packs dist ubuntu:24.04 tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only what passed every test gets here: this is the artifact to publish.
+  release-files:
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "*-packages"
+          path: dist
+          merge-multiple: true
+      - name: One SHA256SUMS for all
+        run: |
+          export LC_ALL=C
+          cd dist
+          cat SHA256SUMS-windows-x64.txt SHA256SUMS-linux-x64.txt | tr -d '\r' | sort -k 2 > ../SHA256SUMS
+          rm SHA256SUMS-windows-x64.txt SHA256SUMS-linux-x64.txt
+          sha256sum --strict -c ../SHA256SUMS
+          for end in windows-x64-setup.exe windows-x64-portable.zip linux-x64.{AppImage,deb,rpm,tar.gz}; do
+            [[ $(grep -cE "  Punterola-[0-9.]+-$end\$" ../SHA256SUMS) == 1 ]] || { echo "Missing: $end" >&2; exit 1; }
+          done
+          diff <(cut -d ' ' -f 3 ../SHA256SUMS) <(printf '%s\n' *)
+          mv ../SHA256SUMS .
+          { echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: punterola-packages
+          path: dist/
+          if-no-files-found: error

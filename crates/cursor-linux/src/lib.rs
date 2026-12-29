@@ -127,6 +127,7 @@ pub struct LinuxPointers {
     desktop: Desktop,
     /// KDE has to be told, and only when something of it was written.
     tell_kde: bool,
+    xfce: setting::XfceCache,
 }
 
 impl LinuxPointers {
@@ -139,15 +140,14 @@ impl LinuxPointers {
                 setting::kde_program(&around, "kreadconfig")?;
                 setting::kde_program(&around, "kwriteconfig")?;
             }
-            Desktop::Xfce => {
-                setting::Setting::Xfce.read(&around)?;
-            }
+            Desktop::Xfce => setting::can_write_xfce(&around)?,
             Desktop::Default => themes::default_is_read(&around)?,
         }
         Ok(Self {
             around,
             desktop,
             tell_kde: false,
+            xfce: setting::XfceCache::default(),
         })
     }
 
@@ -179,7 +179,12 @@ impl PointerSystem for LinuxPointers {
     fn read(&self, names: &[&str]) -> Result<State> {
         names
             .iter()
-            .map(|name| Ok(((*name).to_owned(), Setting::of(name)?.read(&self.around)?)))
+            .map(|name| {
+                Ok((
+                    (*name).to_owned(),
+                    Setting::of(name)?.read(&self.around, &self.xfce)?,
+                ))
+            })
             .collect()
     }
 
@@ -187,10 +192,11 @@ impl PointerSystem for LinuxPointers {
         let key = match self.desktop {
             Desktop::Gsettings(schema) => setting::gsettings_size_name(schema),
             Desktop::Kde => setting::KDE_SIZE_NAME.to_owned(),
-            Desktop::Xfce | Desktop::Default => return None,
+            Desktop::Xfce => setting::XFCE_SIZE_NAME.to_owned(),
+            Desktop::Default => return None,
         };
         let setting = Setting::of(&key).ok()?;
-        let value = setting.read(&self.around).ok()?;
+        let value = setting.read(&self.around, &self.xfce).ok()?;
         if !setting.accepts(&value) {
             return None;
         }
@@ -239,6 +245,7 @@ impl PointerSystem for LinuxPointers {
         for (setting, value) in settings {
             self.tell_kde |= matches!(setting, Setting::Kde | Setting::KdeSize);
             setting.write(&self.around, value)?;
+            self.xfce.remember_write(setting, value);
         }
         Ok(())
     }

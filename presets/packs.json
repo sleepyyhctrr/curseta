@@ -1,0 +1,740 @@
+{
+  "format": 1,
+  "families": [
+    {
+      "id": "bibata-modern",
+      "family": "Bibata Modern",
+      "author": "Abdulkaiz Khatri",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/ful1e5/Bibata_Cursor",
+      "style": "minimal",
+      "revision": "v2.0.7 / 35ccfe209a808e40d6c2ca60a46cbe4faf68b690",
+      "sources": "https://github.com/ful1e5/Bibata_Cursor/tree/35ccfe209a808e40d6c2ca60a46cbe4faf68b690",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/Bibata_Cursor/35ccfe209a808e40d6c2ca60a46cbe4faf68b690/LICENSE",
+          "sha256": "fe92c7ac268ce17193b98298336d3793a843a94eba9efc7ad112f9f48ad9b214"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bibata-modern-ice",
+          "variant": "Ice",
+          "swatch": "#ececec",
+          "root": "Bibata-Modern-Ice-Regular-Windows",
+          "download": {
+            "url": "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Ice-Windows.zip",
+            "sha256": "0045e40324da5b540b3bee260f53d0792df62be9cdef91655a024ae9f151bd04"
+          }
+        },
+        {
+          "id": "bibata-modern-classic",
+          "variant": "Classic",
+          "swatch": "#202020",
+          "root": "Bibata-Modern-Classic-Regular-Windows",
+          "download": {
+            "url": "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic-Windows.zip",
+            "sha256": "b98eca4077d6e7796ff7e710e4d220ca13439f1118160d1e7b3db9e91fdec2be"
+          }
+        },
+        {
+          "id": "bibata-modern-amber",
+          "variant": "Amber",
+          "swatch": "#ffad32",
+          "root": "Bibata-Modern-Amber-Regular-Windows",
+          "download": {
+            "url": "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Amber-Windows.zip",
+            "sha256": "5151e0f8648d00fb734fea501def12b5cc1fbc65ba12a6e28db2e1295ebf8961"
+          }
+        }
+      ]
+    },
+    {
+      "id": "catppuccin",
+      "family": "Catppuccin",
+      "author": "Catppuccin contributors; Alexey Varfolomeev; Kylie",
+      "license": "GPL-2.0-only",
+      "page": "https://github.com/catppuccin/cursors",
+      "style": "colourful",
+      "revision": "v2.0.0 / a7eb08527dcce01010fa0ec46fa2bc4c3154f0d4",
+      "sources": "https://github.com/catppuccin/cursors/tree/a7eb08527dcce01010fa0ec46fa2bc4c3154f0d4",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/catppuccin/cursors/a7eb08527dcce01010fa0ec46fa2bc4c3154f0d4/LICENSE",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/catppuccin/cursors/a7eb08527dcce01010fa0ec46fa2bc4c3154f0d4/AUTHORS",
+          "sha256": "1b38e018ca2d884bf4fada7d48b670481d360f5678365377aa73c2e9794ddf37"
+        }
+      ],
+      "credits": "Volantes Cursors by Alexey Varfolomeev, https://github.com/varlesh/volantes-cursors",
+      "variants": [
+        {
+          "id": "catppuccin-mocha-pink",
+          "variant": "Mocha Pink",
+          "swatch": "#f5c2e7",
+          "root": "catppuccin-mocha-pink-cursors",
+          "download": {
+            "url": "https://github.com/catppuccin/cursors/releases/download/v2.0.0/catppuccin-mocha-pink-cursors.zip",
+            "sha256": "095c4e3d645a6717a055c72d7104d713cc0db1df2d8829dd9615d55118879247"
+          }
+        },
+        {
+          "id": "catppuccin-frappe-peach",
+          "variant": "Frappé Peach",
+          "swatch": "#ef9f76",
+          "root": "catppuccin-frappe-peach-cursors",
+          "download": {
+            "url": "https://github.com/catppuccin/cursors/releases/download/v2.0.0/catppuccin-frappe-peach-cursors.zip",
+            "sha256": "623bddd35efc2c8aa4ef69df81bb4360a464bdd5b54d418416ddf5817eceb762"
+          }
+        },
+        {
+          "id": "catppuccin-latte-lavender",
+          "variant": "Latte Lavender",
+          "swatch": "#7287fd",
+          "root": "catppuccin-latte-lavender-cursors",
+          "download": {
+            "url": "https://github.com/catppuccin/cursors/releases/download/v2.0.0/catppuccin-latte-lavender-cursors.zip",
+            "sha256": "aafeaf85253e561b3ce7d00f8b846c80aca99b4f13fdfc7a2eda242a2cc2cbdb"
+          }
+        },
+        {
+          "id": "catppuccin-macchiato-blue",
+          "variant": "Macchiato Blue",
+          "swatch": "#8aadf4",
+          "root": "catppuccin-macchiato-blue-cursors",
+          "download": {
+            "url": "https://github.com/catppuccin/cursors/releases/download/v2.0.0/catppuccin-macchiato-blue-cursors.zip",
+            "sha256": "4c66fba0272661f03dee2e5ffefd1829e1a94625781237804bc791ca5a781c42"
+          }
+        }
+      ]
+    },
+    {
+      "id": "banana",
+      "family": "Banana",
+      "author": "Abdulkaiz Khatri",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/ful1e5/banana-cursor",
+      "style": "playful",
+      "revision": "v2.0.0 / a6d55c390ce8889717799a220c154f2343dd776c",
+      "sources": "https://github.com/ful1e5/banana-cursor/tree/a6d55c390ce8889717799a220c154f2343dd776c",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/banana-cursor/a6d55c390ce8889717799a220c154f2343dd776c/LICENSE",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        }
+      ],
+      "variants": [
+        {
+          "id": "banana-yellow",
+          "variant": "Yellow",
+          "swatch": "#f6d54d",
+          "root": "Banana",
+          "download": {
+            "url": "https://github.com/ful1e5/banana-cursor/releases/download/v2.0.0/Banana.tar.xz",
+            "sha256": "9d2c4003315b3fc39b47c52dbfd6211d499db154b0fbb1c3c4dd9c0023561bf0"
+          }
+        },
+        {
+          "id": "banana-blue",
+          "variant": "Blue",
+          "swatch": "#6fa4ff",
+          "root": "Banana-Blue",
+          "download": {
+            "url": "https://github.com/ful1e5/banana-cursor/releases/download/v2.0.0/Banana-Blue.tar.xz",
+            "sha256": "9a94ebbe062231f6a631e6edcad6346cba2e49b68fdea12a3fca6008597ec4f4"
+          }
+        },
+        {
+          "id": "banana-green",
+          "variant": "Green",
+          "swatch": "#7dc974",
+          "root": "Banana-Green",
+          "download": {
+            "url": "https://github.com/ful1e5/banana-cursor/releases/download/v2.0.0/Banana-Green.tar.xz",
+            "sha256": "b920ba737e106d77f0ead57f8053607bd2182442fb2712756a62c5701af51f9f"
+          }
+        },
+        {
+          "id": "banana-red",
+          "variant": "Red",
+          "swatch": "#f97b71",
+          "root": "Banana-Red",
+          "download": {
+            "url": "https://github.com/ful1e5/banana-cursor/releases/download/v2.0.0/Banana-Red.tar.xz",
+            "sha256": "39858505f3bf64e065e6090d30b5c0f8242c05b95bc91dd46ec9132a4fc1526c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "phinger",
+      "family": "Phinger",
+      "author": "Philipp Schaffrath",
+      "license": "CC-BY-SA-4.0",
+      "page": "https://github.com/phisch/phinger-cursors",
+      "style": "minimal",
+      "revision": "v2.2 / d8196cd133e5c168adbc84838da673ca0b8593b5",
+      "sources": "https://github.com/phisch/phinger-cursors/tree/d8196cd133e5c168adbc84838da673ca0b8593b5",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/phisch/phinger-cursors/d8196cd133e5c168adbc84838da673ca0b8593b5/LICENSE",
+          "sha256": "87a816969906840bf7af8d4d01cdfad4741b18946365e1f286007935509f2edb"
+        }
+      ],
+      "variants": [
+        {
+          "id": "phinger-dark",
+          "variant": "Dark",
+          "swatch": "#262626",
+          "root": "phinger-cursors-dark",
+          "download": {
+            "url": "https://github.com/phisch/phinger-cursors/releases/download/v2.2/phinger-cursors-variants.tar.bz2",
+            "sha256": "46d4cfc30a38c19cada3339027b5a78f7b0bf74f3220eba7001c4fdd9d5a6e56"
+          }
+        },
+        {
+          "id": "phinger-light",
+          "variant": "Light",
+          "swatch": "#f6f6f6",
+          "root": "phinger-cursors-light",
+          "download": {
+            "url": "https://github.com/phisch/phinger-cursors/releases/download/v2.2/phinger-cursors-variants.tar.bz2",
+            "sha256": "46d4cfc30a38c19cada3339027b5a78f7b0bf74f3220eba7001c4fdd9d5a6e56"
+          }
+        }
+      ]
+    },
+    {
+      "id": "retrosmart",
+      "family": "Retrosmart",
+      "author": "Manuel Domínguez López; useless-anvil",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/useless-anvil/retrosmart-cursor",
+      "style": "pixel",
+      "revision": "v2.0.3 / 1bb39e8681afae659fc46a47a9a938de147b85b9",
+      "sources": "https://github.com/useless-anvil/retrosmart-cursor/tree/1bb39e8681afae659fc46a47a9a938de147b85b9",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/useless-anvil/retrosmart-cursor/1bb39e8681afae659fc46a47a9a938de147b85b9/LICENSE",
+          "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/useless-anvil/retrosmart-cursor/1bb39e8681afae659fc46a47a9a938de147b85b9/AUTHORS",
+          "sha256": "71697f8c83599d1a03b37b22521cf98920f6db502f8156f41c1a59d709a4fff0"
+        }
+      ],
+      "credits": "Retrosmart X11 Cursors by Manuel Domínguez López, https://github.com/mdomlop/retrosmart-x11-cursors",
+      "variants": [
+        {
+          "id": "retrosmart-classic",
+          "variant": "Classic",
+          "swatch": "#191919",
+          "root": "retrosmart-xcursor-cur-font-classic",
+          "download": {
+            "url": "https://github.com/useless-anvil/retrosmart-cursor/releases/download/v2.0.3/retrosmart-cursor-classic-v2.0.3-linux.tar.gz",
+            "sha256": "cb6a52d9b71119f7331d21bd9a9db760843c852978b7605f92668803b7c4cd5e"
+          }
+        },
+        {
+          "id": "retrosmart-white",
+          "variant": "White",
+          "swatch": "#f8f8f8",
+          "root": "retrosmart-xcursor-cur-font-white",
+          "download": {
+            "url": "https://github.com/useless-anvil/retrosmart-cursor/releases/download/v2.0.3/retrosmart-cursor-classic-v2.0.3-linux.tar.gz",
+            "sha256": "cb6a52d9b71119f7331d21bd9a9db760843c852978b7605f92668803b7c4cd5e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rose-pine",
+      "family": "Rosé Pine",
+      "author": "Rosé Pine contributors; Abdulkaiz Khatri",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/rose-pine/cursors",
+      "style": "colourful",
+      "revision": "v1.1.0 / 529d313bcd5eea76fc57e6857c0dede48dbcdeca",
+      "sources": "https://github.com/rose-pine/cursors/tree/529d313bcd5eea76fc57e6857c0dede48dbcdeca",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/rose-pine/cursors/529d313bcd5eea76fc57e6857c0dede48dbcdeca/LICENSE",
+          "sha256": "328c8a3965cff051e749328477bf30866c53be0d356035c4ea546cf373361cbd"
+        }
+      ],
+      "credits": "BreezeX by Abdulkaiz Khatri, https://github.com/ful1e5/BreezeX_Cursor",
+      "variants": [
+        {
+          "id": "rose-pine-main",
+          "variant": "Main",
+          "swatch": "#e0def4",
+          "root": "BreezeX-RosePine-Linux",
+          "download": {
+            "url": "https://github.com/rose-pine/cursors/releases/download/v1.1.0/BreezeX-RosePine-Linux.tar.xz",
+            "sha256": "b330d59ce8e0e460209f638a97ce772b78d9e6b56ccf63c8a50e9d941289a1af"
+          }
+        },
+        {
+          "id": "rose-pine-dawn",
+          "variant": "Dawn",
+          "swatch": "#907aa9",
+          "root": "BreezeX-RosePineDawn-Linux",
+          "download": {
+            "url": "https://github.com/rose-pine/cursors/releases/download/v1.1.0/BreezeX-RosePineDawn-Linux.tar.xz",
+            "sha256": "85a9dfc31f68a13d536e67200abeb72956300b5388cd3c239b1ce2e198dcadd8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "capitaine",
+      "family": "Capitaine",
+      "author": "Keefer Rourke and contributors",
+      "license": "LGPL-3.0-or-later",
+      "page": "https://github.com/keeferrourke/capitaine-cursors",
+      "style": "classic",
+      "revision": "r4 / d15adfb8e1c095cc08ec96f4ffdc3e37f2875e94 (Arch Linux ARM package 4-1)",
+      "sources": "https://github.com/keeferrourke/capitaine-cursors/tree/d15adfb8e1c095cc08ec96f4ffdc3e37f2875e94",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/keeferrourke/capitaine-cursors/d15adfb8e1c095cc08ec96f4ffdc3e37f2875e94/COPYING",
+          "sha256": "d4ae93fd33a12e778bca17b9591f4b7cb5916267f432edcba746c528d270746f"
+        },
+        {
+          "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        }
+      ],
+      "credits": "KDE Breeze cursor theme by the KDE Visual Design Group, https://invent.kde.org/plasma/breeze",
+      "variants": [
+        {
+          "id": "capitaine",
+          "variant": "",
+          "swatch": "#333333",
+          "root": "usr/share/icons/capitaine-cursors",
+          "download": {
+            "url": "https://distro.ibiblio.org/manjaro/pool/sync-arm/capitaine-cursors-4-1-any.pkg.tar.xz",
+            "sha256": "1841c3d956d42a2eb0520ac7f8aea5141cdbcad346d6a1fe442da4eadff5c687"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dracula",
+      "family": "Dracula",
+      "author": "Dracula Theme contributors",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/dracula/gtk",
+      "style": "colourful",
+      "revision": "v4.0.0 / f9fbda87504e284fe458bd10e9f1f6532b378c4e",
+      "sources": "https://github.com/dracula/gtk/tree/f9fbda87504e284fe458bd10e9f1f6532b378c4e",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/dracula/gtk/f9fbda87504e284fe458bd10e9f1f6532b378c4e/LICENSE",
+          "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+        }
+      ],
+      "variants": [
+        {
+          "id": "dracula",
+          "variant": "",
+          "swatch": "#bd93f9",
+          "root": "Dracula-cursors",
+          "download": {
+            "url": "https://github.com/dracula/gtk/releases/download/v4.0.0/Dracula-cursors.tar.xz",
+            "sha256": "81780e218fdda616016aedf42e731c86ed16290b9753a21616642023821b85f5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nordzy",
+      "family": "Nordzy",
+      "author": "Guillaume Boehm",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/guillaumeboehm/Nordzy-cursors",
+      "style": "colourful",
+      "revision": "v2.4.0 / 0cbed93b2030c05ab0dbe3f53e7c67b8c7967f95",
+      "sources": "https://github.com/guillaumeboehm/Nordzy-cursors/tree/0cbed93b2030c05ab0dbe3f53e7c67b8c7967f95",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/guillaumeboehm/Nordzy-cursors/0cbed93b2030c05ab0dbe3f53e7c67b8c7967f95/COPYING",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        }
+      ],
+      "credits": "Vimix by Vince Liuice, https://github.com/vinceliuice/Vimix-cursors; cz-Viator by charakterziffer, https://github.com/charakterziffer/cursor-toolbox",
+      "variants": [
+        {
+          "id": "nordzy-dark",
+          "variant": "Dark",
+          "swatch": "#2e3440",
+          "root": "Nordzy-cursors",
+          "download": {
+            "url": "https://github.com/guillaumeboehm/Nordzy-cursors/releases/download/v2.4.0/Nordzy-cursors_windows.zip",
+            "sha256": "1396ed4e6777a9965682abe4a2475b53c0de70f938612141943705b804f7f28b"
+          }
+        },
+        {
+          "id": "nordzy-white",
+          "variant": "White",
+          "swatch": "#eceff4",
+          "root": "Nordzy-cursors-white",
+          "download": {
+            "url": "https://github.com/guillaumeboehm/Nordzy-cursors/releases/download/v2.4.0/Nordzy-cursors-white_windows.zip",
+            "sha256": "83b9f9bb22887b275008591b9300bf5baa518a264d967c059a7ba9f8506e254c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "breezex",
+      "family": "BreezeX",
+      "author": "Abdulkaiz Khatri",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/ful1e5/BreezeX_Cursor",
+      "style": "minimal",
+      "revision": "v2.0.1 / 912514f31a4a52b59dcd87d8d103443c5afb99eb",
+      "sources": "https://github.com/ful1e5/BreezeX_Cursor/tree/912514f31a4a52b59dcd87d8d103443c5afb99eb",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/BreezeX_Cursor/912514f31a4a52b59dcd87d8d103443c5afb99eb/LICENSE",
+          "sha256": "328c8a3965cff051e749328477bf30866c53be0d356035c4ea546cf373361cbd"
+        }
+      ],
+      "variants": [
+        {
+          "id": "breezex-dark",
+          "variant": "Dark",
+          "swatch": "#30343a",
+          "root": "BreezeX-Dark",
+          "download": {
+            "url": "https://github.com/ful1e5/BreezeX_Cursor/releases/download/v2.0.1/BreezeX-Dark.tar.xz",
+            "sha256": "8cdf743466b0f1565fe5f290dd48ef4c02d91778458d0d3cc56437515255b653"
+          }
+        },
+        {
+          "id": "breezex-light",
+          "variant": "Light",
+          "swatch": "#eaeaea",
+          "root": "BreezeX-Light",
+          "download": {
+            "url": "https://github.com/ful1e5/BreezeX_Cursor/releases/download/v2.0.1/BreezeX-Light.tar.xz",
+            "sha256": "40c1bdb224e611e03c9865a49a5b4f8131974cb6fab30af428c2a1a969484aa8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vimix",
+      "family": "Vimix",
+      "author": "Vince Liuice",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/vinceliuice/Vimix-cursors",
+      "style": "minimal",
+      "revision": "2020-02-24 / dcb3082f382a9adf68efbd6a59c3f985eec73012",
+      "sources": "https://github.com/vinceliuice/Vimix-cursors/tree/dcb3082f382a9adf68efbd6a59c3f985eec73012",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/vinceliuice/Vimix-cursors/dcb3082f382a9adf68efbd6a59c3f985eec73012/LICENSE",
+          "sha256": "605e9047a563c5c8396ffb18232aa4304ec56586aee537c45064c6fb425e44ad"
+        }
+      ],
+      "credits": "Capitaine Cursors by Keefer Rourke and contributors, https://github.com/keeferrourke/capitaine-cursors",
+      "variants": [
+        {
+          "id": "vimix-dark",
+          "variant": "Dark",
+          "swatch": "#272c32",
+          "root": "Vimix-cursors-dcb3082f382a9adf68efbd6a59c3f985eec73012/dist",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Vimix-cursors/tar.gz/dcb3082f382a9adf68efbd6a59c3f985eec73012",
+            "sha256": "a6744e476dd54e3f856acf32065f98ef3824d456cd2db38135148246d082bc83"
+          }
+        },
+        {
+          "id": "vimix-white",
+          "variant": "White",
+          "swatch": "#ededed",
+          "root": "Vimix-cursors-dcb3082f382a9adf68efbd6a59c3f985eec73012/dist-white",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Vimix-cursors/tar.gz/dcb3082f382a9adf68efbd6a59c3f985eec73012",
+            "sha256": "a6744e476dd54e3f856acf32065f98ef3824d456cd2db38135148246d082bc83"
+          }
+        }
+      ]
+    },
+    {
+      "id": "xcursor-pro",
+      "family": "XCursor Pro",
+      "author": "Abdulkaiz Khatri",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/ful1e5/XCursor-pro",
+      "style": "minimal",
+      "revision": "v2.0.2 / a2bb52cb795aff1d612a7eb4aa739ded79ae2b15",
+      "sources": "https://github.com/ful1e5/XCursor-pro/tree/a2bb52cb795aff1d612a7eb4aa739ded79ae2b15",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/XCursor-pro/a2bb52cb795aff1d612a7eb4aa739ded79ae2b15/LICENSE",
+          "sha256": "08fee0413d29d670d1e84ed9ee665058f7e1e43a6220ed660cda87417535122c"
+        }
+      ],
+      "variants": [
+        {
+          "id": "xcursor-pro-light",
+          "variant": "Light",
+          "swatch": "#eeeeee",
+          "root": "XCursor-Pro-Light-Regular-Windows",
+          "download": {
+            "url": "https://github.com/ful1e5/XCursor-pro/releases/download/v2.0.2/XCursor-Pro-Light-Windows.zip",
+            "sha256": "39c2074727bd6f1f3a6e4f1faf5f4bb3a08a314db91e020c5a405cfc94a356d1"
+          }
+        },
+        {
+          "id": "xcursor-pro-red",
+          "variant": "Red",
+          "swatch": "#de4c4a",
+          "root": "XCursor-Pro-Red-Regular-Windows",
+          "download": {
+            "url": "https://github.com/ful1e5/XCursor-pro/releases/download/v2.0.2/XCursor-Pro-Red-Windows.zip",
+            "sha256": "4938ebcf5fc71279bc2335ab2ae4692fa6febb63bcf514d08ff911c396f21a26"
+          }
+        }
+      ]
+    },
+    {
+      "id": "everforest",
+      "family": "Everforest",
+      "author": "talwat; Philipp Schaffrath",
+      "license": "CC-BY-SA-4.0",
+      "page": "https://github.com/talwat/everforest-cursors",
+      "style": "colourful",
+      "revision": "3212590527 / 87ccf52ab8cccdac66ae41ed9d0a8efe9c8d6571",
+      "sources": "https://github.com/talwat/everforest-cursors/tree/87ccf52ab8cccdac66ae41ed9d0a8efe9c8d6571",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/talwat/everforest-cursors/87ccf52ab8cccdac66ae41ed9d0a8efe9c8d6571/LICENSE",
+          "sha256": "87a816969906840bf7af8d4d01cdfad4741b18946365e1f286007935509f2edb"
+        }
+      ],
+      "credits": "Phinger by Philipp Schaffrath, https://github.com/phisch/phinger-cursors",
+      "variants": [
+        {
+          "id": "everforest-dark",
+          "variant": "Dark",
+          "swatch": "#a7c080",
+          "root": "everforest-cursors",
+          "download": {
+            "url": "https://github.com/talwat/everforest-cursors/releases/download/3212590527/everforest-cursors-variants.tar.bz2",
+            "sha256": "c5782d37dc1b8dbac62d4198ca63041ae83dc44b3dcb8e26ab5f3265575b8ae5"
+          }
+        },
+        {
+          "id": "everforest-light",
+          "variant": "Light",
+          "swatch": "#8da101",
+          "root": "everforest-cursors-light",
+          "download": {
+            "url": "https://github.com/talwat/everforest-cursors/releases/download/3212590527/everforest-cursors-variants.tar.bz2",
+            "sha256": "c5782d37dc1b8dbac62d4198ca63041ae83dc44b3dcb8e26ab5f3265575b8ae5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kanagawa",
+      "family": "Kanagawa",
+      "author": "Kanagawa contributors; Vince Liuice",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/kanagawa-community/cursors",
+      "style": "colourful",
+      "revision": "1.0.0 / e6c0df2da60608235d5f3603e6a90d61e09db489",
+      "sources": "https://github.com/kanagawa-community/cursors/tree/e6c0df2da60608235d5f3603e6a90d61e09db489",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/kanagawa-community/cursors/e6c0df2da60608235d5f3603e6a90d61e09db489/LICENSE",
+          "sha256": "605e9047a563c5c8396ffb18232aa4304ec56586aee537c45064c6fb425e44ad"
+        }
+      ],
+      "credits": "Vimix by Vince Liuice, https://github.com/vinceliuice/Vimix-cursors; Capitaine by Keefer Rourke and contributors, https://github.com/keeferrourke/capitaine-cursors",
+      "variants": [
+        {
+          "id": "kanagawa-dragon",
+          "variant": "Dragon",
+          "swatch": "#c4b28a",
+          "root": "cursors-e6c0df2da60608235d5f3603e6a90d61e09db489/themes/Kanagawa-Dragon",
+          "download": {
+            "url": "https://codeload.github.com/kanagawa-community/cursors/tar.gz/e6c0df2da60608235d5f3603e6a90d61e09db489",
+            "sha256": "15829d61fc74406196517db1e0b4918a993c2c8e96c7bc2ae3466d27177602b3"
+          }
+        },
+        {
+          "id": "kanagawa-lotus",
+          "variant": "Lotus",
+          "swatch": "#e7dba0",
+          "root": "cursors-e6c0df2da60608235d5f3603e6a90d61e09db489/themes/Kanagawa-Lotus",
+          "download": {
+            "url": "https://codeload.github.com/kanagawa-community/cursors/tar.gz/e6c0df2da60608235d5f3603e6a90d61e09db489",
+            "sha256": "15829d61fc74406196517db1e0b4918a993c2c8e96c7bc2ae3466d27177602b3"
+          }
+        },
+        {
+          "id": "kanagawa-wave",
+          "variant": "Wave",
+          "swatch": "#7e9cd8",
+          "root": "cursors-e6c0df2da60608235d5f3603e6a90d61e09db489/themes/Kanagawa-Wave",
+          "download": {
+            "url": "https://codeload.github.com/kanagawa-community/cursors/tar.gz/e6c0df2da60608235d5f3603e6a90d61e09db489",
+            "sha256": "15829d61fc74406196517db1e0b4918a993c2c8e96c7bc2ae3466d27177602b3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layan",
+      "family": "Layan",
+      "author": "Vince Liuice",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/vinceliuice/Layan-cursors",
+      "style": "colourful",
+      "revision": "2021-08-01 / cb4a1a1c3e1ff7ad0f5499f71d6997c1e5622530",
+      "sources": "https://github.com/vinceliuice/Layan-cursors/tree/cb4a1a1c3e1ff7ad0f5499f71d6997c1e5622530",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/vinceliuice/Layan-cursors/cb4a1a1c3e1ff7ad0f5499f71d6997c1e5622530/LICENSE",
+          "sha256": "605e9047a563c5c8396ffb18232aa4304ec56586aee537c45064c6fb425e44ad"
+        }
+      ],
+      "credits": "Capitaine Cursors by Keefer Rourke and contributors, https://github.com/keeferrourke/capitaine-cursors",
+      "variants": [
+        {
+          "id": "layan-border",
+          "variant": "Border",
+          "swatch": "#60a5fa",
+          "root": "Layan-cursors-cb4a1a1c3e1ff7ad0f5499f71d6997c1e5622530/dist-border",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Layan-cursors/tar.gz/cb4a1a1c3e1ff7ad0f5499f71d6997c1e5622530",
+            "sha256": "6f26c9c58de90262e2762618bafc82ae9f0d11be06e7bbbd233d881ae8c95efc"
+          }
+        },
+        {
+          "id": "layan-white",
+          "variant": "White",
+          "swatch": "#f0f3ff",
+          "root": "Layan-cursors-cb4a1a1c3e1ff7ad0f5499f71d6997c1e5622530/dist-white",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Layan-cursors/tar.gz/cb4a1a1c3e1ff7ad0f5499f71d6997c1e5622530",
+            "sha256": "6f26c9c58de90262e2762618bafc82ae9f0d11be06e7bbbd233d881ae8c95efc"
+          }
+        }
+      ]
+    },
+    {
+      "id": "graphite",
+      "family": "Graphite",
+      "author": "Vince Liuice",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/vinceliuice/Graphite-cursors",
+      "style": "minimal",
+      "revision": "2021-11-26 / 4d712ade52817b3970ae929f28beaf9301e922ee",
+      "sources": "https://github.com/vinceliuice/Graphite-cursors/tree/4d712ade52817b3970ae929f28beaf9301e922ee",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/vinceliuice/Graphite-cursors/4d712ade52817b3970ae929f28beaf9301e922ee/LICENSE",
+          "sha256": "605e9047a563c5c8396ffb18232aa4304ec56586aee537c45064c6fb425e44ad"
+        }
+      ],
+      "variants": [
+        {
+          "id": "graphite-dark",
+          "variant": "Dark",
+          "swatch": "#202020",
+          "root": "Graphite-cursors-4d712ade52817b3970ae929f28beaf9301e922ee/dist-dark",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Graphite-cursors/tar.gz/4d712ade52817b3970ae929f28beaf9301e922ee",
+            "sha256": "1f38d15d45b030ae43031ed074a09dfa79920cb3c7aacd9012f9ea6413899bde"
+          }
+        },
+        {
+          "id": "graphite-light-nord",
+          "variant": "Light Nord",
+          "swatch": "#88c0d0",
+          "root": "Graphite-cursors-4d712ade52817b3970ae929f28beaf9301e922ee/dist-light-nord",
+          "download": {
+            "url": "https://codeload.github.com/vinceliuice/Graphite-cursors/tar.gz/4d712ade52817b3970ae929f28beaf9301e922ee",
+            "sha256": "1f38d15d45b030ae43031ed074a09dfa79920cb3c7aacd9012f9ea6413899bde"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mocu",
+      "family": "Mocu",
+      "author": "sevmeyer",
+      "license": "CC0-1.0",
+      "page": "https://github.com/sevmeyer/mocu-xcursor",
+      "style": "minimal",
+      "revision": "1.1 / efdd71279b79bf1e2566c38becc5e7c4ab2d900c",
+      "sources": "https://github.com/sevmeyer/mocu-xcursor/tree/efdd71279b79bf1e2566c38becc5e7c4ab2d900c",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/sevmeyer/mocu-xcursor/efdd71279b79bf1e2566c38becc5e7c4ab2d900c/LICENSE.txt",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+        }
+      ],
+      "variants": [
+        {
+          "id": "mocu-black",
+          "variant": "Black",
+          "swatch": "#181818",
+          "root": "Mocu-Black-Right",
+          "download": {
+            "url": "https://github.com/sevmeyer/mocu-xcursor/releases/download/1.1/mocu-xcursor-1.1.zip",
+            "sha256": "12a94bc9b7e7c7b1725e30eef80304c3579437c5e4d509b265c71b6d0df9e14f"
+          }
+        },
+        {
+          "id": "mocu-white",
+          "variant": "White",
+          "swatch": "#fafafa",
+          "root": "Mocu-White-Right",
+          "download": {
+            "url": "https://github.com/sevmeyer/mocu-xcursor/releases/download/1.1/mocu-xcursor-1.1.zip",
+            "sha256": "12a94bc9b7e7c7b1725e30eef80304c3579437c5e4d509b265c71b6d0df9e14f"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bibata-original",
+      "family": "Bibata Original",
+      "author": "Abdulkaiz Khatri",
+      "license": "GPL-3.0-only",
+      "page": "https://github.com/ful1e5/Bibata_Cursor",
+      "style": "minimal",
+      "revision": "v2.0.7 / 35ccfe209a808e40d6c2ca60a46cbe4faf68b690",
+      "sources": "https://github.com/ful1e5/Bibata_Cursor/tree/35ccfe209a808e40d6c2ca60a46cbe4faf68b690",
+      "texts": [
+        {
+          "url": "https://raw.githubusercontent.com/ful1e5/Bibata_Cursor/35ccfe209a808e40d6c2ca60a46cbe4faf68b690/LICENSE",
+          "sha256": "fe92c7ac268ce17193b98298336d3793a843a94eba9efc7ad112f9f48ad9b214"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bibata-original-classic",
+          "variant": "Classic",
+          "swatch": "#252525",
+          "root": "Bibata-Original-Classic-Regular-Windows",
+          "download": {
+            "url": "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Original-Classic-Windows.zip",
+            "sha256": "5b1d47004039f5c844f0e21fa3498f6396790e9133ea7f8396e6487a3000a34e"
+          }
+        }
+      ]
+    }
+  ]
+}

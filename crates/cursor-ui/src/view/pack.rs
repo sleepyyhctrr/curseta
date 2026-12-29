@@ -4,18 +4,18 @@ use cursor_core::Role;
 use iced::mouse::Interaction;
 use iced::widget::image::Handle;
 use iced::widget::{
-    column, container, grid, image, mouse_area, row, space, stack, text, toggler, tooltip,
+    column, container, grid, image, mouse_area, row, space, stack, toggler, tooltip,
 };
 use iced::{Center, Color, Fill, Shrink, color};
 
 use super::animation::{Fit, preview};
 use super::focus::button;
-use super::{GAP, MARGIN, POINTER, Piece, help, hint, labelled, segments, sheet};
+use super::{GAP, MARGIN, POINTER, Piece, font, help, hint, labelled, segments, sheet, txt};
 use crate::picture::{Backdrop, SIDE};
 use crate::{App, Message, Page};
 
 pub fn back<'a>(app: &App, words: &'a str, page: Page) -> Piece<'a> {
-    button(labelled('\u{E76B}', words))
+    button(labelled(app, '\u{E76B}', words))
         .padding(iced::padding::all(9).left(2).right(12))
         .style(app.look.choice(false))
         .on_press(Message::Go(page))
@@ -25,8 +25,13 @@ pub fn back<'a>(app: &App, words: &'a str, page: Page) -> Piece<'a> {
 pub fn page(app: &App) -> Piece<'_> {
     let (l, look) = (app.lang, app.look);
     // The name is in the inspector, at the side. Here it would be the same twice.
+    let (back_words, back_page) = if app.from_gallery {
+        (l.t("Cursores", "Cursors"), Page::Gallery)
+    } else {
+        (l.t("Mis packs", "My packs"), Page::Library)
+    };
     let head = row![
-        back(app, l.t("Mis packs", "My packs"), Page::Library),
+        back(app, back_words, back_page),
         space::horizontal(),
         segments(
             app,
@@ -44,8 +49,8 @@ pub fn page(app: &App) -> Piece<'_> {
         let words = help(
             app,
             l.t(
-                "Mueve la mano por aquí. Windows no se entera.",
-                "Move around in here. Windows will not notice.",
+                "Mueve la mano por aquí. Aún no se cambia nada.",
+                "Move around in here. Nothing is changed yet.",
             ),
         );
         let tools = row![sizes(app), words].spacing(14).align_y(Center);
@@ -65,7 +70,7 @@ pub fn page(app: &App) -> Piece<'_> {
                 Fit::Tile,
             ),
             None => container(
-                text(l.t("El de Windows", "From Windows"))
+                txt(app, l.t("El del sistema", "From the system"))
                     .size(12)
                     .color(look.quiet),
             )
@@ -74,7 +79,7 @@ pub fn page(app: &App) -> Piece<'_> {
         };
         let on = app.role == Some(role);
         let tile = button(
-            column![picture, text(l.role(role)).size(12).color(look.muted)]
+            column![picture, txt(app, l.role(role)).size(12).color(look.muted)]
                 .spacing(7)
                 .align_x(Center)
                 .width(Fill),
@@ -113,7 +118,7 @@ pub fn tools(app: &App) -> Piece<'_> {
             .padding([5, 7])
             .style(look.choice(app.backdrop == backdrop))
             .on_press(Message::Backdrop(backdrop));
-        hint(app, face, words, tooltip::Position::Bottom).into()
+        hint(app, face, words, tooltip::Position::Bottom)
     });
     row![
         container(iced::widget::Row::with_children(backs).spacing(2))
@@ -123,6 +128,7 @@ pub fn tools(app: &App) -> Piece<'_> {
         super::focus::control(
             toggler(app.hotspot)
                 .label(l.t("Punto de clic", "Click point"))
+                .font(font(app))
                 .text_size(12)
                 .size(17)
                 .spacing(8)
@@ -172,7 +178,7 @@ fn rehearsal(app: &App) -> Piece<'_> {
         }
     };
     let words = |words: &'static str, colour: Color| -> Piece<'static> {
-        text(words).size(14).color(colour).into()
+        txt(app, words).size(14).color(colour).into()
     };
     let sheet = |back: Color, ink: Color, link: Color| {
         container(column![
@@ -198,12 +204,17 @@ fn rehearsal(app: &App) -> Piece<'_> {
         ]
         .height(iced::FillPortion(3)),
         row![
-            spot(l.t("Ocupado", "Busy"), Role::Wait, color!(0x47606E), light),
             spot(
-                l.t("Trabajando", "Working"),
+                l.t_key("zone.Busy", "Ocupado", "Busy"),
+                Role::Wait,
+                color!(0x47606E),
+                light,
+            ),
+            spot(
+                l.t_key("zone.Working", "Trabajando", "Working"),
                 Role::AppStarting,
                 color!(0x68805F),
-                light
+                light,
             ),
             spot(
                 l.t("Aquí no", "Not here"),

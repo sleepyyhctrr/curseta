@@ -1,0 +1,212 @@
+A change was left halfway.	변경이 중간에 멈췄어요.
+A copy is kept. Your file is not touched.	복사본을 보관해요. 원본 파일은 건드리지 않아요.
+A mixture of yours	내 조합
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	기록을 읽을 수 없고 변경이 끝나지 않았을 수 있어요. 기록에서 확인해 보세요.
+A redraw of GNOME Adwaita.	GNOME Adwaita를 새로 그린 버전이에요.
+A Windows build made by another person.	다른 사람이 만든 Windows용 빌드예요.
+Accent colour	강조 색
+Add a pack · Ctrl+O	팩 추가 · Ctrl+O
+Alabaster	앨라배스터
+All	모두
+Alternate	대체
+Amber	호박색
+Another program changed the pointers since then. Nothing was touched.	그사이 다른 프로그램이 포인터를 바꿨어요. 아무것도 건드리지 않았어요.
+Another program changed your pointers.	다른 프로그램이 포인터를 바꿨어요.
+Applying…	적용 중…
+Arrow	화살표
+Author	제작자
+author not given	제작자 미표기
+Based on KDE Breeze and inspired by macOS.	KDE Breeze 기반, macOS에서 영감을 받았어요.
+Based on Phinger Cursors.	Phinger Cursors 기반이에요.
+Based on Vimix Cursors.	Vimix Cursors 기반이에요.
+Blue	파란색
+Border	테두리
+BreezeX in the Rosé Pine palette.	Rosé Pine 색상의 BreezeX예요.
+Bring your first pack	첫 팩을 추가해 보세요
+Browse included cursors	기본 제공 커서 보기
+Built with care by Nirela	Nirela가 차분하게 만들었어요
+Busy	사용 중
+By its name, it seems to be {pack} ({author}, {licence}).	이름으로 보면 {pack} 같아요 ({author}, {licence}).
+Cancel	취소
+Carbon	카본
+Changing the pointer size or colour in Windows can replace the active pack.	Windows에서 포인터 크기나 색을 바꾸면 사용 중인 팩이 바뀔 수 있어요.
+Check it on its page	페이지에서 확인
+Checker	격자
+Classic	클래식
+Click point	클릭 위치
+Colourful	컬러풀
+Concept saved to the library.	콘셉트를 라이브러리에 저장했어요.
+Concepts	콘셉트
+Conflict in {roles}	충돌: {roles}
+Copy Rust licences	Rust 라이선스 복사
+Coral	코랄
+Cursors	커서
+Dark background	어두운 배경
+Details saved.	정보를 저장했어요.
+Diagonal 1	대각선 1
+Diagonal 2	대각선 2
+Discover	둘러보기
+Discover packs	팩 둘러보기
+Draw	그리기
+Draw a simple pointer and save it.	간단한 포인터를 그려서 저장해 보세요.
+Drop a pack or choose it	팩을 놓거나 선택하세요
+Drop it anywhere	아무 곳에나 놓으세요
+Drop the .zip or .tar here just as you downloaded it.	다운로드한 .zip 또는 .tar 파일을 그대로 여기에 놓으세요.
+Edit details	정보 수정
+Emerald	에메랄드
+Finish going back	되돌리기 마저 하기
+Fold · Ctrl+B	접기 · Ctrl+B
+For Windows, in the .windows folder.	Windows용은 .windows 폴더에 있어요.
+Forest	숲
+From the system	시스템 기본
+From {min} to {max} px	{min}~{max} px
+Go back to before this	이 이전으로 되돌리기
+Go back to the previous ones	이전 커서로 돌아가기
+Go on without that record	이 기록 없이 계속하기
+Go over this as if you were reading. This text asks for the writing pointer.	읽듯이 이 위를 지나가 보세요. 텍스트 입력 포인터가 나와요.
+Height	높이
+Help	도움말
+History	기록
+Horizontal	가로
+In the cursors folder of the icon theme.	아이콘 테마의 cursors 폴더에 있어요.
+In use	사용 중
+in use	사용 중
+Indigo Night	미드나잇 인디고
+Inspired by KDE Breeze.	KDE Breeze에서 영감을 받았어요.
+interrupted	중단됨
+It could not be read or saved: {path}	읽거나 저장할 수 없습니다: {path}
+It has to be built on Linux.	Linux에서 직접 빌드해야 해요.
+It is too large to be a pointer pack.	커서 팩치고 너무 커요.
+It resembles old Windows cursors.	예전 Windows 커서와 닮았어요.
+Its page states no licence.	페이지에 라이선스가 적혀 있지 않아요.
+just now	방금 전
+Keep external changes	외부 변경 유지
+Language	언어
+Licence	라이선스
+licence not checked	라이선스 미확인
+licence not given	라이선스 미표기
+Licences copied.	라이선스를 복사했어요.
+Light background	밝은 배경
+Link	링크
+Location	위치
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	3월 4월 5월 6월 7월 8월 9월 10월 11월 12월 1월 2월
+Minimal	미니멀
+Monochrome	단색
+Mouse pointer accessibility settings	접근성의 마우스 포인터 설정
+Move	이동
+Move around in here. Nothing is changed yet.	여기서 움직여 보세요. 아직 아무것도 바뀌지 않아요.
+My concept	내 콘셉트
+My mixture	내 조합
+My packs	내 팩
+Name	이름
+Nirela Sand	Nirela 샌드
+No licence is stated for the drawings.	그림의 라이선스가 명시되어 있지 않아요.
+No pack has that name	그런 이름의 팩이 없어요
+Not here	사용 불가
+Nothing around here	결과가 없어요
+Nothing happened here yet	아직 기록이 없어요
+Opening the pack…	팩 여는 중…
+or a folder	또는 폴더
+Other packs not included here: get them from their page and drop them on this window.	포함되지 않은 다른 팩은 해당 페이지에서 받아 이 창에 놓으세요.
+Pack added.	팩을 추가했어요.
+Page of the author	제작자 페이지
+Partial restoration. Changes were kept in: {roles}	일부만 복원됨. 유지된 변경: {roles}
+Partly restored. Changes kept: {roles}	일부 복원됨. 유지된 변경: {roles}
+Pen	펜
+Person	사람
+Pick one in one click. You can return to yours anytime.	클릭 한 번으로 골라 보세요. 언제든 원래 커서로 돌아갈 수 있어요.
+Pixel	픽셀
+Playful	경쾌한
+Pointer size	포인터 크기
+Precision	정밀도
+Punterola Cyan	Punterola 시안
+Putting on {pack}…	{pack} 적용 중…
+Ready for Windows	Windows용 준비됨
+Record set aside: {file}	따로 보관한 기록: {file}
+Red	빨간색
+Remove that line from its settings and log in again.	설정에서 그 줄을 지우고 다시 로그인하세요.
+Restore my cursors	원래 커서로 돌아가기
+Resume restoration	복원 계속하기
+Review in History	기록에서 확인
+Review these external changes in History: {roles}	기록에서 다음 외부 변경 사항을 확인하세요: {roles}
+Save	저장
+Save as a pointer	포인터로 저장
+Save to library	라이브러리에 저장
+Saved: {path}	저장됨: {path}
+Scheme	구성표
+Search	검색
+See all 17 pointers and try them	포인터 17개 모두 보고 써 보기
+See and try them	보고 써 보기
+See them	보기
+Settings	설정
+Shadow	그림자
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Cromaleta의 자매 앱. 계정 없음, 추적 없음, 백그라운드 실행 없음.
+Small drawings inspired by old desktops.	예전 데스크톱 느낌의 작은 그림이에요.
+System	시스템
+System default	시스템 기본값
+Take out of the library	라이브러리에서 빼기
+Take the file Dracula-cursors.	Dracula-cursors 파일을 받으세요.
+Take the one of another pack. The original stays as it is.	다른 팩의 것으로 바꿔요. 원본은 그대로 있어요.
+Text	텍스트
+The change was interrupted. Review the restoration in History.	변경이 중단됐어요. 기록에서 복원 상태를 확인하세요.
+The cursors of Ubuntu.	Ubuntu의 커서예요.
+The old pointers of the X Window System.	X Window System의 예전 포인터예요.
+The other {n} will be the system one.	나머지 {n}개는 시스템 커서를 사용해요.
+The other {n} will be the system ones.	나머지 {n}개는 시스템 커서를 사용해요.
+The pack details changed. Open them again.	팩 정보가 바뀌었어요. 다시 열어 주세요.
+The plain arrow of many Linux desktops.	많은 Linux 데스크톱에서 쓰이는 기본 화살표예요.
+The pointers are as they were before.	포인터를 원래대로 되돌렸어요.
+The system could not complete the change. Check History.	시스템이 변경을 완료하지 못했어요. 기록을 확인하세요.
+Theme	테마
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	포인터가 없어요. 받은 .zip이나 .tar 파일 또는 폴더를 넣어 보세요.
+They belong to their authors: get them from their page and drop them on this window.	각 제작자 페이지에서 받아 이 창에 놓아 주세요.
+This asks for help	도움말 표시예요
+This cursor resource is missing: {path}	이 커서 리소스가 없습니다: {path}
+This desktop does not let them be changed from here.	이 데스크톱에서는 여기서 커서를 바꿀 수 없어요.
+This included pack is damaged or missing. Nothing was changed.	이 기본 팩이 손상되었거나 없어요. 아무것도 바뀌지 않았어요.
+This is a link	링크예요
+This pack is in use.	이 팩은 사용 중이에요.
+To play with	가볍게 해 보기
+Try another style, or fewer letters.	다른 스타일이나 더 짧은 검색어로 찾아보세요.
+Try its author, or fewer letters.	제작자 이름이나 더 짧은 검색어로 찾아보세요.
+Try them	써 보기
+Unavailable	사용 불가
+Undo	실행 취소
+undone	취소됨
+Unfold · Ctrl+B	펼치기 · Ctrl+B
+Use	사용
+Use it first if you want to mix it with other packs.	다른 팩과 섞으려면 먼저 사용해 주세요.
+Use this pack	이 팩 사용
+Vertical	세로
+Violet	바이올렛
+When you have another pack with this pointer, you will be able to put it here.	이 포인터가 있는 다른 팩이 생기면 여기서 바꿀 수 있어요.
+When you use a pack, you can come back from here to exactly what you had.	팩을 사용하면 여기서 원래 상태로 정확히 돌아갈 수 있어요.
+Width	너비
+With pointers from	사용된 팩
+Working	백그라운드
+You are wearing it	사용 중이에요
+You are wearing {pack}	{pack} 사용 중
+You can still look at them and try them.	보고 써 보는 건 여전히 가능해요.
+You took out {pack}	{pack} 제거됨
+You will see it everywhere after you log out and back in.	로그아웃 후 다시 로그인하면 모든 곳에 적용돼요.
+You will see it in this window when you open it again.	이 창은 다시 열면 바뀐 모습으로 보여요.
+Your earlier pointers	이전 포인터
+Your session sets the pointers with XCURSOR_THEME.	세션에서 XCURSOR_THEME로 포인터를 지정하고 있어요.
+Your settings were restored. The files are missing for: {roles}	설정이 복원되었습니다. 다음 파일이 없습니다: {roles}
+zone.Busy	사용 중
+zone.Working	작업 중
+{day} {month} {year}	{year}년 {month} {day}일
+{n} animated	애니메이션 {n}개
+{n} day ago	{n}일 전
+{n} days ago	{n}일 전
+{n} hour ago	{n}시간 전
+{n} hours ago	{n}시간 전
+{n} minute ago	{n}분 전
+{n} minutes ago	{n}분 전
+{n} pack added.	팩 {n}개를 추가했어요.
+{n} packs added.	팩 {n}개를 추가했어요.
+{n} pointer	커서 {n}개
+{n} pointers	커서 {n}개
+{pointers}, {animated}.	{pointers}({animated}).
+{pointers}.	{pointers}.
+{role} from {pack} in your mixture.	{pack}의 {role}을(를) 조합에 넣었어요.

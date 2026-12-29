@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.1.0"
@@ -29,3 +30,7 @@ codegen-units = 1
 # Descomprimir y descodificar sin optimizar hace lentas las pruebas.
 [profile.dev.package."*"]
 opt-level = 2
+
+# Iced presents the whole window for every frame. See docs/upstream/iced-tiny-skia-partial-present.md.
+[patch.crates-io]
+iced_tiny_skia = { path = "vendor/iced_tiny_skia" }

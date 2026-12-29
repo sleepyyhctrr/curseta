@@ -1,0 +1,212 @@
+A change was left halfway.	Eine Änderung blieb unvollendet.
+A copy is kept. Your file is not touched.	Es wird eine Kopie gespeichert. Deine Datei bleibt unangetastet.
+A mixture of yours	Eigene Mischung
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	Ein Eintrag im Verlauf lässt sich nicht lesen, und eine Änderung ist vielleicht unvollendet. Schau im Verlauf nach.
+A redraw of GNOME Adwaita.	Eine neu gezeichnete Version von GNOME Adwaita.
+A Windows build made by another person.	Windows-Anpassung von jemand anderem.
+Accent colour	Akzentfarbe
+Add a pack · Ctrl+O	Paket hinzufügen · Ctrl+O
+Alabaster	Alabaster
+All	Alle
+Alternate	Alternative
+Amber	Bernstein
+Another program changed the pointers since then. Nothing was touched.	Ein anderes Programm hat die Zeiger inzwischen geändert. Nichts wurde angefasst.
+Another program changed your pointers.	Ein anderes Programm hat deine Zeiger geändert.
+Applying…	Anwenden…
+Arrow	Pfeil
+Author	Autor
+author not given	Autor nicht angegeben
+Based on KDE Breeze and inspired by macOS.	Basiert auf KDE Breeze, inspiriert von macOS.
+Based on Phinger Cursors.	Basiert auf Phinger Cursors.
+Based on Vimix Cursors.	Basiert auf Vimix Cursors.
+Blue	Blau
+Border	Rahmen
+BreezeX in the Rosé Pine palette.	BreezeX in der Rosé-Pine-Palette.
+Bring your first pack	Füge dein erstes Paket hinzu
+Browse included cursors	Enthaltene Zeiger ansehen
+Built with care by Nirela	Von Nirela mit Ruhe gemacht
+Busy	Ausgelastet
+By its name, it seems to be {pack} ({author}, {licence}).	Dem Namen nach scheint es {pack} zu sein ({author}, {licence}).
+Cancel	Abbrechen
+Carbon	Carbon
+Changing the pointer size or colour in Windows can replace the active pack.	Wenn du in Windows Größe oder Farbe des Mauszeigers änderst, kann das aktive Paket ersetzt werden.
+Check it on its page	Auf der Seite prüfen
+Checker	Schachbrett
+Classic	Klassisch
+Click point	Klickpunkt
+Colourful	Bunt
+Concept saved to the library.	Entwurf in der Bibliothek gespeichert.
+Concepts	Entwürfe
+Conflict in {roles}	Konflikt bei {roles}
+Copy Rust licences	Rust-Lizenzen kopieren
+Coral	Koralle
+Cursors	Zeiger
+Dark background	Dunkler Hintergrund
+Details saved.	Angaben gespeichert.
+Diagonal 1	Diagonal 1
+Diagonal 2	Diagonal 2
+Discover	Entdecken
+Discover packs	Pakete entdecken
+Draw	Zeichnen
+Draw a simple pointer and save it.	Zeichne einen einfachen Zeiger und speichere ihn.
+Drop a pack or choose it	Paket hier ablegen oder wählen
+Drop it anywhere	Einfach hier ablegen
+Drop the .zip or .tar here just as you downloaded it.	Ziehe die heruntergeladene .zip- oder .tar-Datei einfach hierher.
+Edit details	Angaben bearbeiten
+Emerald	Smaragd
+Finish going back	Zurücksetzen abschließen
+Fold · Ctrl+B	Einklappen · Ctrl+B
+For Windows, in the .windows folder.	Für Windows im Ordner .windows.
+Forest	Wald
+From the system	Vom System
+From {min} to {max} px	Von {min} bis {max} px
+Go back to before this	Zustand davor wiederherstellen
+Go back to the previous ones	Zu den vorherigen zurück
+Go on without that record	Ohne diesen Eintrag fortfahren
+Go over this as if you were reading. This text asks for the writing pointer.	Fahr hier wie beim Lesen drüber. Dieser Text nutzt den Textzeiger.
+Height	Höhe
+Help	Hilfe
+History	Verlauf
+Horizontal	Horizontal
+In the cursors folder of the icon theme.	Im Ordner „cursors“ des Symboldesigns.
+In use	Aktiv
+in use	aktiv
+Indigo Night	Mitternachtsindigo
+Inspired by KDE Breeze.	Inspiriert von KDE Breeze.
+interrupted	unterbrochen
+It could not be read or saved: {path}	Konnte nicht gelesen oder gespeichert werden: {path}
+It has to be built on Linux.	Muss unter Linux kompiliert werden.
+It is too large to be a pointer pack.	Zu groß für ein Zeigerpaket.
+It resembles old Windows cursors.	Erinnert an alte Windows-Zeiger.
+Its page states no licence.	Auf der Seite ist keine Lizenz angegeben.
+just now	gerade eben
+Keep external changes	Externe Änderungen behalten
+Language	Sprache
+Licence	Lizenz
+licence not checked	Lizenz nicht geprüft
+licence not given	Lizenz nicht angegeben
+Licences copied.	Lizenzen kopiert.
+Light background	Heller Hintergrund
+Link	Verknüpfung
+Location	Standort
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez Jan Feb
+Minimal	Minimal
+Monochrome	Monochrom
+Mouse pointer accessibility settings	Mauszeiger in der Barrierefreiheit
+Move	Verschieben
+Move around in here. Nothing is changed yet.	Beweg die Maus hier. Es wird noch nichts geändert.
+My concept	Mein Entwurf
+My mixture	Meine Mischung
+My packs	Meine Pakete
+Name	Name
+Nirela Sand	Nirela-Sand
+No licence is stated for the drawings.	Für die Zeichnungen ist keine Lizenz angegeben.
+No pack has that name	Kein Paket heißt so
+Not here	Hier nicht
+Nothing around here	Nichts gefunden
+Nothing happened here yet	Hier ist noch nichts passiert
+Opening the pack…	Paket wird geöffnet…
+or a folder	oder einen Ordner
+Other packs not included here: get them from their page and drop them on this window.	Weitere Pakete außerhalb der Sammlung: Lade sie auf ihrer Seite herunter und zieh sie in dieses Fenster.
+Pack added.	Paket hinzugefügt.
+Page of the author	Seite des Autors
+Partial restoration. Changes were kept in: {roles}	Teilweise wiederhergestellt. Änderungen behalten in: {roles}
+Partly restored. Changes kept: {roles}	Teilweise wiederhergestellt. Änderungen behalten: {roles}
+Pen	Stift
+Person	Person
+Pick one in one click. You can return to yours anytime.	Wähl eins mit einem Klick. Du kannst jederzeit zu deinen Zeigern zurück.
+Pixel	Pixel
+Playful	Verspielt
+Pointer size	Zeigergröße
+Precision	Präzision
+Punterola Cyan	Punterola-Cyan
+Putting on {pack}…	{pack} wird angewendet…
+Ready for Windows	Bereit für Windows
+Record set aside: {file}	Zurückgelegter Eintrag: {file}
+Red	Rot
+Remove that line from its settings and log in again.	Entferne diese Zeile aus der Konfiguration und melde dich neu an.
+Restore my cursors	Zu meinen Zeigern zurück
+Resume restoration	Wiederherstellung fortsetzen
+Review in History	Im Verlauf prüfen
+Review these external changes in History: {roles}	Prüfe diese externen Änderungen im Verlauf: {roles}
+Save	Speichern
+Save as a pointer	Als Zeiger speichern
+Save to library	In Bibliothek speichern
+Saved: {path}	Gespeichert: {path}
+Scheme	Schema
+Search	Suchen
+See all 17 pointers and try them	Alle 17 Zeiger ansehen und testen
+See and try them	Ansehen und testen
+See them	Ansehen
+Settings	Einstellungen
+Shadow	Schatten
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Schwester von Cromaleta. Kein Konto, keine Telemetrie, nichts läuft im Hintergrund.
+Small drawings inspired by old desktops.	Kleine Zeichnungen im Stil alter Desktops.
+System	System
+System default	Systemstandard
+Take out of the library	Aus der Bibliothek entfernen
+Take the file Dracula-cursors.	Lade die Datei Dracula-cursors herunter.
+Take the one of another pack. The original stays as it is.	Aus einem anderen Paket übernehmen. Das Original bleibt unverändert.
+Text	Text
+The change was interrupted. Review the restoration in History.	Die Änderung wurde unterbrochen. Prüfe die Wiederherstellung im Verlauf.
+The cursors of Ubuntu.	Die Zeiger von Ubuntu.
+The old pointers of the X Window System.	Die alten Zeiger des X Window Systems.
+The other {n} will be the system one.	Noch {n} bleibt vom System.
+The other {n} will be the system ones.	Die anderen {n} bleiben vom System.
+The pack details changed. Open them again.	Die Paketangaben haben sich geändert. Öffne sie noch einmal.
+The plain arrow of many Linux desktops.	Der schlichte Pfeil vieler Linux-Desktops.
+The pointers are as they were before.	Deine Zeiger sind wieder wie zuvor.
+The system could not complete the change. Check History.	Das System konnte die Änderung nicht abschließen. Schau im Verlauf nach.
+Theme	Design
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	Dort gibt es keine Zeiger. Versuch es mit der heruntergeladenen .zip- oder .tar-Datei oder ihrem Ordner.
+They belong to their authors: get them from their page and drop them on this window.	Sie gehören ihren Autoren: Lade sie auf ihrer Seite herunter und zieh sie in dieses Fenster.
+This asks for help	Hier gibt es Hilfe
+This cursor resource is missing: {path}	Diese Zeigerdatei fehlt: {path}
+This desktop does not let them be changed from here.	Dieser Desktop lässt die Zeiger von hier aus nicht ändern.
+This included pack is damaged or missing. Nothing was changed.	Dieses enthaltene Paket ist beschädigt oder fehlt. Nichts wurde geändert.
+This is a link	Das ist ein Link
+This pack is in use.	Dieses Paket ist aktiv.
+To play with	Zum Ausprobieren
+Try another style, or fewer letters.	Versuch es mit einem anderen Stil oder weniger Buchstaben.
+Try its author, or fewer letters.	Versuch es mit dem Autor oder weniger Buchstaben.
+Try them	Testen
+Unavailable	Nicht verfügbar
+Undo	Rückgängig
+undone	rückgängig gemacht
+Unfold · Ctrl+B	Ausklappen · Ctrl+B
+Use	Nutzen
+Use it first if you want to mix it with other packs.	Nutze es zuerst, wenn du es mit anderen Paketen mischen willst.
+Use this pack	Dieses Paket nutzen
+Vertical	Vertikal
+Violet	Violett
+When you have another pack with this pointer, you will be able to put it here.	Sobald du ein weiteres Paket mit diesem Zeiger hast, kannst du ihn hier einsetzen.
+When you use a pack, you can come back from here to exactly what you had.	Sobald du ein Paket nutzt, kannst du hier exakt zu deinen vorherigen Zeigern zurück.
+Width	Breite
+With pointers from	Mit Zeigern aus
+Working	Hintergrund
+You are wearing it	Ist aktiv
+You are wearing {pack}	Aktiv: {pack}
+You can still look at them and try them.	Du kannst sie ansehen und testen.
+You took out {pack}	{pack} entfernt
+You will see it everywhere after you log out and back in.	Du siehst sie überall, sobald du dich ab- und wieder anmeldest.
+You will see it in this window when you open it again.	In diesem Fenster siehst du sie, sobald du es neu öffnest.
+Your earlier pointers	Deine früheren Zeiger
+Your session sets the pointers with XCURSOR_THEME.	Deine Sitzung legt die Zeiger über XCURSOR_THEME fest.
+Your settings were restored. The files are missing for: {roles}	Deine Einstellungen wurden wiederhergestellt. Es fehlen die Dateien für: {roles}
+zone.Busy	Ausgelastet
+zone.Working	Arbeitet
+{day} {month} {year}	{day}. {month} {year}
+{n} animated	{n} animiert
+{n} day ago	vor {n} Tag
+{n} days ago	vor {n} Tagen
+{n} hour ago	vor {n} Stunde
+{n} hours ago	vor {n} Stunden
+{n} minute ago	vor {n} Minute
+{n} minutes ago	vor {n} Minuten
+{n} pack added.	{n} Paket hinzugefügt.
+{n} packs added.	{n} Pakete hinzugefügt.
+{n} pointer	{n} Zeiger
+{n} pointers	{n} Zeiger
+{pointers}, {animated}.	{pointers}, {animated}.
+{pointers}.	{pointers}.
+{role} from {pack} in your mixture.	{role} aus {pack} in deiner Mischung.

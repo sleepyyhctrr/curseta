@@ -102,18 +102,7 @@ impl Pointer {
     }
 
     pub fn animated(frames: Vec<Frame>, steps: Vec<Step>) -> Result<Self> {
-        if frames.is_empty()
-            || frames.len() > limits::FRAMES
-            || steps.is_empty()
-            || steps.len() > limits::STEPS
-        {
-            return Err(Error::Invalid(
-                "an animation needs 1 to 256 frames and 1 to 1024 steps",
-            ));
-        }
-        if steps.iter().any(|s| s.frame >= frames.len()) {
-            return Err(Error::Invalid("a step shows a frame that does not exist"));
-        }
+        check_steps(frames.len(), &steps)?;
         if steps.len() == 1 {
             let frame = steps[0].frame;
             return frames
@@ -122,13 +111,16 @@ impl Pointer {
                 .map(Self::still)
                 .ok_or(Error::Invalid("a step shows a frame that does not exist"));
         }
-        if steps
-            .iter()
-            .any(|s| s.jiffies == 0 || s.jiffies > i32::MAX as u32)
-        {
-            return Err(Error::Invalid("a step without duration"));
-        }
         Ok(Self { frames, steps })
+    }
+
+    pub(crate) fn into_first(mut self) -> Self {
+        self.frames.truncate(1);
+        self.steps = vec![Step {
+            frame: 0,
+            jiffies: 0,
+        }];
+        self
     }
 
     pub(crate) fn pixel_bytes(&self) -> u64 {
@@ -161,6 +153,27 @@ impl Pointer {
         }
         self.frames.first()
     }
+}
+
+/// Whether some steps can be shown with so many frames.
+pub(crate) fn check_steps(frames: usize, steps: &[Step]) -> Result<()> {
+    if !(1..=limits::FRAMES).contains(&frames) || !(1..=limits::STEPS).contains(&steps.len()) {
+        return Err(Error::Invalid(
+            "an animation needs 1 to 256 frames and 1 to 1024 steps",
+        ));
+    }
+    if steps.iter().any(|s| s.frame >= frames) {
+        return Err(Error::Invalid("a step shows a frame that does not exist"));
+    }
+    // With a single step nothing moves, and its duration does not matter.
+    if steps.len() > 1
+        && steps
+            .iter()
+            .any(|s| s.jiffies == 0 || s.jiffies > i32::MAX as u32)
+    {
+        return Err(Error::Invalid("a step without duration"));
+    }
+    Ok(())
 }
 
 /// Reads numbers without ever going past the end.

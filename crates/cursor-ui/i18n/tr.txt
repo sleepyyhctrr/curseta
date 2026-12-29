@@ -1,0 +1,212 @@
+A change was left halfway.	Bir değişiklik yarım kaldı.
+A copy is kept. Your file is not touched.	Bir kopya saklanır. Dosyana dokunulmaz.
+A mixture of yours	Senin karışımın
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	Geçmişteki bir kayıt okunamıyor ve bir değişiklik yarım kalmış olabilir. Geçmiş’ten kontrol et.
+A redraw of GNOME Adwaita.	GNOME Adwaita’nın yeniden çizilmiş sürümü.
+A Windows build made by another person.	Başka biri tarafından yapılan Windows uyarlaması.
+Accent colour	Vurgu rengi
+Add a pack · Ctrl+O	Paket ekle · Ctrl+O
+Alabaster	Su mermeri
+All	Tümü
+Alternate	Alternatif
+Amber	Kehribar
+Another program changed the pointers since then. Nothing was touched.	O zamandan beri başka bir program işaretçileri değiştirdi. Hiçbir şeye dokunulmadı.
+Another program changed your pointers.	Başka bir program işaretçilerini değiştirdi.
+Applying…	İşliyor…
+Arrow	Ok
+Author	Yazar
+author not given	yazar belirtilmemiş
+Based on KDE Breeze and inspired by macOS.	KDE Breeze tabanlı, macOS’tan esinlenmiş.
+Based on Phinger Cursors.	Phinger Cursors tabanlı.
+Based on Vimix Cursors.	Vimix Cursors tabanlı.
+Blue	Mavi
+Border	Kenarlık
+BreezeX in the Rosé Pine palette.	Rosé Pine paletiyle BreezeX.
+Bring your first pack	İlk paketini ekle
+Browse included cursors	Hazır imleçlere göz at
+Built with care by Nirela	Nirela tarafından özenle yapıldı
+Busy	Meşgul
+By its name, it seems to be {pack} ({author}, {licence}).	Adına göre {pack} gibi görünüyor ({author}, {licence}).
+Cancel	İptal
+Carbon	Karbon
+Changing the pointer size or colour in Windows can replace the active pack.	Windows’ta işaretçi boyutunu veya rengini değiştirmek aktif paketi değiştirebilir.
+Check it on its page	Sayfasında kontrol et
+Checker	Dama
+Classic	Klasik
+Click point	Tıklama noktası
+Colourful	Renkli
+Concept saved to the library.	Taslak kitaplığa kaydedildi.
+Concepts	Taslaklar
+Conflict in {roles}	{roles} için çakışma
+Copy Rust licences	Rust lisanslarını kopyala
+Coral	Mercan
+Cursors	İmleçler
+Dark background	Koyu arka plan
+Details saved.	Bilgiler kaydedildi.
+Diagonal 1	Çapraz 1
+Diagonal 2	Çapraz 2
+Discover	Keşfet
+Discover packs	Paket keşfet
+Draw	Çiz
+Draw a simple pointer and save it.	Basit bir işaretçi çiz ve kaydet.
+Drop a pack or choose it	Paket bırak veya seç
+Drop it anywhere	İstediğin yere bırak
+Drop the .zip or .tar here just as you downloaded it.	İndirdiğin .zip veya .tar dosyasını olduğu gibi buraya bırak.
+Edit details	Bilgileri düzenle
+Emerald	Zümrüt
+Finish going back	Geri dönüşü tamamla
+Fold · Ctrl+B	Daralt · Ctrl+B
+For Windows, in the .windows folder.	Windows için .windows klasöründe.
+Forest	Orman
+From the system	Sistemden
+From {min} to {max} px	{min} – {max} px
+Go back to before this	Bunun öncesine dön
+Go back to the previous ones	Öncekilere dön
+Go on without that record	Bu kayıt olmadan devam et
+Go over this as if you were reading. This text asks for the writing pointer.	Okur gibi buranın üzerinden geç. Bu metin yazma işaretçisini kullanır.
+Height	Yükseklik
+Help	Yardım
+History	Geçmiş
+Horizontal	Yatay
+In the cursors folder of the icon theme.	Simge temasının cursors klasöründe.
+In use	Aktif
+in use	aktif
+Indigo Night	Gece mavisi
+Inspired by KDE Breeze.	KDE Breeze’den esinlenmiş.
+interrupted	kesintiye uğradı
+It could not be read or saved: {path}	Okunamadı veya kaydedilemedi: {path}
+It has to be built on Linux.	Linux’ta derlenmesi gerekir.
+It is too large to be a pointer pack.	İmleç paketi için fazla büyük.
+It resembles old Windows cursors.	Eski Windows imleçlerini andırıyor.
+Its page states no licence.	Sayfasında lisans belirtilmemiş.
+just now	şimdi
+Keep external changes	Dış değişiklikleri koru
+Language	Dil
+Licence	Lisans
+licence not checked	lisans kontrol edilmedi
+licence not given	lisans belirtilmemiş
+Licences copied.	Lisanslar kopyalandı.
+Light background	Açık arka plan
+Link	Bağlantı
+Location	Konum
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	Mar Nis May Haz Tem Ağu Eyl Eki Kas Ara Oca Şub
+Minimal	Minimal
+Monochrome	Tek renk
+Mouse pointer accessibility settings	Erişilebilirlikte fare işaretçisi
+Move	Taşı
+Move around in here. Nothing is changed yet.	İmleci burada gezdir. Henüz hiçbir şey değişmiyor.
+My concept	Taslağım
+My mixture	Karışımım
+My packs	Paketlerim
+Name	Ad
+Nirela Sand	Nirela Kumu
+No licence is stated for the drawings.	Çizimler için lisans belirtilmemiş.
+No pack has that name	Bu isimde bir paket yok
+Not here	Burada değil
+Nothing around here	Burada bir şey yok
+Nothing happened here yet	Burada henüz bir şey olmadı
+Opening the pack…	Paket açılıyor…
+or a folder	veya bir klasör
+Other packs not included here: get them from their page and drop them on this window.	Dahil olmayan diğer paketler: kendi sayfasından indir ve bu pencereye bırak.
+Pack added.	Paket eklendi.
+Page of the author	Yazarın sayfası
+Partial restoration. Changes were kept in: {roles}	Kısmi geri yükleme. Değişiklikler korundu: {roles}
+Partly restored. Changes kept: {roles}	Kısmen geri yüklendi. Korunan değişiklikler: {roles}
+Pen	Kalem
+Person	Kişi
+Pick one in one click. You can return to yours anytime.	Tek tıkla birini seç. İstediğin zaman kendi imleçlerine dönebilirsin.
+Pixel	Piksel
+Playful	Eğlenceli
+Pointer size	İşaretçi boyutu
+Precision	Hassasiyet
+Punterola Cyan	Punterola Camgöbeği
+Putting on {pack}…	{pack} uygulanıyor…
+Ready for Windows	Windows için hazır
+Record set aside: {file}	Ayrılan kayıt: {file}
+Red	Kırmızı
+Remove that line from its settings and log in again.	Bu satırı oturum ayarlarından kaldır ve yeniden giriş yap.
+Restore my cursors	İmleçlerime dön
+Resume restoration	Geri yüklemeyi sürdür
+Review in History	Geçmiş’te incele
+Review these external changes in History: {roles}	Bu dış değişiklikleri Geçmiş’te incele: {roles}
+Save	Kaydet
+Save as a pointer	İşaretçi olarak kaydet
+Save to library	Kitaplığa kaydet
+Saved: {path}	Kaydedildi: {path}
+Scheme	Düzen
+Search	Ara
+See all 17 pointers and try them	17 işaretçinin tümünü gör ve dene
+See and try them	Gör ve dene
+See them	Gör
+Settings	Ayarlar
+Shadow	Gölge
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Cromaleta’nın kardeşi. Hesap yok, telemetri yok, arka planda çalışan bir şey yok.
+Small drawings inspired by old desktops.	Eski masaüstlerinden esinlenen küçük çizimler.
+System	Sistem
+System default	Sistem varsayılanı
+Take out of the library	Kitaplıktan çıkar
+Take the file Dracula-cursors.	Dracula-cursors dosyasını indir.
+Take the one of another pack. The original stays as it is.	Başka bir paketten al. Orijinali değişmez.
+Text	Metin
+The change was interrupted. Review the restoration in History.	Değişiklik kesintiye uğradı. Geri yüklemeyi Geçmiş’te kontrol et.
+The cursors of Ubuntu.	Ubuntu’nun imleçleri.
+The old pointers of the X Window System.	X Window System’in eski işaretçileri.
+The other {n} will be the system one.	Diğer {n} tanesi sistemden kalır.
+The other {n} will be the system ones.	Diğer {n} tanesi sistemden kalır.
+The pack details changed. Open them again.	Paket bilgileri değişti. Tekrar aç.
+The plain arrow of many Linux desktops.	Birçok Linux masaüstünün sade oku.
+The pointers are as they were before.	İşaretçiler eskisi gibi oldu.
+The system could not complete the change. Check History.	Sistem değişikliği tamamlayamadı. Geçmiş’i kontrol et.
+Theme	Tema
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	Burada işaretçi yok. İndirdiğin .zip veya .tar dosyasını ya da klasörünü dene.
+They belong to their authors: get them from their page and drop them on this window.	Yazarlarına aittirler: kendi sayfasından indir ve bu pencereye bırak.
+This asks for help	Bu yardım ister
+This cursor resource is missing: {path}	Bu işaretçi kaynağı eksik: {path}
+This desktop does not let them be changed from here.	Bu masaüstü imleçlerin buradan değiştirilmesine izin vermiyor.
+This included pack is damaged or missing. Nothing was changed.	Bu hazır paket hasarlı veya eksik. Hiçbir şey değiştirilmedi.
+This is a link	Bu bir bağlantı
+This pack is in use.	Bu paket kullanılıyor.
+To play with	Oynamak için
+Try another style, or fewer letters.	Başka bir stil ya da daha az harf dene.
+Try its author, or fewer letters.	Yazarıyla veya daha az harfle dene.
+Try them	Dene
+Unavailable	Kullanılamıyor
+Undo	Geri al
+undone	geri alındı
+Unfold · Ctrl+B	Genişlet · Ctrl+B
+Use	Kullan
+Use it first if you want to mix it with other packs.	Başka paketlerle karıştırmak istiyorsan önce onu kullan.
+Use this pack	Bu paketi kullan
+Vertical	Dikey
+Violet	Mor
+When you have another pack with this pointer, you will be able to put it here.	Bu işaretçiye sahip başka bir paketin olduğunda buraya koyabilirsin.
+When you use a pack, you can come back from here to exactly what you had.	Bir paket kullandığında buradan tam olarak önceki hâline dönebilirsin.
+Width	Genişlik
+With pointers from	İşaretçi kaynakları:
+Working	Arka planda
+You are wearing it	Aktif paket
+You are wearing {pack}	Aktif: {pack}
+You can still look at them and try them.	Yine de bakıp deneyebilirsin.
+You took out {pack}	{pack} çıkarıldı
+You will see it everywhere after you log out and back in.	Oturumu kapatıp açtığında her yerde göreceksin.
+You will see it in this window when you open it again.	Bu pencerede yeniden açtığında göreceksin.
+Your earlier pointers	Önceki işaretçilerin
+Your session sets the pointers with XCURSOR_THEME.	Oturumun imleçleri XCURSOR_THEME ile ayarlıyor.
+Your settings were restored. The files are missing for: {roles}	Ayarların geri yüklendi. Dosyaları eksik olanlar: {roles}
+zone.Busy	Meşgul
+zone.Working	Çalışıyor
+{day} {month} {year}	{day} {month} {year}
+{n} animated	{n} animasyonlu
+{n} day ago	{n} gün önce
+{n} days ago	{n} gün önce
+{n} hour ago	{n} saat önce
+{n} hours ago	{n} saat önce
+{n} minute ago	{n} dakika önce
+{n} minutes ago	{n} dakika önce
+{n} pack added.	{n} paket eklendi.
+{n} packs added.	{n} paket eklendi.
+{n} pointer	{n} işaretçi
+{n} pointers	{n} işaretçi
+{pointers}, {animated}.	{pointers}, {animated}.
+{pointers}.	{pointers}.
+{role} from {pack} in your mixture.	{pack} paketindeki {role} karışımına eklendi.

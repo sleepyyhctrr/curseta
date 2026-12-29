@@ -127,3 +127,68 @@ fn concurrent_imports_publish_one_complete_card() {
         );
     });
 }
+
+#[test]
+fn a_prepared_pack_is_not_in_the_library_until_it_is_committed() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = Library::open(dir.path()).unwrap();
+    let pointer = cursor_core::concept::Concept::sample(Role::Arrow)
+        .draw(&[32])
+        .unwrap();
+    let pack = Pack {
+        info: cursor_core::PackInfo {
+            name: "Sample".into(),
+            ..Default::default()
+        },
+        pointers: std::collections::BTreeMap::from([(Role::Arrow, pointer)]),
+        ..Pack::default()
+    };
+    drop(library.prepare_add(&pack).unwrap());
+    assert_eq!(folders(dir.path()), 0);
+
+    let first = library.prepare_add(&pack).unwrap();
+    let second = library.prepare_add(&pack).unwrap();
+    assert!(library.list().unwrap().is_empty());
+    let kept = library.commit_add(first).unwrap();
+    assert_eq!(library.commit_add(second).unwrap(), kept);
+    assert!(kept.has_contents(&pack));
+    assert_eq!(library.list().unwrap(), [kept]);
+
+    let other = tempfile::tempdir().unwrap();
+    let elsewhere = Library::open(other.path()).unwrap();
+    assert!(
+        elsewhere
+            .commit_add(library.prepare_add(&pack).unwrap())
+            .is_err()
+    );
+}
+
+fn folders(root: &std::path::Path) -> usize {
+    std::fs::read_dir(root)
+        .unwrap()
+        .filter(|entry| entry.as_ref().unwrap().path().is_dir())
+        .count()
+}
+
+#[test]
+fn what_a_dead_program_was_preparing_is_removed_but_not_that_of_a_living_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = Library::open(dir.path()).unwrap();
+    let kept = library.add(&sample()).unwrap();
+    let dead = dir.path().join(".staging-1-0");
+    std::fs::create_dir(&dead).unwrap();
+    std::fs::write(dead.join("Arrow.cur"), b"half").unwrap();
+
+    let mut other = sample();
+    other.info.name = "Other".into();
+    let living = library.prepare_add(&other).unwrap();
+    // Another window opens. It cannot tell one from the other, so it leaves both.
+    let second = Library::open(dir.path()).unwrap();
+    assert_eq!(folders(dir.path()), 3);
+    let other = second.commit_add(living).unwrap();
+    assert!(dead.is_dir());
+
+    let third = Library::open(dir.path()).unwrap();
+    assert!(!dead.exists());
+    assert_eq!(third.list().unwrap(), [other, kept]);
+}

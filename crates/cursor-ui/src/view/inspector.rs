@@ -9,11 +9,11 @@ use iced::{Center, Fill, color};
 
 use super::animation::{Fit, preview};
 use super::focus::button;
-use super::{INSPECTOR, Piece, action, hint, labelled, sign, title};
+use super::{INSPECTOR, Piece, action, font, hint, labelled, sign, title, txt};
 use crate::{App, Message, Page};
 
 fn quiet<'a>(app: &App, words: impl text::IntoFragment<'a>) -> text::Text<'a> {
-    text(words).size(12).color(app.look.quiet)
+    txt(app, words).size(12).color(app.look.quiet)
 }
 fn stage(app: &App, role: Role) -> Piece<'_> {
     let look = app.look;
@@ -25,7 +25,7 @@ fn stage(app: &App, role: Role) -> Piece<'_> {
             84.0,
             Fit::Snug,
         ),
-        None => text(app.lang.t("El de Windows", "From Windows"))
+        None => txt(app, app.lang.t("El del sistema", "From the system"))
             .size(12)
             .color(color!(0x14181A))
             .into(),
@@ -83,7 +83,7 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         .chain(info.license.as_deref())
         .collect();
     let below = (!known.is_empty()).then(|| known.join(" · "));
-    let head = column![title(&info.name, 16)]
+    let head = column![title(app, &info.name, 16)]
         .push(below.map(|b| quiet(app, b)))
         .spacing(3);
     let mut body = column![head].spacing(14);
@@ -105,6 +105,7 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         body = body.push(
             button(
                 container(labelled(
+                    app,
                     '\u{E7B3}',
                     l.t("Ver y probar", "See and try them"),
                 ))
@@ -117,20 +118,46 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         );
     }
 
-    let count = pack.files.len();
-    let mut words = format!("{count} {}", l.t("cursores", "pointers"));
-    match app.shown.values().filter(|p| p.moves()).count() {
-        0 => {}
-        1 => words += l.t(", 1 animado", ", 1 animated"),
-        n => words += &format!(", {n} {}", l.t("animados", "animated")),
-    }
-    words.push('.');
-    let missing = Role::ALL.len().saturating_sub(count);
+    let count = pack.files.len() as u64;
+    let pointers = l.plural_n(
+        count,
+        ("{n} cursor", "{n} pointer"),
+        ("{n} cursores", "{n} pointers"),
+        "{n} pointers [few]",
+        "{n} pointers",
+    );
+    let animated = app.shown.values().filter(|p| p.moves()).count() as u64;
+    let mut words = if animated == 0 {
+        l.t("{pointers}.", "{pointers}.")
+            .replace("{pointers}", &pointers)
+    } else {
+        let moving = l.plural_n(
+            animated,
+            ("{n} animado", "{n} animated"),
+            ("{n} animados", "{n} animated"),
+            "{n} animated [few]",
+            "{n} animated [many]",
+        );
+        l.t("{pointers}, {animated}.", "{pointers}, {animated}.")
+            .replace("{pointers}", &pointers)
+            .replace("{animated}", &moving)
+    };
+    let missing = Role::ALL.len().saturating_sub(pack.files.len()) as u64;
     if missing > 0 {
-        words += &match l {
-            crate::Lang::Es => format!(" Los otros {missing} seguirán siendo los de Windows."),
-            crate::Lang::En => format!(" The other {missing} stay as in Windows."),
-        };
+        words.push(' ');
+        words.push_str(&l.plural_n(
+            missing,
+            (
+                "El otro {n} será el del sistema.",
+                "The other {n} will be the system one.",
+            ),
+            (
+                "Los otros {n} serán los del sistema.",
+                "The other {n} will be the system ones.",
+            ),
+            "The other {n} will be the system ones. [few]",
+            "The other {n} will be the system ones.",
+        ));
     }
     body = body.push(quiet(app, words));
 
@@ -143,8 +170,8 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         for credit in sources {
             list = list.push(
                 column![
-                    text(&credit.pack).size(13),
-                    text(credited(app, credit)).size(12).color(look.muted)
+                    txt(app, &credit.pack).size(13),
+                    txt(app, credited(app, credit)).size(12).color(look.muted)
                 ]
                 .spacing(1),
             );
@@ -152,7 +179,7 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         body = body.push(list);
     }
     let link = |words: &'static str, page: String| {
-        button(text(words).size(12))
+        button(txt(app, words).size(12))
             .padding(0)
             .style(look.link())
             .on_press(Message::Open(page))
@@ -172,12 +199,14 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
             .license
             .as_deref()
             .unwrap_or_else(|| l.t("licencia sin comprobar", "licence not checked"));
-        let words = format!(
-            "{} {} ({}, {licence}).",
-            l.t("Por el nombre, parece", "By its name, it seems to be"),
-            known.name,
-            known.author,
-        );
+        let words = l
+            .t(
+                "Por el nombre, parece {pack} ({author}, {licence}).",
+                "By its name, it seems to be {pack} ({author}, {licence}).",
+            )
+            .replace("{pack}", &known.name)
+            .replace("{author}", &known.author)
+            .replace("{licence}", licence);
         body = body.push(
             column![
                 quiet(app, words),
@@ -197,6 +226,7 @@ fn details<'a>(app: &App, fields: &[String; 3]) -> Piece<'a> {
     let valid = !fields[0].trim().is_empty();
     let input = |i: usize, label: &'static str| {
         let field = text_input(label, &fields[i])
+            .font(font(app))
             .padding(8)
             .size(13)
             .style(app.look.input())
@@ -243,20 +273,38 @@ fn credited(app: &App, credit: &Credit) -> String {
 fn one<'a>(app: &'a App, pack: &'a Installed, role: Role) -> Piece<'a> {
     let (l, look) = (app.lang, app.look);
     let head = column![
-        title(l.role(role), 16),
-        text(pack.info.credit(role).pack).size(12).color(look.quiet)
+        title(app, l.role(role), 16),
+        txt(app, pack.info.credit(role).pack)
+            .size(12)
+            .color(look.quiet)
     ]
     .spacing(2);
     let mut body = column![head, stage(app, role)].spacing(14);
     if let Some(picture) = app.shown.get(&role) {
         let words = match picture.sizes().as_slice() {
             [only] => format!("{only} px"),
-            [first, .., last] => {
-                format!("{} {first} {} {last} px", l.t("De", "From"), l.t("a", "to"))
-            }
+            [first, .., last] => l
+                .t("De {min} a {max} px", "From {min} to {max} px")
+                .replace("{min}", &first.to_string())
+                .replace("{max}", &last.to_string()),
             [] => String::new(),
         };
         body = body.push(quiet(app, words));
+    }
+    if app.previewing().is_some() {
+        return body
+            .push(
+                txt(
+                    app,
+                    l.t(
+                        "Úsalo primero si quieres mezclarlo con otros packs.",
+                        "Use it first if you want to mix it with other packs.",
+                    ),
+                )
+                .size(12)
+                .color(look.muted),
+            )
+            .into();
     }
     let others: Vec<Piece> = app
         .packs
@@ -270,7 +318,7 @@ fn one<'a>(app: &'a App, pack: &'a Installed, role: Role) -> Piece<'a> {
                 .style(look.stage(8.0));
             Some(
                 button(
-                    row![small, text(&other.info.name).size(13)]
+                    row![small, txt(app, &other.info.name).size(13)]
                         .spacing(10)
                         .align_y(Center),
                 )
@@ -293,7 +341,7 @@ fn one<'a>(app: &'a App, pack: &'a Installed, role: Role) -> Piece<'a> {
             "Take the one of another pack. The original stays as it is.",
         )
     };
-    body.push(text(words).size(12).color(look.muted))
+    body.push(txt(app, words).size(12).color(look.muted))
         .push(Column::with_children(others).spacing(2))
         .into()
 }
@@ -304,7 +352,7 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
     let wide = |code: char, words: &'static str| {
         button(
             container(
-                row![sign(code, 15), title(words, 13)]
+                row![sign(code, 15), title(app, words, 13)]
                     .spacing(9)
                     .align_y(Center),
             )
@@ -314,10 +362,15 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         .padding(11)
     };
     let mut foot = Column::new().spacing(10);
-    if Some(&pack.folder) == app.worn.as_ref() {
+    let previewing = app.previewing();
+    let is_worn = match previewing {
+        Some(preview) => app.is_included_worn(&preview.included),
+        None => Some(&pack.folder) == app.worn.as_ref(),
+    };
+    if is_worn {
         let status = row![
             sign('\u{E73E}', 13),
-            text(l.t("Lo llevas puesto", "You are wearing it")).size(13)
+            txt(app, l.t("Lo llevas puesto", "You are wearing it")).size(13)
         ]
         .spacing(8)
         .align_y(Center);
@@ -335,36 +388,31 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
                 .on_press(Message::Undo(change.id))
             }));
     } else {
-        let wear = wide('\u{E73E}', l.t("Usar este pack", "Use this pack"))
+        let putting = previewing.is_some_and(|p| app.putting() == Some(&p.included));
+        let words = if putting {
+            l.t("Poniendo…", "Applying…")
+        } else {
+            l.t("Usar este pack", "Use this pack")
+        };
+        let wear = wide('\u{E73E}', words)
             .style(look.main())
-            .on_press(Message::Wear);
-        let remove = button(sign('\u{E74D}', 15))
-            .padding(12)
-            .style(look.plain())
-            .on_press(Message::Remove);
-        let words = l.t("Quitar de la biblioteca", "Take out of the library");
-        let remove = hint(app, remove, words, tooltip::Position::Top);
-        foot = foot.push(row![wear, remove].spacing(8));
+            .on_press_maybe(app.can_wear_now().then_some(Message::Wear));
+        if previewing.is_some() {
+            foot = foot.push(wear);
+        } else {
+            let remove = button(sign('\u{E74D}', 15))
+                .padding(12)
+                .style(look.plain())
+                .on_press(Message::Remove);
+            let words = l.t("Quitar de la biblioteca", "Take out of the library");
+            let remove = hint(app, remove, words, tooltip::Position::Top);
+            foot = foot.push(row![wear, remove].spacing(8));
+        }
     }
-    // The promise is only needed before the first time. Afterwards the way back is in sight.
-    let words = if !app.real {
-        Some(l.t(
-            "Ensayo: en este sistema todavía no se cambian los cursores.",
-            "Rehearsal: on this system the pointers are not changed yet.",
-        ))
-    } else if app.later {
-        Some(l.t(
-            "Se verá en los programas que abras a partir de ahora.",
-            "You will see it in the programs that you open from now on.",
-        ))
-    } else if app.changes.is_empty() {
-        Some(l.t(
-            "Podrás volver a los de ahora.",
-            "You can always come back to yours.",
-        ))
-    } else {
-        None
-    };
-    foot = foot.push(words.map(|w| quiet(app, w)));
+    if let Some((reason, help)) = app.reach.refusal(l) {
+        foot = foot.push(quiet(app, reason)).push(quiet(app, help));
+    } else if is_worn {
+        foot = foot.push(app.reach.delay(l).map(|words| quiet(app, words)));
+    }
     container(foot).padding(18).into()
 }

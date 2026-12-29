@@ -2,11 +2,11 @@
 
 use cursor_core::Role;
 use iced::keyboard::key::Named;
-use iced::widget::{Row, column, container, row, slider, space, text};
+use iced::widget::{Row, column, container, row, slider, space};
 use iced::{Center, Color, Fill};
 
 use super::animation::{Fit, preview};
-use super::{Piece, action, dot, pack, segments, sheet, title};
+use super::{Piece, action, dot, pack, segments, sheet, title, txt};
 use crate::{App, Message, Page, look::Look};
 
 const COLOURS: [(&str, &str); 6] = [
@@ -53,7 +53,7 @@ pub fn page(app: &App) -> Piece<'_> {
         )
         .into()
     });
-    let name = |words: &'static str| text(words).size(12).color(look.quiet).width(56);
+    let name = |words: &'static str| txt(app, words).size(12).color(look.quiet).width(56);
     let controls = column![
         roles,
         Row::with_children(colours).spacing(6),
@@ -90,7 +90,7 @@ pub fn page(app: &App) -> Piece<'_> {
     let controls = container(controls).width(380);
     let head = row![
         pack::back(app, l.t("Ajustes", "Settings"), Page::Settings),
-        title(l.t("Conceptos", "Concepts"), 20)
+        title(app, l.t("Conceptos", "Concepts"), 20)
     ]
     .spacing(12)
     .height(38)

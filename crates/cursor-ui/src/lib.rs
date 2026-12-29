@@ -6,16 +6,19 @@ mod picture;
 mod view;
 mod words;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cursor_core::catalogue::{self, Known, Style};
+use cursor_core::collection::{Collection, Included};
 use cursor_core::concept::Concept;
-use cursor_core::history::{Change, History, Phase};
-use cursor_core::library::{Installed, Library, PackDetails};
+use cursor_core::history::{Change, History, HistoryReport, Phase};
+use cursor_core::library::{Installed, Library, PackDetails, PreparedPack};
 use cursor_core::system::{PointerSystem, State, Value};
-use cursor_core::{Pack, Result, Role, write};
+use cursor_core::{Pack, Result, Role, together, write};
+use iced::futures::channel::oneshot::{self, Receiver};
 use iced::widget::image::Handle;
 use iced::{Point, Subscription, Task, Theme, event, keyboard, window};
 use serde::{Deserialize, Serialize};
@@ -30,6 +33,8 @@ use picture::Picture;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
+    /// Included packs ready to use.
+    Gallery,
     /// Every pack.
     Library,
     /// The 17 pointers of one.
@@ -39,6 +44,90 @@ pub enum Page {
     Concept,
     Settings,
 }
+
+/// Included packs that share the same family name.
+#[derive(Clone, Debug)]
+pub(crate) struct Family {
+    pub name: String,
+    pub style: Style,
+    /// Indices into `collection.packs()`.
+    pub variants: Vec<usize>,
+    /// Index inside `self.variants` currently shown on the card.
+    pub chosen: usize,
+}
+
+/// An included pack opened to inspect or try before saving it in the library.
+pub(crate) struct IncludedPreview {
+    pub included: Included,
+    pub card: Installed,
+}
+
+/// The pictures of an included pack, made away from the window.
+#[derive(Debug)]
+pub struct PreparedPreview {
+    card: Installed,
+    /// The pack of the library with these same pointers.
+    saved: Option<PathBuf>,
+    pictures: BTreeMap<Role, Picture>,
+    appearance: (u32, Backdrop, bool),
+}
+
+/// An included pack beside the library, waiting for its turn to be used.
+#[derive(Debug)]
+pub struct PreparedWear {
+    pack: PreparedPack,
+    faces: Vec<Handle>,
+}
+
+/// The pictures of the gallery, made while the application opens.
+#[derive(Debug, Default)]
+pub struct PreparedPictures(Vec<(String, art::Faces)>);
+
+/// The packs that come with the program. Their pictures begin to be read as soon as it is made.
+pub struct Gallery {
+    collection: Collection,
+    families: Vec<Family>,
+    pictures: Receiver<PreparedPictures>,
+}
+
+impl From<Collection> for Gallery {
+    fn from(collection: Collection) -> Self {
+        let mut families: Vec<Family> = Vec::new();
+        for (i, pack) in collection.packs().iter().enumerate() {
+            if let Some(family) = families.iter_mut().find(|f| f.name == pack.family) {
+                family.variants.push(i);
+            } else {
+                families.push(Family {
+                    name: pack.family.clone(),
+                    style: pack.style,
+                    variants: vec![i],
+                    chosen: 0,
+                });
+            }
+        }
+        // Only the first variant of each family; the others are read on demand.
+        let first: Vec<Included> = families
+            .iter()
+            .map(|family| collection.packs()[family.variants[0]].clone())
+            .collect();
+        let packs = collection.clone();
+        let pictures = aside(move || {
+            let faces = together(&first, |pack| {
+                let faces = art::decode_faces(&packs.picture(pack).ok()?)?;
+                Some((pack.id.clone(), faces))
+            });
+            PreparedPictures(faces.into_iter().flatten().collect())
+        });
+        Self {
+            collection,
+            families,
+            pictures,
+        }
+    }
+}
+
+/// Messages are cloned, and this can only be taken once.
+type Prepared<T> = std::result::Result<Arc<Mutex<Option<T>>>, String>;
 
 /// The four arrows of the keyboard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -106,10 +195,11 @@ pub enum Message {
     #[cfg(windows)]
     MouseAccessibility,
     Undo(u64),
-    KeepConflicts(u64, std::collections::BTreeSet<String>),
+    KeepConflicts(u64, BTreeSet<String>),
     /// Goes on without the records that cannot be read.
     LeaveBlocked,
     GoBefore(u64),
+    Home,
     Quiet,
     /// Takes back what the notice tells.
     Back,
@@ -119,6 +209,17 @@ pub enum Message {
     /// The chosen pointer, taken from another pack.
     Swap(usize),
     Search(String),
+    /// What is looked for in the gallery of included packs.
+    GalleryWanted(String),
+    GalleryStyle(Option<Style>),
+    GalleryVariant(usize, usize),
+    GalleryWear(usize),
+    GalleryReady(u64, Prepared<PreparedWear>),
+    GalleryPreview(usize),
+    GalleryPreviewReady(u64, Prepared<PreparedPreview>),
+    GalleryPictures(Arc<PreparedPictures>),
+    /// Included packs that were found in the library, by their identifier and folder.
+    Recognised(Vec<(String, PathBuf)>),
     /// What is looked for in the catalogue.
     Wanted(String),
     Style(Option<Style>),
@@ -163,10 +264,71 @@ const NARROW: f32 = 1080.0;
 /// How a desktop wears a pack: the state that it needs. The flag lets it install files first.
 pub type Outfit = Box<dyn Fn(&Installed, bool) -> Result<State>>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    Now,
+    Outside,
+    NextSession,
+    Never(Why),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    Variable,
+    Desktop,
+}
+
+impl Reach {
+    pub(crate) fn can_wear(self) -> bool {
+        !matches!(self, Self::Never(_))
+    }
+
+    pub(crate) fn refusal(self, l: Lang) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::Never(Why::Variable) => Some((
+                l.t(
+                    "Tu sesión fija los cursores con XCURSOR_THEME.",
+                    "Your session sets the pointers with XCURSOR_THEME.",
+                ),
+                l.t(
+                    "Quita esa línea de su configuración y vuelve a entrar.",
+                    "Remove that line from its settings and log in again.",
+                ),
+            )),
+            Self::Never(Why::Desktop) => Some((
+                l.t(
+                    "Este escritorio no deja cambiar los cursores desde aquí.",
+                    "This desktop does not let them be changed from here.",
+                ),
+                l.t(
+                    "Puedes mirarlos y probarlos.",
+                    "You can still look at them and try them.",
+                ),
+            )),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn delay(self, l: Lang) -> Option<&'static str> {
+        match self {
+            Self::Outside => Some(l.t(
+                "En esta ventana lo verás cuando vuelvas a abrirla.",
+                "You will see it in this window when you open it again.",
+            )),
+            Self::NextSession => Some(l.t(
+                "Lo verás en todo cuando cierres sesión y vuelvas a entrar.",
+                "You will see it everywhere after you log out and back in.",
+            )),
+            _ => None,
+        }
+    }
+}
+
 pub struct App {
     outfit: Outfit,
-    /// The programs that are already open keep their pointers.
-    pub(crate) later: bool,
+    theme_setting: Option<String>,
+    pub(crate) reach: Reach,
+    real: bool,
     pub(crate) lang: Lang,
     pub(crate) surface: Surface,
     pub(crate) accent: Accent,
@@ -185,14 +347,14 @@ pub struct App {
     root: PathBuf,
     history: History,
     system: Box<dyn PointerSystem>,
-    /// Whether the pointers are those of this computer or only a rehearsal.
-    pub(crate) real: bool,
     pub(crate) packs: Vec<Installed>,
     pub(crate) faces: Vec<Vec<Handle>>,
     pub(crate) selected: Option<usize>,
     pub(crate) details: Option<(Installed, [String; 3])>,
     pub(crate) shown: BTreeMap<Role, Picture>,
     pub(crate) worn: Option<PathBuf>,
+    pub(crate) worn_arrow: Option<Handle>,
+    home: Option<(State, State)>,
     pub(crate) changes: Vec<Change>,
     pub(crate) cursor_size: Option<(String, Option<String>)>,
     pub(crate) quarantined: Vec<PathBuf>,
@@ -213,6 +375,24 @@ pub struct App {
     /// The chosen pointer as it is in every pack, by the place of the pack.
     pub(crate) alike: BTreeMap<(usize, Role), Handle>,
     pub(crate) search: String,
+    collection: Collection,
+    pub(crate) families: Vec<Family>,
+    pub(crate) gallery_pictures: BTreeMap<String, art::Faces>,
+    coming: Option<Receiver<PreparedPictures>>,
+    pub(crate) gallery_wanted: String,
+    pub(crate) gallery_style: Option<Style>,
+    pub(crate) from_gallery: bool,
+    preview: Option<IncludedPreview>,
+    putting: Option<(Included, bool)>,
+    wear_request: u64,
+    opening: Option<Included>,
+    preview_request: u64,
+    /// The included packs that are in the library, by their identifier, and the file that remembers them.
+    included_folders: BTreeMap<String, PathBuf>,
+    recognised: PathBuf,
+    /// The packs of the library already compared with an included one, and whether there may be others.
+    compared: BTreeSet<(String, PathBuf)>,
+    unsettled: bool,
     /// Read once: it does not change while the application is open.
     known: Vec<Known>,
     pub(crate) wanted: String,
@@ -251,7 +431,13 @@ impl App {
                     pack.windows_state_for_lookup()
                 }
             }),
-            later: false,
+            theme_setting: None,
+            real,
+            reach: if real {
+                Reach::Now
+            } else {
+                Reach::Never(Why::Desktop)
+            },
             lang: kept.lang,
             surface: kept.surface,
             accent: kept.accent,
@@ -268,13 +454,14 @@ impl App {
             root: root.join("packs"),
             history: History::open(root.join("history"))?,
             system,
-            real,
             packs: Vec::new(),
             faces: Vec::new(),
             selected: None,
             details: None,
             shown: BTreeMap::new(),
             worn: None,
+            worn_arrow: None,
+            home: None,
             changes: Vec::new(),
             cursor_size: None,
             quarantined: Vec::new(),
@@ -292,6 +479,22 @@ impl App {
             role: None,
             alike: BTreeMap::new(),
             search: String::new(),
+            collection: Collection::default(),
+            families: Vec::new(),
+            gallery_pictures: BTreeMap::new(),
+            coming: None,
+            gallery_wanted: String::new(),
+            gallery_style: None,
+            from_gallery: false,
+            preview: None,
+            putting: None,
+            wear_request: 0,
+            opening: None,
+            preview_request: 0,
+            included_folders: BTreeMap::new(),
+            recognised: root.join("included.json"),
+            compared: BTreeSet::new(),
+            unsettled: false,
             known: catalogue::all().unwrap_or_default(),
             wanted: String::new(),
             style: None,
@@ -310,17 +513,245 @@ impl App {
         Ok(app)
     }
 
-    /// For a desktop that is not Windows. `later` is for the ones that only show it in new programs.
-    pub fn dressed_by(mut self, outfit: Outfit, later: bool) -> Self {
-        (self.outfit, self.later) = (outfit, later);
+    pub fn reaching(mut self, reach: Reach) -> Self {
+        self.reach = reach;
+        self
+    }
+
+    /// Limits gallery restoration to the current desktop when other desktops share the journal.
+    pub fn with_theme_setting(mut self, setting: String) -> Self {
+        self.theme_setting = Some(setting);
+        self
+    }
+
+    /// How to wear a pack on desktops that use themes instead of individual pointers.
+    pub fn dressed_by(mut self, outfit: Outfit) -> Self {
+        self.outfit = outfit;
         self.reload();
         let worn = self.worn.clone();
         self.open_folder(worn.as_deref());
         self
     }
 
+    /// Adds the packs that come with the program. Without any, the application starts in the library as before.
+    pub fn with_collection(mut self, gallery: impl Into<Gallery>) -> Self {
+        let gallery = gallery.into();
+        self.collection = gallery.collection;
+        self.recognise_included();
+        self.families = gallery.families;
+        self.gallery_pictures.clear();
+        self.coming = Some(gallery.pictures);
+        if !self.families.is_empty() {
+            // Pre-select the variant that is already in use, if any.
+            for family in &mut self.families {
+                if let Some(pos) = family.variants.iter().position(|&idx| {
+                    let inc = &self.collection.packs()[idx];
+                    self.included_folders
+                        .get(&inc.id)
+                        .is_some_and(|folder| Some(folder) == self.worn.as_ref())
+                }) {
+                    family.chosen = pos;
+                }
+            }
+            self.page = Page::Gallery;
+        }
+        self
+    }
+
+    /// Hangs the pictures of the gallery. They are nearly always ready by now, and the window opens with them. Otherwise
+    /// it opens with their room, and they come all at once.
+    pub fn begin(&mut self) -> Task<Message> {
+        let Some(mut coming) = self.coming.take() else {
+            return Task::none();
+        };
+        match coming.try_recv() {
+            Ok(None) => Task::perform(coming, |pictures| {
+                Message::GalleryPictures(Arc::new(pictures.unwrap_or_default()))
+            }),
+            ready => {
+                self.hang(&ready.ok().flatten().unwrap_or_default());
+                Task::none()
+            }
+        }
+    }
+
+    fn hang(&mut self, pictures: &PreparedPictures) {
+        for (id, faces) in &pictures.0 {
+            self.gallery_pictures
+                .entry(id.clone())
+                .or_insert_with(|| faces.clone());
+        }
+        // The pack in use may be another variant, and the other thread may not have worked.
+        let visible: Vec<usize> = self
+            .families
+            .iter()
+            .filter_map(|f| f.variants.get(f.chosen).copied())
+            .collect();
+        for index in visible {
+            self.ensure_gallery_picture(index);
+        }
+    }
+
+    /// Finds the included packs that are already in the library by what was noted the last time. The others are compared
+    /// later, away from the window.
+    fn recognise_included(&mut self) {
+        let kept = notes(&self.recognised);
+        self.included_folders = self
+            .collection
+            .packs()
+            .iter()
+            .filter_map(|inc| {
+                let name = kept.get(&inc.sha256)?;
+                let pack = self.packs.iter().find(|pack| {
+                    pack.folder.file_name().is_some_and(|f| f == name.as_str())
+                        && included_metadata(pack, inc)
+                })?;
+                Some((inc.id.clone(), pack.folder.clone()))
+            })
+            .collect();
+        self.unsettled = true;
+    }
+
+    fn alike(&self, inc: &Included) -> Vec<Installed> {
+        self.packs
+            .iter()
+            .filter(|pack| included_metadata(pack, inc))
+            .cloned()
+            .collect()
+    }
+
+    /// A card can be the same with other pointers inside, so the packs that are new in the library are compared with the
+    /// archive, once each.
+    fn compare_included(&mut self) -> Option<Task<Message>> {
+        if !std::mem::take(&mut self.unsettled) {
+            return None;
+        }
+        let mut wanted = Vec::new();
+        for inc in self.collection.packs() {
+            if self.included_installed_index(inc).is_some() {
+                continue;
+            }
+            let mut alike = self.alike(inc);
+            alike.retain(|pack| {
+                !self
+                    .compared
+                    .contains(&(inc.id.clone(), pack.folder.clone()))
+            });
+            if !alike.is_empty() {
+                wanted.push((inc.clone(), alike));
+            }
+        }
+        if wanted.is_empty() {
+            return None;
+        }
+        for (inc, alike) in &wanted {
+            let asked = alike.iter().map(|p| (inc.id.clone(), p.folder.clone()));
+            self.compared.extend(asked);
+        }
+        let (collection, root, path) = (
+            self.collection.clone(),
+            self.root.clone(),
+            self.recognised.clone(),
+        );
+        let found = aside(move || -> Vec<(String, PathBuf)> {
+            let found: Vec<(Included, PathBuf)> = wanted
+                .into_iter()
+                .filter_map(|(inc, alike)| {
+                    let folder = same_contents(&collection.pack(&inc).ok()?, &alike)?;
+                    Some((inc, folder))
+                })
+                .collect();
+            for (inc, folder) in &found {
+                note(&root, &path, inc, Some(folder));
+            }
+            found.into_iter().map(|(inc, f)| (inc.id, f)).collect()
+        });
+        Some(Task::perform(found, |found| {
+            Message::Recognised(found.unwrap_or_default())
+        }))
+    }
+
+    fn recognised(&mut self, found: Vec<(String, PathBuf)>) {
+        for (id, folder) in found {
+            let worn = Some(&folder) == self.worn.as_ref();
+            self.included_folders.insert(id.clone(), folder);
+            // The card shows the variant in use, as when the application opens.
+            let packs = self.collection.packs();
+            let place = self.families.iter().enumerate().find_map(|(at, family)| {
+                let variant = family.variants.iter().position(|&i| packs[i].id == id)?;
+                Some((at, variant))
+            });
+            if let Some((family, variant)) = place.filter(|_| worn) {
+                self.families[family].chosen = variant;
+                self.ensure_gallery_picture(self.families[family].variants[variant]);
+            }
+        }
+    }
+
+    pub(crate) fn has_collection(&self) -> bool {
+        !self.families.is_empty()
+    }
+
+    pub(crate) fn included(&self, index: usize) -> Option<&Included> {
+        self.collection.packs().get(index)
+    }
+
+    pub(crate) fn previewing(&self) -> Option<&IncludedPreview> {
+        self.preview.as_ref().filter(|_| self.page == Page::Pack)
+    }
+
+    pub(crate) fn included_installed_index(&self, inc: &Included) -> Option<usize> {
+        let folder = self.included_folders.get(&inc.id)?;
+        self.packs
+            .iter()
+            .position(|p| &p.folder == folder && included_metadata(p, inc))
+    }
+
+    pub(crate) fn is_included_worn(&self, inc: &Included) -> bool {
+        self.included_installed_index(inc)
+            .is_some_and(|index| Some(&self.packs[index].folder) == self.worn.as_ref())
+    }
+
+    /// Indices of families matching the gallery search and style filter.
+    pub(crate) fn gallery_found(&self) -> Vec<usize> {
+        let wanted = self.gallery_wanted.trim().to_lowercase();
+        let has = |v: &str| v.to_lowercase().contains(&wanted);
+        (0..self.families.len())
+            .filter(|&i| {
+                let family = &self.families[i];
+                self.gallery_style.is_none_or(|s| s == family.style)
+                    && (wanted.is_empty()
+                        || has(&family.name)
+                        || family.variants.iter().any(|&idx| {
+                            self.collection
+                                .packs()
+                                .get(idx)
+                                .is_some_and(|p| has(&p.variant) || has(&p.author))
+                        }))
+            })
+            .collect()
+    }
+
+    fn ensure_gallery_picture(&mut self, index: usize) {
+        let Some(pack) = self.collection.packs().get(index) else {
+            return;
+        };
+        if self.gallery_pictures.contains_key(&pack.id) {
+            return;
+        }
+        if let Ok(bytes) = self.collection.picture(pack)
+            && let Some(faces) = art::decode_faces(&bytes)
+        {
+            self.gallery_pictures.insert(pack.id.clone(), faces);
+        }
+    }
+
     /// Iced only draws again what changed, and with the screen at 125 or 150 % it leaves the edges of the words that were there.
     /// It draws everything when the background is another one, so it gets one that differs in less than what a pixel can tell.
+    pub fn lang(&self) -> Lang {
+        self.lang
+    }
+
     pub fn theme(&self) -> Theme {
         self.look.theme(self.fresh)
     }
@@ -338,7 +769,7 @@ impl App {
                     border: "#1D1A27".into(),
                     ..Concept::sample(role)
                 };
-                Some((role, picture::still(&concept.draw(&[96]).ok()?, 96)?))
+                Some((role, picture::still(&concept.draw_still(&[96]).ok()?, 96)?))
             })
             .collect();
     }
@@ -386,6 +817,13 @@ impl App {
         let has = |v: &str| v.to_lowercase().contains(&wanted);
         self.known
             .iter()
+            .filter(|k| {
+                !self
+                    .collection
+                    .packs()
+                    .iter()
+                    .any(|p| p.page.eq_ignore_ascii_case(&k.page))
+            })
             .filter(|k| self.style.is_none_or(|s| s == k.style))
             .filter(|k| !self.ready || k.windows)
             .filter(|k| has(&k.name) || has(&k.author) || k.license.as_deref().is_some_and(has))
@@ -411,27 +849,84 @@ impl App {
         self.tell(self.lang.error(error), true, None);
     }
 
+    fn included_error(lang: Lang, error: &cursor_core::Error) -> String {
+        match error {
+            cursor_core::Error::Pack(_) | cursor_core::Error::Io { .. } => lang
+                .t(
+                    "Este pack incluido está dañado o falta. No se ha cambiado nada.",
+                    "This included pack is damaged or missing. Nothing was changed.",
+                )
+                .to_owned(),
+            other => lang.error(other),
+        }
+    }
+
     /// Looks again at the packs, the history and what the desktop has now.
     fn reload(&mut self) {
+        self.reload_with_faces(None);
+    }
+
+    fn reload_with_faces(&mut self, mut prepared: Option<(&Path, Vec<Handle>)>) {
         let chosen = self.chosen().map(|p| p.folder.clone());
+        self.unsettled = true;
         match self.library.list() {
-            Ok(packs) => self.packs = packs,
+            Ok(packs) => {
+                let old_packs = std::mem::replace(&mut self.packs, packs);
+                let mut old_faces: BTreeMap<_, _> = old_packs
+                    .into_iter()
+                    .zip(std::mem::take(&mut self.faces))
+                    .map(|(pack, faces)| (pack.folder.clone(), (pack, faces)))
+                    .collect();
+                let kept: Vec<Option<Vec<Handle>>> = self
+                    .packs
+                    .iter()
+                    .map(|pack| {
+                        if prepared
+                            .as_ref()
+                            .is_some_and(|(path, _)| *path == pack.folder)
+                        {
+                            return prepared.take().map(|(_, faces)| faces);
+                        }
+                        let (old, faces) = old_faces.remove(&pack.folder)?;
+                        (old.files == pack.files).then_some(faces)
+                    })
+                    .collect();
+                let new: Vec<&Installed> = self
+                    .packs
+                    .iter()
+                    .zip(&kept)
+                    .filter(|(_, faces)| faces.is_none())
+                    .map(|(pack, _)| pack)
+                    .collect();
+                let mut new = together(&new, |pack| -> Vec<Handle> {
+                    [Role::Arrow, Role::Hand, Role::Wait, Role::IBeam]
+                        .into_iter()
+                        .filter_map(|role| pack.first_moment(role))
+                        .filter_map(|p| picture::still(&p, 64))
+                        .collect()
+                })
+                .into_iter();
+                self.faces = kept
+                    .into_iter()
+                    .map(|faces| faces.or_else(|| new.next()).unwrap_or_default())
+                    .collect();
+            }
             Err(e) => self.fail(&e),
         }
-        // Four of each pack, still and small, are enough to know it. The whole pack is only kept while it is the chosen one.
-        self.faces = self
-            .packs
-            .iter()
-            .map(|p| {
-                [Role::Arrow, Role::Hand, Role::Wait, Role::IBeam]
-                    .into_iter()
-                    .filter_map(|role| p.pointer(role))
-                    .filter_map(|p| picture::still(&p, 64))
-                    .collect()
-            })
-            .collect();
+        self.home = None;
+        if !self.real {
+            self.worn = None;
+            self.worn_arrow = None;
+            self.selected = chosen.and_then(|f| self.packs.iter().position(|p| p.folder == f));
+            return;
+        }
         match self.history.inspect(self.system.as_ref()) {
             Ok(report) => {
+                self.home = home_of(&report, self.theme_setting.as_deref()).and_then(|home| {
+                    let keys: Vec<_> = home.keys().map(String::as_str).collect();
+                    let now = self.system.read(&keys).ok().filter(|now| now != &home)?;
+                    Some((now, home))
+                });
                 self.changes = report.changes;
                 self.quarantined = report.quarantined;
                 self.blocked = report.blocked.is_some();
@@ -458,11 +953,24 @@ impl App {
                 })
             })
             .map(|p| p.folder.clone());
+        self.worn_arrow = self
+            .worn_pack()
+            .and_then(|pack| pack.first_moment(Role::Arrow))
+            .and_then(|pointer| picture::still(&pointer, 24));
         // The list is by name, so the chosen one may have moved.
         self.selected = chosen.and_then(|f| self.packs.iter().position(|p| p.folder == f));
     }
 
+    pub(crate) fn worn_pack(&self) -> Option<&Installed> {
+        self.packs
+            .iter()
+            .find(|pack| Some(&pack.folder) == self.worn.as_ref())
+    }
+
     pub(crate) fn chosen(&self) -> Option<&Installed> {
+        if let Some(preview) = self.previewing() {
+            return Some(&preview.card);
+        }
         self.selected.and_then(|i| self.packs.get(i))
     }
 
@@ -492,6 +1000,7 @@ impl App {
     }
 
     fn select(&mut self, index: Option<usize>) {
+        self.preview = None;
         self.details = None;
         self.selected = index;
         self.shown.clear();
@@ -532,7 +1041,26 @@ impl App {
     pub fn update(&mut self, message: Message) -> Task<Message> {
         // What only moves a picture is drawn alone. Anything else may change words, and they need a clean window.
         self.fresh ^= !matches!(message, Message::Moved(_) | Message::Over(..));
-        self.act(message)
+        if let Message::GalleryPictures(pictures) = &message {
+            self.hang(pictures);
+            return Task::none();
+        }
+        let previous = self.page;
+        let task = self.act(message);
+        if self.page != previous {
+            self.opening = None;
+            self.putting = None;
+            if previous == Page::Pack && self.preview.is_some() {
+                self.leave_preview();
+            }
+            if self.page == Page::Gallery {
+                self.reload();
+            }
+        }
+        match self.compare_included() {
+            Some(compare) => Task::batch([task, compare]),
+            None => task,
+        }
     }
 
     /// The only pointer that moves: the one under the hand, or else the chosen one. The rest stay still, which is calmer
@@ -552,6 +1080,31 @@ impl App {
         }
     }
     fn act(&mut self, message: Message) -> Task<Message> {
+        if matches!(
+            message,
+            Message::Undo(_)
+                | Message::GoBefore(_)
+                | Message::KeepConflicts(..)
+                | Message::CursorSize(_)
+                | Message::Back
+                | Message::Home
+        ) {
+            self.putting = None;
+            self.opening = None;
+        }
+        if !self.real
+            && matches!(
+                message,
+                Message::CursorSize(_)
+                    | Message::Undo(_)
+                    | Message::KeepConflicts(..)
+                    | Message::LeaveBlocked
+                    | Message::GoBefore(_)
+                    | Message::Home
+            )
+        {
+            return Task::none();
+        }
         match message {
             Message::PickFile => {
                 let dialog = rfd::AsyncFileDialog::new()
@@ -585,6 +1138,9 @@ impl App {
                 self.busy = false;
                 match result {
                     Ok(folders) => {
+                        self.opening = None;
+                        self.putting = None;
+                        self.leave_preview();
                         self.reload();
                         self.page = Page::Library;
                         let first = self.packs.iter().position(|p| folders.contains(&p.folder));
@@ -592,10 +1148,12 @@ impl App {
                         let text = if folders.len() == 1 {
                             self.lang.t("Pack añadido.", "Pack added.").to_owned()
                         } else {
-                            format!(
-                                "{} {}",
-                                folders.len(),
-                                self.lang.t("packs añadidos.", "packs added.")
+                            self.lang.plural_n(
+                                folders.len() as u64,
+                                ("{n} pack añadido.", "{n} pack added."),
+                                ("{n} packs añadidos.", "{n} packs added."),
+                                "{n} packs added. [few]",
+                                "{n} packs added.",
                             )
                         };
                         self.tell(text, false, None);
@@ -610,7 +1168,11 @@ impl App {
             {
                 self.page = Page::Pack
             }
-            Message::Select(index) => self.select(Some(index)),
+            Message::Select(index) => {
+                self.preview = None;
+                self.from_gallery = false;
+                self.select(Some(index));
+            }
             Message::Theme(surface) => {
                 self.surface = surface;
                 self.dress();
@@ -638,6 +1200,9 @@ impl App {
             Message::Over(..) => {}
             Message::Go(page) => {
                 self.details = None;
+                if page != Page::Pack {
+                    self.leave_preview();
+                }
                 (self.page, self.role, self.over) = (page, None, None);
                 if page == Page::Concept && self.concept_shown.is_none() {
                     self.draw_concept();
@@ -663,11 +1228,20 @@ impl App {
             Message::Front(on) => {
                 self.front = on;
                 // Whoever changed the theme of Windows was in another window, so coming back is the time to look.
+                if on && self.page == Page::Gallery {
+                    self.reload();
+                }
                 if let Some(light) = daylight() {
                     self.dawn(light);
                 }
             }
-            Message::Wear => self.wear(),
+            Message::Wear => {
+                if let Some(inc) = self.previewing().map(|p| p.included.clone()) {
+                    return self.wear_included(inc, false);
+                } else {
+                    self.wear();
+                }
+            }
             Message::CursorSize(size) => self.resize_pointer(size),
             #[cfg(windows)]
             Message::MouseAccessibility => {
@@ -697,6 +1271,7 @@ impl App {
                 let result = self.history.go_before(self.system.as_mut(), id);
                 self.went_back(result);
             }
+            Message::Home => self.restore_home(),
             Message::Quiet => self.notice = None,
             Message::CopyLicences => {
                 if self.notice.is_none() {
@@ -775,7 +1350,9 @@ impl App {
             Message::ConceptSaveIn(None) => {}
             Message::ConceptSaveIn(Some(folder)) => match save(&self.concept, &folder) {
                 Ok(path) => self.tell(
-                    format!("{} {}", self.lang.t("Guardado:", "Saved:"), path.display()),
+                    self.lang
+                        .t("Guardado: {path}", "Saved: {path}")
+                        .replace("{path}", &path.display().to_string()),
                     false,
                     None,
                 ),
@@ -839,13 +1416,50 @@ impl App {
                     self.select(Some(*first));
                 }
             }
+            Message::GalleryWanted(words) => (self.gallery_wanted, self.opening) = (words, None),
+            Message::GalleryStyle(style) => (self.gallery_style, self.opening) = (style, None),
+            Message::GalleryVariant(family_idx, variant_pos) => {
+                self.opening = None;
+                self.putting = None;
+                if let Some(family) = self.families.get_mut(family_idx)
+                    && variant_pos < family.variants.len()
+                {
+                    family.chosen = variant_pos;
+                    let pack_idx = family.variants[variant_pos];
+                    self.ensure_gallery_picture(pack_idx);
+                }
+            }
+            Message::GalleryWear(family_idx) => {
+                if let Some(inc) = self
+                    .families
+                    .get(family_idx)
+                    .and_then(|f| f.variants.get(f.chosen))
+                    .and_then(|&idx| self.collection.packs().get(idx))
+                    .cloned()
+                {
+                    return self.wear_included(inc, true);
+                }
+            }
+            Message::GalleryReady(request, result) => self.finish_wearing(request, result),
+            Message::GalleryPreview(family_idx) => return self.preview_included(family_idx),
+            Message::GalleryPreviewReady(request, result) => self.finish_preview(request, result),
+            // See `update`: nothing else changes with them.
+            Message::GalleryPictures(_) => {}
+            Message::Recognised(found) => self.recognised(found),
             Message::Wanted(words) => self.wanted = words,
             Message::Style(style) => self.style = style,
             Message::Ready(on) => self.ready = on,
             Message::Tab(back) => return view::focus::tab(back),
             Message::Find => {
-                if self.page != Page::Catalogue {
-                    (self.page, self.role) = (Page::Library, None);
+                if !matches!(self.page, Page::Catalogue | Page::Gallery) {
+                    (self.page, self.role) = (
+                        if self.has_collection() {
+                            Page::Gallery
+                        } else {
+                            Page::Library
+                        },
+                        None,
+                    );
                 }
                 return view::focus::search();
             }
@@ -853,11 +1467,28 @@ impl App {
                 _ if self.details.is_some() => self.details = None,
                 _ if self.notice.is_some() => self.notice = None,
                 (Page::Pack, Some(_)) => self.role = None,
-                (Page::Pack, None) => self.page = Page::Library,
+                (Page::Pack, None) => {
+                    let back = if self.from_gallery {
+                        Page::Gallery
+                    } else {
+                        Page::Library
+                    };
+                    self.leave_preview();
+                    self.page = back;
+                }
+                (Page::Gallery, _) if !self.gallery_wanted.is_empty() => {
+                    (self.gallery_wanted, self.opening) = (String::new(), None)
+                }
                 (Page::Library, _) => self.search.clear(),
                 (Page::Catalogue, _) if !self.wanted.is_empty() => self.wanted.clear(),
                 (Page::Concept, _) => self.page = Page::Settings,
-                _ => self.page = Page::Library,
+                _ => {
+                    self.page = if self.has_collection() {
+                        Page::Gallery
+                    } else {
+                        Page::Library
+                    }
+                }
             },
             Message::Enter if self.page == Page::Library && self.selected.is_some() => {
                 self.page = Page::Pack
@@ -979,6 +1610,9 @@ impl App {
     }
 
     fn resize_pointer(&mut self, size: u32) {
+        if !self.reach.can_wear() {
+            return;
+        }
         let Some((key, current)) = self.cursor_size.as_ref() else {
             return;
         };
@@ -1002,7 +1636,212 @@ impl App {
         }
     }
 
+    fn wear_included(&mut self, inc: Included, from_gallery: bool) -> Task<Message> {
+        if !self.can_wear_now() {
+            return Task::none();
+        }
+        self.opening = None;
+        self.putting = Some((inc.clone(), from_gallery));
+        self.wear_request += 1;
+        let request = self.wear_request;
+        let collection = self.collection.clone();
+        let root = self.root.clone();
+        let lang = self.lang;
+        Task::perform(
+            async move {
+                let pack = collection
+                    .pack(&inc)
+                    .map_err(|e| Self::included_error(lang, &e))?;
+                let prepare = || -> Result<_> {
+                    let faces = [Role::Arrow, Role::Hand, Role::Wait, Role::IBeam]
+                        .iter()
+                        .filter_map(|role| pack.pointers.get(role))
+                        .filter_map(|pointer| picture::still(pointer, 64))
+                        .collect();
+                    let pack = Library::open(root)?.prepare_add(&pack)?;
+                    Ok(Arc::new(Mutex::new(Some(PreparedWear { pack, faces }))))
+                };
+                prepare().map_err(|e| lang.error(&e))
+            },
+            move |prepared| Message::GalleryReady(request, prepared),
+        )
+    }
+
+    fn finish_wearing(&mut self, request: u64, prepared: Prepared<PreparedWear>) {
+        if request != self.wear_request {
+            return;
+        }
+        let Some((inc, from_gallery)) = self.putting.take() else {
+            return;
+        };
+        let Some(PreparedWear { pack, faces }) = self.take_prepared(prepared) else {
+            return;
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or(Duration::ZERO)
+            .as_secs();
+        let mut saved = None;
+        let title = pack.card().info.name.clone();
+        let done = self
+            .history
+            .apply_with(self.system.as_mut(), &title, now, || {
+                let installed = self.library.commit_add(pack)?;
+                let state = (self.outfit)(&installed, true);
+                saved = Some(installed.folder);
+                state
+            });
+        if let Some(folder) = &saved {
+            let before = self.included_folders.insert(inc.id.clone(), folder.clone());
+            if before.as_ref() != Some(folder) {
+                note(&self.root, &self.recognised, &inc, Some(folder));
+            }
+        }
+        self.reload_with_faces(saved.as_deref().map(|folder| (folder, faces)));
+        match done {
+            Ok(change) => {
+                if self.previewing().is_some_and(|p| p.included == inc) {
+                    self.preview = None;
+                    self.selected = self.included_installed_index(&inc);
+                }
+                if from_gallery {
+                    self.notice = None;
+                } else {
+                    self.tell(
+                        self.lang
+                            .t("Ahora llevas {pack}", "You are wearing {pack}")
+                            .replace("{pack}", &change.title),
+                        false,
+                        Some(Back::Change(change.id)),
+                    );
+                }
+            }
+            Err(e) => self.fail(&e),
+        }
+    }
+
+    fn take_prepared<T>(&mut self, prepared: Prepared<T>) -> Option<T> {
+        match prepared {
+            Ok(data) => data.lock().ok()?.take(),
+            Err(words) => {
+                self.tell(words, true, None);
+                None
+            }
+        }
+    }
+
+    fn preview_included(&mut self, family_idx: usize) -> Task<Message> {
+        let Some(inc) = self
+            .families
+            .get(family_idx)
+            .and_then(|f| f.variants.get(f.chosen))
+            .and_then(|&idx| self.collection.packs().get(idx))
+            .cloned()
+        else {
+            return Task::none();
+        };
+        self.putting = None;
+        self.opening = Some(inc.clone());
+        self.preview_request += 1;
+        let request = self.preview_request;
+        let collection = self.collection.clone();
+        let lang = self.lang;
+        let appearance = (self.side, self.backdrop, self.hotspot);
+        let alike = self.alike(&inc);
+        let known = self.included_folders.get(&inc.id).cloned();
+        let (root, path) = (self.root.clone(), self.recognised.clone());
+        Task::perform(
+            async move {
+                let prepare = || -> Result<_> {
+                    let pack = collection.pack(&inc)?;
+                    // What is seen has to be what is used, whatever the notes say.
+                    let saved = same_contents(&pack, &alike);
+                    if saved != known {
+                        note(&root, &path, &inc, saved.as_deref());
+                    }
+                    let files: BTreeMap<Role, String> = pack
+                        .pointers
+                        .iter()
+                        .map(|(&role, pointer)| {
+                            let ext = if pointer.is_animated() { "ani" } else { "cur" };
+                            (role, format!("{}.{ext}", role.name()))
+                        })
+                        .collect();
+                    let card = serde_json::from_value::<Installed>(serde_json::json!({
+                        "info": pack.info,
+                        "files": files,
+                    }))?;
+                    let (side, backdrop, hotspot) = appearance;
+                    let pictures = pack
+                        .pointers
+                        .into_iter()
+                        .map(|(role, pointer)| {
+                            let picture = Picture::new(pointer, side, backdrop, hotspot);
+                            picture.prepare();
+                            (role, picture)
+                        })
+                        .collect();
+                    Ok(Arc::new(Mutex::new(Some(PreparedPreview {
+                        card,
+                        saved,
+                        pictures,
+                        appearance,
+                    }))))
+                };
+                prepare().map_err(|e| Self::included_error(lang, &e))
+            },
+            move |prepared| Message::GalleryPreviewReady(request, prepared),
+        )
+    }
+
+    fn finish_preview(&mut self, request: u64, prepared: Prepared<PreparedPreview>) {
+        if request != self.preview_request {
+            return;
+        }
+        let Some(included) = self.opening.take() else {
+            return;
+        };
+        let Some(PreparedPreview {
+            card,
+            saved,
+            pictures,
+            appearance,
+        }) = self.take_prepared(prepared)
+        else {
+            return;
+        };
+        self.details = None;
+        self.shown = pictures;
+        match saved {
+            Some(folder) => self.included_folders.insert(included.id.clone(), folder),
+            None => self.included_folders.remove(&included.id),
+        };
+        if let Some(index) = self.included_installed_index(&included) {
+            self.selected = Some(index);
+            self.preview = None;
+        } else {
+            self.preview = Some(IncludedPreview { included, card });
+        }
+        if appearance != (self.side, self.backdrop, self.hotspot) {
+            self.paint();
+        }
+        self.from_gallery = true;
+        (self.page, self.role, self.over) = (Page::Pack, None, None);
+    }
+
+    fn leave_preview(&mut self) {
+        let had_preview = self.preview.take().is_some();
+        self.from_gallery = false;
+        if had_preview {
+            let selected = self.selected;
+            self.select(selected);
+        }
+    }
+
     fn wear(&mut self) {
+        if !self.can_wear_now() {
+            return;
+        }
         let Some(pack) = self.selected.and_then(|i| self.packs.get(i)) else {
             return;
         };
@@ -1019,11 +1858,9 @@ impl App {
         self.reload();
         match done {
             Ok(change) => self.tell(
-                format!(
-                    "{} {}",
-                    self.lang.t("Ahora llevas", "You are wearing"),
-                    change.title
-                ),
+                self.lang
+                    .t("Ahora llevas {pack}", "You are wearing {pack}")
+                    .replace("{pack}", &change.title),
                 false,
                 Some(Back::Change(change.id)),
             ),
@@ -1035,17 +1872,19 @@ impl App {
         self.role = role;
         self.alike.clear();
         if let Some(role) = role {
-            let pictures = self
-                .packs
-                .iter()
-                .enumerate()
-                .filter_map(|(i, p)| Some(((i, role), picture::still(&p.pointer(role)?, 48)?)));
-            self.alike = pictures.collect();
+            let pictures = together(&self.packs, |p| picture::still(&p.first_moment(role)?, 48));
+            self.alike = (0..)
+                .zip(pictures)
+                .filter_map(|(i, picture)| Some(((i, role), picture?)))
+                .collect();
         }
     }
 
     /// Out of the list, but not out of the disk: it can be put back, and the history still leads to it.
     fn remove(&mut self) {
+        if self.previewing().is_some() {
+            return;
+        }
         let Some(pack) = self.chosen().cloned() else {
             return;
         };
@@ -1065,11 +1904,9 @@ impl App {
         self.open_folder(None);
         match done {
             Ok(()) => self.tell(
-                format!(
-                    "{} {}",
-                    self.lang.t("Has quitado", "You took out"),
-                    pack.info.name
-                ),
+                self.lang
+                    .t("Has quitado {pack}", "You took out {pack}")
+                    .replace("{pack}", &pack.info.name),
                 false,
                 Some(Back::Removed(pack.folder)),
             ),
@@ -1088,6 +1925,9 @@ impl App {
 
     /// A mixture with this pointer of another pack. Changing a mixture makes a new one that takes its place.
     fn swap(&mut self, from: usize) {
+        if self.previewing().is_some() {
+            return;
+        }
         let (Some(role), Some(base), Some(from)) = (
             self.role,
             self.chosen().cloned(),
@@ -1128,13 +1968,14 @@ impl App {
         self.reload();
         self.open_folder(Some(&made.folder));
         self.look_at(Some(role));
-        let words = format!(
-            "{} {} {} {}",
-            self.lang.role(role),
-            self.lang.t("de", "from"),
-            from.info.credit(role).pack,
-            self.lang.t("en tu mezcla.", "in your mixture.")
-        );
+        let words = self
+            .lang
+            .t(
+                "{role} de {pack} en tu mezcla.",
+                "{role} from {pack} in your mixture.",
+            )
+            .replace("{role}", self.lang.role(role))
+            .replace("{pack}", &from.info.credit(role).pack);
         let back = (added || before.is_some()).then_some(Back::Mixed {
             made: added.then(|| Box::new(made)),
             before,
@@ -1180,19 +2021,75 @@ impl App {
         }
     }
 
-    fn went_back(&mut self, result: Result<usize>) {
+    fn restore_home(&mut self) {
+        if !self.real {
+            return;
+        }
+        let Some((now, expected)) = self.home.clone() else {
+            return;
+        };
+        let title = self
+            .lang
+            .t("Tus cursores de antes", "Your earlier pointers");
+        let time = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let done =
+            self.history
+                .apply_from_history(self.system.as_mut(), title, time, &now, |report| {
+                    let home = home_of(report, self.theme_setting.as_deref())
+                        .ok_or(cursor_core::Error::Conflict)?;
+                    if home != expected {
+                        return Err(cursor_core::Error::Conflict);
+                    }
+                    Ok(home)
+                });
         self.reload();
-        match result {
-            Ok(_) => self.tell(
-                self.lang.t(
-                    "Los cursores vuelven a estar como antes.",
-                    "The pointers are as they were before.",
-                ),
-                false,
-                None,
-            ),
+        match done {
+            Ok(Some((change, missing))) => {
+                let words = self.restored(&missing);
+                self.tell(words, false, Some(Back::Change(change.id)));
+            }
+            Ok(None) => {}
             Err(e) => self.fail(&e),
         }
+    }
+
+    /// What to say after a restoration, with the pointers whose files are gone.
+    fn restored(&self, missing: &BTreeSet<String>) -> String {
+        if missing.is_empty() {
+            return self
+                .lang
+                .t(
+                    "Los cursores vuelven a estar como antes.",
+                    "The pointers are as they were before.",
+                )
+                .to_owned();
+        }
+        self.lang
+            .t(
+                "Se restauraron tus ajustes. Ya no están los archivos de: {roles}",
+                "Your settings were restored. The files are missing for: {roles}",
+            )
+            .replace("{roles}", &self.lang.roles(missing))
+    }
+
+    fn went_back(&mut self, result: Result<usize>) {
+        let undone = |change: &&Change| change.phase == Phase::Undone;
+        let before: BTreeSet<u64> = self.changes.iter().filter(undone).map(|c| c.id).collect();
+        self.reload();
+        if let Err(e) = result {
+            return self.fail(&e);
+        }
+        // From the newest to the oldest, so that the last word on each pointer is the one that stays.
+        let mut lost = BTreeSet::new();
+        for change in self.changes.iter().filter(undone) {
+            if !before.contains(&change.id) {
+                lost.retain(|role| !change.before.contains_key(role));
+                lost.extend(change.lost.iter().cloned());
+            }
+        }
+        self.tell(self.restored(&lost), false, None);
     }
 
     /// The pointer allowed to animate while the window has focus.
@@ -1245,6 +2142,119 @@ impl App {
                 })
             })
     }
+
+    pub(crate) fn putting(&self) -> Option<&Included> {
+        self.putting.as_ref().map(|(pack, _)| pack)
+    }
+
+    pub(crate) fn can_wear_now(&self) -> bool {
+        self.reach.can_wear()
+            && !self.blocked
+            && self.unfinished().is_none()
+            && self.putting.is_none()
+    }
+
+    pub(crate) fn unfinished(&self) -> Option<&Change> {
+        self.changes.iter().find(|c| c.phase.unfinished())
+    }
+
+    pub(crate) fn can_go_home(&self) -> bool {
+        self.home.is_some()
+    }
+}
+
+/// Follow a continuous line of changes for these settings, from the newest one that can be read. A gap could hide
+/// a change to the same settings, even if the two visible states on either side happen to match, so it ends the line.
+fn home_of(report: &HistoryReport, theme_setting: Option<&str>) -> Option<State> {
+    if report.blocked.is_some() || report.changes.iter().any(|c| c.phase.unfinished()) {
+        return None;
+    }
+    let mut previous = report.changes.first()?.id;
+    let mut home: Option<&Change> = None;
+    for change in &report.changes {
+        if change.id != previous {
+            break;
+        }
+        previous = change.id - 1;
+        if change.phase == Phase::Undone
+            || change.after.keys().all(|key| key.ends_with(":cursor-size"))
+        {
+            continue;
+        }
+        if let Some(setting) = theme_setting {
+            if !change.after.contains_key(setting) {
+                continue;
+            }
+            if change.after.len() != 1 {
+                return None;
+            }
+        }
+        if let Some(newer) = home {
+            if !change.after.keys().eq(newer.before.keys()) {
+                if change
+                    .after
+                    .keys()
+                    .any(|key| newer.before.contains_key(key))
+                {
+                    return None;
+                }
+                continue;
+            }
+            if newer.before != change.after {
+                return Some(newer.before.clone());
+            }
+        }
+        if change.phase != Phase::Applied {
+            return None;
+        }
+        if change.baseline {
+            return Some(change.after.clone());
+        }
+        home = Some(change);
+    }
+    home.map(|change| change.before.clone())
+}
+
+/// Which included packs are in the library: the checksum of the archive and the name of the folder.
+fn notes(path: &Path) -> BTreeMap<String, String> {
+    cursor_core::read_limited(path, 1024 * 1024)
+        .ok()
+        .and_then(|data| serde_json::from_slice(&data).ok())
+        .unwrap_or_default()
+}
+
+/// Changes one of the notes and keeps those of the other windows. Without them everything works the same, only slower,
+/// so a failure is not worth a word.
+fn note(root: &Path, path: &Path, inc: &Included, folder: Option<&Path>) {
+    let _ = Library::open(root).and_then(|library| {
+        library.locked(|| {
+            let before = notes(path);
+            let mut kept = before.clone();
+            kept.retain(|_, name| root.join(name).is_dir());
+            match folder.and_then(Path::file_name).and_then(|f| f.to_str()) {
+                Some(name) => kept.insert(inc.sha256.clone(), name.to_owned()),
+                None => kept.remove(&inc.sha256),
+            };
+            if kept == before {
+                return Ok(());
+            }
+            cursor_core::history::write_whole(path, &serde_json::to_vec(&kept)?)
+        })
+    });
+}
+
+fn same_contents(pack: &Pack, among: &[Installed]) -> Option<PathBuf> {
+    let same = among.iter().find(|saved| saved.has_contents(pack))?;
+    Some(same.folder.clone())
+}
+
+fn included_metadata(installed: &Installed, included: &Included) -> bool {
+    installed.info.mixed.is_empty()
+        && !installed.made_here()
+        && installed.info.name == included.name()
+        && installed.info.author.as_deref() == Some(included.author.as_str())
+        && installed.info.license.as_deref() == Some(included.license.as_str())
+        && installed.info.source.as_deref() == Some(included.page.as_str())
 }
 
 /// Whether Windows shows its applications in light colours. The window cannot tell it: Iced fixes the theme of its frame,
@@ -1290,6 +2300,14 @@ pub fn press(key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Option<Mess
     }
 }
 
+/// Does something long on a thread of its own, which begins now. Iced has a single one for every task, and there the packs
+/// that are asked for would wait. Without room for a thread, there is no answer.
+fn aside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
+    let (say, answer) = oneshot::channel();
+    let _ = std::thread::Builder::new().spawn(move || say.send(work()));
+    answer
+}
+
 fn bring(path: &Path, library: &Path) -> Result<Vec<PathBuf>> {
     let library = Library::open(library)?;
     Pack::open(path)?
@@ -1319,5 +2337,37 @@ fn save(concept: &Concept, folder: &Path) -> Result<PathBuf> {
             Err(source) => return Err(cursor_core::Error::Io { path, source }),
         }
         number += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[test]
+    fn looking_again_only_draws_the_packs_that_are_new() {
+        let temp = tempfile::tempdir().unwrap();
+        let system = cursor_core::system::MemorySystem::default();
+        let mut app = App::new(temp.path(), Box::new(system), true, Lang::Es).unwrap();
+        let add = |role| {
+            let library = Library::open(temp.path().join("packs")).unwrap();
+            library
+                .add_concept(&Concept::sample(role), role.name().into())
+                .unwrap()
+        };
+        let known = |app: &App, pack: &Installed| {
+            let at = app.packs.iter().position(|p| p.folder == pack.folder);
+            app.faces[at.unwrap()][0].id()
+        };
+        let hand = add(Role::Hand);
+        app.reload();
+        let before = known(&app, &hand);
+        // This one goes first in the list.
+        let arrow = add(Role::Arrow);
+        app.reload();
+        assert_eq!(app.packs.len(), 2);
+        assert_eq!(known(&app, &hand), before);
+        assert_ne!(known(&app, &arrow), before);
     }
 }

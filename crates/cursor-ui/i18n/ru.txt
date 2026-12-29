@@ -1,0 +1,220 @@
+A change was left halfway.	Изменение прервалось на полпути.
+A copy is kept. Your file is not touched.	Сохраняется копия. Исходный файл не меняется.
+A mixture of yours	Моя сборка
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	Не удаётся прочитать запись в истории — возможно, изменение не завершено. Загляни в историю.
+A redraw of GNOME Adwaita.	Перерисованная версия GNOME Adwaita.
+A Windows build made by another person.	Сборка для Windows от другого автора.
+Accent colour	Акцентный цвет
+Add a pack · Ctrl+O	Добавить набор · Ctrl+O
+Alabaster	Алебастр
+All	Все
+Alternate	Альтернативный
+Amber	Янтарный
+Another program changed the pointers since then. Nothing was touched.	С тех пор другая программа изменила указатели. Ничего не тронуто.
+Another program changed your pointers.	Другая программа изменила твои указатели.
+Applying…	Ставлю…
+Arrow	Стрелка
+Author	Автор
+author not given	автор не указан
+Based on KDE Breeze and inspired by macOS.	На основе KDE Breeze, вдохновлён macOS.
+Based on Phinger Cursors.	На основе Phinger Cursors.
+Based on Vimix Cursors.	На основе Vimix Cursors.
+Blue	Синий
+Border	Обводка
+BreezeX in the Rosé Pine palette.	BreezeX в палитре Rosé Pine.
+Bring your first pack	Добавь первый набор
+Browse included cursors	Смотреть встроенные курсоры
+Built with care by Nirela	Сделано без спешки в Nirela
+Busy	Занят
+By its name, it seems to be {pack} ({author}, {licence}).	По названию это похоже на {pack} ({author}, {licence}).
+Cancel	Отмена
+Carbon	Карбон
+Changing the pointer size or colour in Windows can replace the active pack.	Если изменить размер или цвет указателя в Windows, текущий набор может сброситься.
+Check it on its page	Проверить на странице
+Checker	Шахматная клетка
+Classic	Классика
+Click point	Точка клика
+Colourful	Цветные
+Concept saved to the library.	Концепт сохранён в библиотеку.
+Concepts	Концепты
+Conflict in {roles}	Конфликт в: {roles}
+Copy Rust licences	Скопировать лицензии Rust
+Coral	Коралловый
+Cursors	Курсоры
+Dark background	Тёмный фон
+Details saved.	Данные сохранены.
+Diagonal 1	Диагональ 1
+Diagonal 2	Диагональ 2
+Discover	Обзор
+Discover packs	Найти наборы
+Draw	Рисовать
+Draw a simple pointer and save it.	Нарисуй простой указатель и сохрани его.
+Drop a pack or choose it	Перетащи набор или выбери
+Drop it anywhere	Бросай куда угодно
+Drop the .zip or .tar here just as you downloaded it.	Просто перетащи скачанный .zip или .tar сюда.
+Edit details	Изменить данные
+Emerald	Изумрудный
+Finish going back	Завершить возврат
+Fold · Ctrl+B	Свернуть · Ctrl+B
+For Windows, in the .windows folder.	Для Windows — в папке .windows.
+Forest	Лес
+From the system	Системный
+From {min} to {max} px	От {min} до {max} px
+Go back to before this	Вернуть как было до этого
+Go back to the previous ones	Вернуться к прежним
+Go on without that record	Продолжить без этой записи
+Go over this as if you were reading. This text asks for the writing pointer.	Проведи здесь, словно читаешь. Этот текст включает текстовый указатель.
+Height	Высота
+Help	Справка
+History	История
+Horizontal	По горизонтали
+In the cursors folder of the icon theme.	В папке cursors темы значков.
+In use	Выбран
+in use	выбран
+Indigo Night	Полуночный индиго
+Inspired by KDE Breeze.	Вдохновлён KDE Breeze.
+interrupted	прервано
+It could not be read or saved: {path}	Не удалось прочитать или сохранить: {path}
+It has to be built on Linux.	Нужно собирать в Linux.
+It is too large to be a pointer pack.	Слишком большой для набора курсоров.
+It resembles old Windows cursors.	Напоминает старые курсоры Windows.
+Its page states no licence.	На странице не указана лицензия.
+just now	только что
+Keep external changes	Оставить внешние изменения
+Language	Язык
+Licence	Лицензия
+licence not checked	лицензия не проверена
+licence not given	лицензия не указана
+Licences copied.	Лицензии скопированы.
+Light background	Светлый фон
+Link	Ссылка
+Location	Расположение
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	мар апр май июн июл авг сен окт ноя дек янв фев
+Minimal	Минимал
+Monochrome	Монохром
+Mouse pointer accessibility settings	Указатель мыши в специальных возможностях
+Move	Переместить
+Move around in here. Nothing is changed yet.	Поводи мышью здесь. Пока ничего не меняется.
+My concept	Мой концепт
+My mixture	Моя сборка
+My packs	Мои наборы
+Name	Название
+Nirela Sand	Nirela Песок
+No licence is stated for the drawings.	Лицензия на сами рисунки не указана.
+No pack has that name	Набора с таким названием нет
+Not here	Недоступно
+Nothing around here	Ничего не нашлось
+Nothing happened here yet	Здесь пока ничего не было
+Opening the pack…	Открываю набор…
+or a folder	или папку
+Other packs not included here: get them from their page and drop them on this window.	Другие наборы (не встроенные): скачай на странице автора и перетащи в это окно.
+Pack added.	Набор добавлен.
+Page of the author	Страница автора
+Partial restoration. Changes were kept in: {roles}	Частичное восстановление. Изменения сохранены в: {roles}
+Partly restored. Changes kept: {roles}	Частично восстановлено. Сохранены изменения: {roles}
+Pen	Перо
+Person	Человек
+Pick one in one click. You can return to yours anytime.	Выбери одним кликом. В любой момент можно вернуть свои.
+Pixel	Пиксель
+Playful	Игривые
+Pointer size	Размер указателя
+Precision	Точность
+Punterola Cyan	Punterola Циан
+Putting on {pack}…	Ставлю {pack}…
+Ready for Windows	Готово для Windows
+Record set aside: {file}	Отложенная запись: {file}
+Red	Красный
+Remove that line from its settings and log in again.	Убери эту строку из настроек сеанса и войди снова.
+Restore my cursors	Вернуть мои курсоры
+Resume restoration	Продолжить возврат
+Review in History	Проверить в истории
+Review these external changes in History: {roles}	Проверь эти внешние изменения в Истории: {roles}
+Save	Сохранить
+Save as a pointer	Сохранить как указатель
+Save to library	Сохранить в библиотеку
+Saved: {path}	Сохранено: {path}
+Scheme	Схема
+Search	Поиск
+See all 17 pointers and try them	Посмотреть и попробовать все 17 указателей
+See and try them	Посмотреть и попробовать
+See them	Обзор
+Settings	Настройки
+Shadow	Тень
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Сестра Cromaleta. Без аккаунта, без телеметрии и без фоновых процессов.
+Small drawings inspired by old desktops.	Небольшие рисунки в духе старых систем.
+System	Система
+System default	По умолчанию
+Take out of the library	Убрать из библиотеки
+Take the file Dracula-cursors.	Скачай файл Dracula-cursors.
+Take the one of another pack. The original stays as it is.	Взять из другого набора. Оригинал останется прежним.
+Text	Текст
+The change was interrupted. Review the restoration in History.	Изменение прервалось. Проверь восстановление в истории.
+The cursors of Ubuntu.	Курсоры Ubuntu.
+The old pointers of the X Window System.	Старые указатели X Window System.
+The other {n} will be the system one.	Останется системным ещё {n}.
+The other {n} will be the system ones.	Остальные {n} останутся системными.
+The other {n} will be the system ones. [few]	Остальные {n} останутся системными.
+The pack details changed. Open them again.	Данные набора изменились. Открой их снова.
+The plain arrow of many Linux desktops.	Простая стрелка многих рабочих столов Linux.
+The pointers are as they were before.	Курсоры снова такие, как были раньше.
+The system could not complete the change. Check History.	Система не смогла завершить изменение. Проверь историю.
+Theme	Тема
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	Там нет указателей. Попробуй скачанный .zip или .tar либо его папку.
+They belong to their authors: get them from their page and drop them on this window.	Они принадлежат авторам: скачай на странице автора и перетащи в это окно.
+This asks for help	Здесь курсор справки
+This cursor resource is missing: {path}	Отсутствует ресурс курсора: {path}
+This desktop does not let them be changed from here.	Этот рабочий стол не даёт менять курсоры отсюда.
+This included pack is damaged or missing. Nothing was changed.	Этот встроенный набор повреждён или отсутствует. Ничего не изменено.
+This is a link	Это ссылка
+This pack is in use.	Этот набор сейчас выбран.
+To play with	Для экспериментов
+Try another style, or fewer letters.	Попробуй другой стиль или запрос покороче.
+Try its author, or fewer letters.	Попробуй по автору или запрос покороче.
+Try them	Проба
+Unavailable	Недоступно
+Undo	Отменить
+undone	отменено
+Unfold · Ctrl+B	Развернуть · Ctrl+B
+Use	Выбрать
+Use it first if you want to mix it with other packs.	Сначала выбери его, если хочешь смешать с другими наборами.
+Use this pack	Выбрать этот набор
+Vertical	По вертикали
+Violet	Фиолетовый
+When you have another pack with this pointer, you will be able to put it here.	Когда появится другой набор с этим указателем, его можно будет подставить сюда.
+When you use a pack, you can come back from here to exactly what you had.	Когда выберешь набор, отсюда можно вернуть ровно то, что было раньше.
+Width	Ширина
+With pointers from	Указатели из
+Working	Фоновый режим
+You are wearing it	Сейчас выбран
+You are wearing {pack}	Сейчас выбран: {pack}
+You can still look at them and try them.	Их всё равно можно смотреть и пробовать.
+You took out {pack}	Убрано: {pack}
+You will see it everywhere after you log out and back in.	Появится везде после выхода и повторного входа.
+You will see it in this window when you open it again.	В этом окне обновится, когда откроешь его заново.
+Your earlier pointers	Твои прежние указатели
+Your session sets the pointers with XCURSOR_THEME.	Сеанс задаёт курсоры через XCURSOR_THEME.
+Your settings were restored. The files are missing for: {roles}	Настройки восстановлены. Файлы отсутствуют для: {roles}
+zone.Busy	Занят
+zone.Working	Работает
+{day} {month} {year}	{day} {month} {year}
+{n} animated	{n} анимированный
+{n} animated [few]	{n} анимированных
+{n} animated [many]	{n} анимированных
+{n} day ago	{n} день назад
+{n} days ago	{n} дней назад
+{n} days ago [few]	{n} дня назад
+{n} hour ago	{n} час назад
+{n} hours ago	{n} часов назад
+{n} hours ago [few]	{n} часа назад
+{n} minute ago	{n} минуту назад
+{n} minutes ago	{n} минут назад
+{n} minutes ago [few]	{n} минуты назад
+{n} pack added.	Добавлен {n} набор.
+{n} packs added.	Добавлено {n} наборов.
+{n} packs added. [few]	Добавлено {n} набора.
+{n} pointer	{n} указатель
+{n} pointers	{n} указателей
+{n} pointers [few]	{n} указателя
+{pointers}, {animated}.	{pointers}, {animated}.
+{pointers}.	{pointers}.
+{role} from {pack} in your mixture.	{role} из {pack} теперь в сборке.

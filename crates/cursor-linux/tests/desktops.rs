@@ -58,22 +58,59 @@ if [ -f "$HOME/fake/broken" ]; then rm "$HOME/fake/broken"; exit 1; fi
 const XFCONF: &str = r#"
 [ "$1 $2" = "--channel xsettings" ] || exit 3
 file="$HOME/fake/xfce-theme"
+sys="$HOME/fake/xfce-system-theme"
+if [ "$4" = /Gtk/CursorThemeSize ]; then
+  file="$HOME/fake/xfce-size"
+  sys="$HOME/fake/xfce-system-size"
+fi
 if [ "$3" = --list ]; then
   [ ! -f "$HOME/fake/disconnected" ] || exit 1
-  if [ -f "$file" ]; then echo /Gtk/CursorThemeName; fi
+  if [ "$XDG_CONFIG_HOME" = "$HOME/.config" ]; then
+    if [ -f "$HOME/fake/xfce-theme" ] || [ -f "$HOME/fake/xfce-system-theme" ]; then echo /Gtk/CursorThemeName; fi
+    if [ -f "$HOME/fake/xfce-size" ] || [ -f "$HOME/fake/xfce-system-size" ]; then echo /Gtk/CursorThemeSize; fi
+  else
+    echo list >> "$HOME/fake/system-queries"
+    if [ -f "$HOME/fake/xfce-system-theme" ]; then echo /Gtk/CursorThemeName; fi
+    if [ -f "$HOME/fake/xfce-system-size" ]; then echo /Gtk/CursorThemeSize; fi
+  fi
   exit 0
 fi
-[ "$3 $4" = "--property /Gtk/CursorThemeName" ] || exit 3
+case "$3 $4" in
+  "--property /Gtk/CursorThemeName") kind=string;;
+  "--property /Gtk/CursorThemeSize") kind=int;;
+  *) exit 3;;
+esac
+if [ "$XDG_CONFIG_HOME" != "$HOME/.config" ]; then
+  [ -z "$5" ] && cat "$sys"
+  exit $?
+fi
 case "$5" in
-'') cat "$file"; exit $?;;
+'') if [ -f "$file" ]; then cat "$file"; else cat "$sys"; fi; exit $?;;
 --reset) rm -f "$file";;
---set=*) [ -f "$file" ] || exit 5; printf '%s\n' "${5#--set=}" > "$file";;
+--set=*) [ -f "$file" ] || [ -f "$sys" ] || exit 5; printf '%s\n' "${5#--set=}" > "$file";;
 --create)
-  [ ! -f "$file" ] && [ "$6 $7" = "--type string" ] || exit 5
+  [ ! -f "$file" ] && [ ! -f "$sys" ] && [ "$6 $7" = "--type $kind" ] || exit 5
   printf '%s\n' "${8#--set=}" > "$file";;
 *) exit 3;;
 esac
 if [ -f "$HOME/fake/broken" ]; then rm "$HOME/fake/broken"; exit 1; fi
+"#;
+
+const PRIVATE_BUS: &str = r#"
+[ "$1" = -- ] || exit 3
+shift
+exec "$@"
+"#;
+
+const XFCE_DBUS: &str = r#"
+case "$8" in
+  org.xfce.Xfconf.IsPropertyLocked)
+    if [ -f "$HOME/fake/locked-size" ]; then echo '(true,)'; else echo '(false,)'; fi;;
+  org.xfce.Xfconf.GetProperty)
+    if [ -f "$HOME/fake/xfce-size" ]; then val=$(cat "$HOME/fake/xfce-size"); else val=$(cat "$HOME/fake/xfce-system-size"); fi
+    printf '(<%s>,)\n' "$val";;
+  *) exit 3;;
+esac
 "#;
 
 const DBUS_SEND: &str = r#"
@@ -121,6 +158,14 @@ impl Computer {
             ("kreadconfig6", KREADCONFIG),
             ("kwriteconfig6", KWRITECONFIG),
             ("dbus-send", DBUS_SEND),
+        ])
+    }
+
+    fn xfce() -> Self {
+        Self::with(&[
+            ("xfconf-query", XFCONF),
+            ("dbus-run-session", PRIVATE_BUS),
+            ("gdbus", XFCE_DBUS),
         ])
     }
 
@@ -506,7 +551,7 @@ fn themes_go_where_programs_look() {
 #[test]
 fn xfce_restores_an_unset_empty_or_named_theme() {
     for had in [None, Some("\n"), Some("Mi tema de Ñandú's\n")] {
-        let computer = Computer::with(&[("xfconf-query", XFCONF)]);
+        let computer = Computer::xfce();
         let path = computer.home().join("fake/xfce-theme");
         if let Some(had) = had {
             fs::write(&path, had).unwrap();
@@ -527,7 +572,7 @@ fn xfce_restores_an_unset_empty_or_named_theme() {
 
 #[test]
 fn xfce_rolls_back_a_failed_write_and_keeps_external_changes() {
-    let computer = Computer::with(&[("xfconf-query", XFCONF)]);
+    let computer = Computer::xfce();
     let path = computer.home().join("fake/xfce-theme");
     let mut system = LinuxPointers::new(computer.around("X-XFCE")).unwrap();
     let pack = computer.pack("a");
@@ -544,6 +589,115 @@ fn xfce_rolls_back_a_failed_write_and_keeps_external_changes() {
     fs::write(computer.home().join("fake/disconnected"), "").unwrap();
     assert!(computer.wear(&mut system, &pack).is_err());
     assert_eq!(fs::read_to_string(&path).unwrap(), "other\n");
+}
+
+#[test]
+fn xfce_size_uses_history_and_refuses_a_locked_or_noninteger_setting() {
+    let computer = Computer::xfce();
+    let mut system = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    let (key, chosen) = system.cursor_size().unwrap();
+    assert_eq!(key, "xfce:CursorThemeSize");
+    assert_eq!(chosen, None);
+
+    let history = History::open(computer.path("history")).unwrap();
+    let size = |value: &str| State::from([(key.clone(), Value::Text(value.into()))]);
+    let change = history.apply(&mut system, "size", size("48"), 0).unwrap();
+    assert_eq!(system.cursor_size(), Some((key.clone(), Some("48".into()))));
+    history.undo(&mut system, change.id).unwrap();
+    assert!(!computer.home().join("fake/xfce-size").exists());
+
+    let path = computer.home().join("fake/xfce-size");
+    fs::write(&path, "24\n").unwrap();
+    let change = history.apply(&mut system, "size", size("48"), 1).unwrap();
+    fs::write(&path, "32\n").unwrap();
+    assert!(matches!(
+        history.undo(&mut system, change.id),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(fs::read_to_string(&path).unwrap(), "32\n");
+
+    fs::write(&path, "wrong\n").unwrap();
+    assert!(system.cursor_size().is_none());
+    fs::write(&path, "24\n").unwrap();
+    fs::write(computer.home().join("fake/locked-size"), "").unwrap();
+    assert!(system.cursor_size().is_none());
+}
+
+#[test]
+fn xfce_caches_system_defaults_only_when_present_and_resets_matching_values() {
+    let computer = Computer::xfce();
+    let system = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    assert_eq!(
+        system.read(&["xfce:CursorThemeName"]).unwrap()["xfce:CursorThemeName"],
+        Value::Missing
+    );
+    assert_eq!(
+        system.cursor_size(),
+        Some(("xfce:CursorThemeSize".into(), None))
+    );
+    assert_eq!(computer.fake("system-queries"), None);
+
+    fs::write(computer.home().join("fake/xfce-system-theme"), "\n").unwrap();
+    fs::write(computer.home().join("fake/xfce-system-size"), "0\n").unwrap();
+    let mut system = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    let history = History::open(computer.path("history")).unwrap();
+
+    for explicit in [false, true] {
+        if explicit {
+            fs::write(computer.home().join("fake/xfce-theme"), "\n").unwrap();
+            fs::write(computer.home().join("fake/xfce-size"), "0\n").unwrap();
+        }
+        assert_eq!(
+            system.read(&["xfce:CursorThemeName"]).unwrap()["xfce:CursorThemeName"],
+            Value::Missing
+        );
+        assert_eq!(
+            system.cursor_size(),
+            Some(("xfce:CursorThemeSize".into(), None))
+        );
+        let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
+        computer.undo(&mut system, id).unwrap();
+        assert_eq!(computer.fake("xfce-theme"), None);
+
+        let size = State::from([("xfce:CursorThemeSize".into(), Value::Text("48".into()))]);
+        let change = history.apply(&mut system, "size", size, 0).unwrap();
+        history.undo(&mut system, change.id).unwrap();
+        assert_eq!(computer.fake("xfce-size"), None);
+    }
+
+    // At most one system-layer query per property for the whole session.
+    assert_eq!(computer.fake("system-queries").unwrap().lines().count(), 2);
+}
+
+#[test]
+fn xfce_works_without_dbus_run_session_and_undoes_legacy_records() {
+    let computer = Computer::with(&[("xfconf-query", XFCONF), ("gdbus", XFCE_DBUS)]);
+    fs::write(computer.home().join("fake/xfce-system-theme"), "\n").unwrap();
+
+    // Without dbus-run-session, Xfce falls back to reading the current value directly,
+    // which also reproduces pre-inheritance history records (`before = Text("")`).
+    let mut legacy = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    assert_eq!(
+        legacy.read(&["xfce:CursorThemeName"]).unwrap()["xfce:CursorThemeName"],
+        Value::Text(String::new())
+    );
+    let pack = computer.pack("a");
+    let first = computer.wear(&mut legacy, &pack).unwrap();
+    let second = computer.wear(&mut legacy, &computer.pack("b")).unwrap();
+    computer.undo(&mut legacy, second).unwrap();
+
+    // With dbus-run-session available, the legacy record still undoes cleanly.
+    computer.program("dbus-run-session", PRIVATE_BUS);
+    let mut modern = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    computer.undo(&mut modern, first).unwrap();
+    assert_eq!(computer.fake("xfce-theme").as_deref(), Some("\n"));
+
+    // A fresh session still sees the inherited value as unset, and detects conflicts on legacy undo.
+    let fresh = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    assert_eq!(
+        fresh.read(&["xfce:CursorThemeName"]).unwrap()["xfce:CursorThemeName"],
+        Value::Missing
+    );
 }
 
 #[test]
@@ -583,4 +737,17 @@ fn a_program_that_hangs_is_not_waited_for() {
     let refusal = LinuxPointers::new(around).err().unwrap().to_string();
     assert!(refusal.contains("in time"), "{refusal}");
     assert!(began.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn xfce_works_without_gdbus() {
+    let computer = Computer::with(&[("xfconf-query", XFCONF)]);
+    let mut system = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    let (key, _) = system.cursor_size().unwrap();
+    let history = History::open(computer.path("history")).unwrap();
+    let size = State::from([(key.clone(), Value::Text("48".into()))]);
+    let change = history.apply(&mut system, "size", size, 0).unwrap();
+    assert_eq!(system.cursor_size(), Some((key, Some("48".into()))));
+    history.undo(&mut system, change.id).unwrap();
+    assert!(!computer.home().join("fake/xfce-size").exists());
 }

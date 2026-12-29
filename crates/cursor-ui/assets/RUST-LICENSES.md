@@ -90,7 +90,7 @@ Build tools, procedural macros and test dependencies are excluded.
 - **iced_program v0.14.0** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **iced_renderer v0.14.0** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **iced_runtime v0.14.0** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
-- **iced_tiny_skia v0.14.1** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
+- **iced_tiny_skia v0.14.1** · MIT · [LICENSE](#notice-b02a8907c034)
 - **iced_widget v0.14.2** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **iced_winit v0.14.1** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **image v0.25.10** · MIT OR Apache-2.0 · [LICENSE-APACHE](#notice-0cec06e0e55f), [LICENSE-MIT](#notice-77949ead506e)
@@ -163,6 +163,7 @@ Build tools, procedural macros and test dependencies are excluded.
 - **swash v0.2.11** · Apache-2.0 OR MIT · [LICENSE-APACHE](#notice-769f80b5bcb4), [LICENSE-MIT](#notice-122dadfc2eb4)
 - **sys-locale v0.3.2** · MIT OR Apache-2.0 · [LICENSE-APACHE](#notice-43070e2d4e53), [LICENSE-MIT](#notice-29243dcc52a7)
 - **tar v0.4.47** · MIT OR Apache-2.0 · [LICENSE-APACHE](#notice-769f80b5bcb4), [LICENSE-MIT](#notice-e6e853531994)
+- **tempfile v3.27.0** · MIT OR Apache-2.0 · [LICENSE-APACHE](#notice-769f80b5bcb4), [LICENSE-MIT](#notice-7bdd5c5e8ad0)
 - **thiserror v1.0.69** · MIT OR Apache-2.0 · [LICENSE-APACHE](#notice-95bd3988beee), [LICENSE-MIT](#notice-30fefc3a7d6a)
 - **thiserror v2.0.27** · MIT OR Apache-2.0 · [LICENSE-APACHE](#notice-95bd3988beee), [LICENSE-MIT](#notice-30fefc3a7d6a)
 - **tiny-skia v0.11.4** · BSD-3-Clause · [LICENSE](#notice-b6300e2c10f1)
@@ -755,6 +756,7 @@ DEALINGS IN THE SOFTWARE.
 - stable_deref_trait v1.2.1 · LICENSE-APACHE
 - swash v0.2.11 · LICENSE-APACHE
 - tar v0.4.47 · LICENSE-APACHE
+- tempfile v3.27.0 · LICENSE-APACHE
 - ttf-parser v0.25.1 · LICENSE-APACHE
 - unicode-bidi v0.3.18 · LICENSE-APACHE
 - unicode-segmentation v1.14.0 · LICENSE-APACHE
@@ -4891,7 +4893,7 @@ DEALINGS IN THE SOFTWARE.
 - iced_program v0.14.0 · Iced workspace LICENSE
 - iced_renderer v0.14.0 · Iced workspace LICENSE
 - iced_runtime v0.14.0 · Iced workspace LICENSE
-- iced_tiny_skia v0.14.1 · Iced workspace LICENSE
+- iced_tiny_skia v0.14.1 · LICENSE
 - iced_widget v0.14.2 · Iced workspace LICENSE
 - iced_winit v0.14.1 · Iced workspace LICENSE
 
@@ -8129,6 +8131,38 @@ SOFTWARE.
 
 ~~~~
 Copyright (c) The tar-rs Project Contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~~
+
+### Notice 7bdd5c5e8ad0
+
+- tempfile v3.27.0 · LICENSE-MIT
+
+~~~~
+Copyright (c) 2015 Steven Allen
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated

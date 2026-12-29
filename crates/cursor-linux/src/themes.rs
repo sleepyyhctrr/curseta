@@ -95,6 +95,16 @@ impl Wardrobe {
         Self { around, desktop }
     }
 
+    /// The setting used by this desktop, including when it has no Punterola theme installed.
+    pub fn theme_setting(&self) -> String {
+        match self.desktop {
+            Desktop::Gsettings(schema) => setting::gsettings_name(schema),
+            Desktop::Kde => KDE_NAME.to_owned(),
+            Desktop::Xfce => setting::XFCE_NAME.to_owned(),
+            Desktop::Default => DEFAULT_NAME.to_owned(),
+        }
+    }
+
     /// The state that wears a pack. With `install`, its theme is also made, which is only for when the user
     /// asks to wear it. Without it nothing is written, to see what is being worn.
     pub fn dress(&self, pack: &Installed, install: bool) -> Result<State> {
@@ -110,16 +120,12 @@ impl Wardrobe {
             }
             self.install(pack, pack_name, &icons_folder(&self.around)?.join(&id))?;
         }
-        let (name, value) = match self.desktop {
-            Desktop::Gsettings(schema) => (setting::gsettings_name(schema), id),
-            Desktop::Kde => (KDE_NAME.to_owned(), id),
-            Desktop::Xfce => (setting::XFCE_NAME.to_owned(), id),
-            Desktop::Default => (
-                DEFAULT_NAME.to_owned(),
-                format!("[Icon Theme]\n# Written by Punterola.\nInherits={id}\n"),
-            ),
+        let value = if self.desktop == Desktop::Default {
+            format!("[Icon Theme]\n# Written by Punterola.\nInherits={id}\n")
+        } else {
+            id
         };
-        Ok(State::from([(name, Value::Text(value))]))
+        Ok(State::from([(self.theme_setting(), Value::Text(value))]))
     }
 
     /// The name of the theme of a pack: the first one that nobody else has. It has no spaces nor commas,

@@ -1,10 +1,10 @@
 //! The rail on the left. Folded, it only keeps its signs and tells their names when they are pointed at.
 
-use iced::widget::{Column, column, container, image, row, rule, space, text, tooltip};
+use iced::widget::{Column, column, container, image, row, rule, space, tooltip};
 use iced::{Center, Fill};
 
 use super::focus::button;
-use super::{Piece, SIDE_BAR, SLIM, hint, labelled, sign, title};
+use super::{Piece, SIDE_BAR, SLIM, hint, labelled, sign, title, txt};
 use crate::{App, Message, Page, art};
 
 pub fn bar(app: &App) -> Piece<'_> {
@@ -18,31 +18,57 @@ pub fn bar(app: &App) -> Piece<'_> {
             .align_x(Center)
             .into()
     } else {
-        row![mark, title("Punterola", 15), space::horizontal(), fold(app)]
-            .spacing(9)
-            .align_y(Center)
-            .into()
+        row![
+            mark,
+            title(app, "Punterola", 15),
+            space::horizontal(),
+            fold(app)
+        ]
+        .spacing(9)
+        .align_y(Center)
+        .into()
     };
     let head = container(head)
         .width(Fill)
         .padding(if slim { [5, 0] } else { [5, 7] });
-    let body = column![
-        head,
-        space().height(8),
-        page(app, '\u{E8F1}', l.t("Mis packs", "My packs"), Page::Library),
-        page(
+    let mut body = column![head, space().height(8)];
+    if app.has_collection() {
+        body = body.push(page(
+            app,
+            '\u{E80A}',
+            l.t("Cursores", "Cursors"),
+            Page::Gallery,
+        ));
+    }
+    let body = body
+        .push(page(
+            app,
+            '\u{E8F1}',
+            l.t("Mis packs", "My packs"),
+            Page::Library,
+        ))
+        .push(page(
             app,
             '\u{E774}',
             l.t("Descubrir", "Discover"),
-            Page::Catalogue
-        ),
-        page(app, '\u{E81C}', l.t("Historial", "History"), Page::History),
-        space::vertical(),
-        bring(app),
-        space().height(6),
-        page(app, '\u{E713}', l.t("Ajustes", "Settings"), Page::Settings),
-    ]
-    .spacing(3);
+            Page::Catalogue,
+        ))
+        .push(page(
+            app,
+            '\u{E81C}',
+            l.t("Historial", "History"),
+            Page::History,
+        ))
+        .push(space::vertical())
+        .push(bring(app))
+        .push(space().height(6))
+        .push(page(
+            app,
+            '\u{E713}',
+            l.t("Ajustes", "Settings"),
+            Page::Settings,
+        ))
+        .spacing(3);
     container(body)
         .width(if slim { SLIM } else { SIDE_BAR })
         .height(Fill)
@@ -52,6 +78,7 @@ pub fn bar(app: &App) -> Piece<'_> {
 fn page<'a>(app: &App, code: char, words: &'a str, page: Page) -> Piece<'a> {
     // The pages that open from another one light the sign of that one.
     let on = match app.page {
+        Page::Pack if app.from_gallery => Page::Gallery,
         Page::Pack => Page::Library,
         Page::Concept => Page::Settings,
         other => other,
@@ -63,9 +90,9 @@ fn page<'a>(app: &App, code: char, words: &'a str, page: Page) -> Piece<'a> {
             .padding([11, 0])
             .style(app.look.choice(on))
             .on_press(say);
-        return hint(app, face, words, tooltip::Position::Right).into();
+        return hint(app, face, words, tooltip::Position::Right);
     }
-    button(labelled(code, words))
+    button(labelled(app, code, words))
         .width(Fill)
         .padding([10, 12])
         .style(app.look.choice(on))
@@ -100,7 +127,7 @@ fn fold<'a>(app: &App) -> Piece<'a> {
         .padding([8, 7])
         .style(look.choice(false))
         .on_press(Message::Fold);
-    hint(app, face, words, tooltip::Position::Right).into()
+    hint(app, face, words, tooltip::Position::Right)
 }
 
 /// The way in for a pack: a file, or a folder that was already opened.
@@ -114,11 +141,11 @@ fn bring(app: &App) -> Piece<'_> {
             .style(look.plain())
             .on_press_maybe(free(Message::PickFile));
         let words = l.t("Añadir un pack · Ctrl+O", "Add a pack · Ctrl+O");
-        return hint(app, face, words, tooltip::Position::Right).into();
+        return hint(app, face, words, tooltip::Position::Right);
     }
     let words = l.t("Suelta un pack o elígelo", "Drop a pack or choose it");
     let file = button(
-        column![sign('\u{E8B5}', 17), text(words).size(12)]
+        column![sign('\u{E8B5}', 17), txt(app, words).size(12)]
             .spacing(9)
             .width(Fill)
             .align_x(Center),
@@ -127,7 +154,7 @@ fn bring(app: &App) -> Piece<'_> {
     .padding(iced::padding::all(8).top(14))
     .style(look.choice(false))
     .on_press_maybe(free(Message::PickFile));
-    let folder = button(text(l.t("o una carpeta", "or a folder")).size(12))
+    let folder = button(txt(app, l.t("o una carpeta", "or a folder")).size(12))
         .padding(iced::padding::all(4).bottom(10))
         .style(look.link())
         .on_press_maybe(free(Message::PickFolder));

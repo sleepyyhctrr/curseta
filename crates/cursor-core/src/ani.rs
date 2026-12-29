@@ -1,7 +1,7 @@
 //! `.ani`: a RIFF of form `ACON` with a header, the durations, the order and one cursor for each frame.
 
-use crate::image::{Budget, Bytes};
-use crate::{Error, Pointer, Result, Step, cur, limits};
+use crate::image::{Budget, Bytes, check_steps};
+use crate::{Error, Frame, Pointer, Result, Step, cur, limits};
 
 /// Calls `each` with the name and the bytes of every chunk. Odd ones carry a byte that is not counted.
 fn chunks<'a>(data: &'a [u8], mut each: impl FnMut(&[u8], &'a [u8]) -> Result<()>) -> Result<()> {
@@ -32,6 +32,26 @@ pub fn read(data: &[u8]) -> Result<Pointer> {
 }
 
 pub(crate) fn read_with(data: &[u8], budget: &mut Budget) -> Result<Pointer> {
+    let (frames, _, steps) = parse(data, budget, false)?;
+    Pointer::animated(frames, steps)
+}
+
+/// Its first frame. The others are read and checked as well, but each one is dropped before the next.
+pub(crate) fn read_first(data: &[u8]) -> Result<Pointer> {
+    let (mut frames, count, steps) = parse(data, &mut Budget::default(), true)?;
+    if frames.len() == count {
+        return Pointer::animated(frames, steps).map(Pointer::into_first);
+    }
+    check_steps(count, &steps)?;
+    Ok(Pointer::still(frames.swap_remove(0)))
+}
+
+/// The frames that are kept, how many there were and the steps.
+fn parse(
+    data: &[u8],
+    budget: &mut Budget,
+    only_first: bool,
+) -> Result<(Vec<Frame>, usize, Vec<Step>)> {
     if data.len() > limits::FILE {
         return Err(Error::TooLarge("the file"));
     }
@@ -67,41 +87,45 @@ pub(crate) fn read_with(data: &[u8], budget: &mut Budget) -> Result<Pointer> {
                 if frames.is_some() {
                     return Err(Error::Invalid("two lists of frames"));
                 }
-                let mut found = Vec::new();
+                let (mut found, mut total) = (Vec::new(), 0);
+                // A single step may show any of the frames, so then all of them are needed.
+                let first = only_first && matches!(header, Some((_, steps, _)) if steps > 1);
                 chunks(&body[4..], |id, icon| {
                     if id == b"icon" {
-                        if found.len() == limits::FRAMES {
+                        if total == limits::FRAMES {
                             return Err(Error::TooLarge("the animation"));
                         }
-                        found.push(cur::read_frame(icon, true, budget)?);
+                        let frame = cur::read_frame(icon, true, budget)?;
+                        total += 1;
+                        if !first || found.is_empty() {
+                            found.push(frame);
+                        }
                     }
                     Ok(())
                 })?;
-                frames = Some(found);
+                frames = Some((found, total));
             }
             _ => {}
         }
         Ok(())
     })?;
-    let ((count, steps, pace), frames) = header
+    let ((count, steps, pace), (frames, total)) = header
         .zip(frames)
         .ok_or(Error::Invalid("an animation without header or frames"))?;
-    if frames.len() != count || order.is_none() && steps != count {
+    if total != count || order.is_none() && steps != count {
         return Err(Error::Invalid("frames are missing"));
     }
     let rate = rate.map_or_else(|| Ok(vec![pace; steps]), |r| numbers(r, steps))?;
     let order = order.map_or_else(|| Ok((0..steps as u32).collect()), |o| numbers(o, steps))?;
-    Pointer::animated(
-        frames,
-        order
-            .into_iter()
-            .zip(rate)
-            .map(|(frame, jiffies)| Step {
-                frame: frame as usize,
-                jiffies,
-            })
-            .collect(),
-    )
+    let steps = order
+        .into_iter()
+        .zip(rate)
+        .map(|(frame, jiffies)| Step {
+            frame: frame as usize,
+            jiffies,
+        })
+        .collect();
+    Ok((frames, total, steps))
 }
 
 pub fn write(pointer: &Pointer) -> Result<Vec<u8>> {
