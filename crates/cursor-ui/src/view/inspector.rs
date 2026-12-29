@@ -25,7 +25,7 @@ fn stage(app: &App, role: Role) -> Piece<'_> {
             84.0,
             Fit::Snug,
         ),
-        None => text(app.lang.t("El de Windows", "From Windows"))
+        None => text(app.lang.t("El del sistema", "From the system"))
             .size(12)
             .color(color!(0x14181A))
             .into(),
@@ -128,8 +128,8 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
     let missing = Role::ALL.len().saturating_sub(count);
     if missing > 0 {
         words += &match l {
-            crate::Lang::Es => format!(" Los otros {missing} seguirán siendo los de Windows."),
-            crate::Lang::En => format!(" The other {missing} stay as in Windows."),
+            crate::Lang::Es => format!(" Los otros {missing} serán los del sistema."),
+            crate::Lang::En => format!(" The other {missing} will be the system ones."),
         };
     }
     body = body.push(quiet(app, words));

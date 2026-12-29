@@ -27,21 +27,16 @@ pub fn page(app: &App) -> Piece<'_> {
             .on_toggle(Message::Ready),
         move |key, repeat| super::focus::activate(key, repeat, &Message::Ready(!app.ready)),
     );
-    let (name, subtitle) = if app.has_collection() {
-        (
-            l.t("Más packs", "More packs"),
-            l.t(
-                "Otros packs que no vienen incluidos: descárgalos en su página y suéltalos en esta ventana.",
-                "Other packs not included here: get them from their page and drop them on this window.",
-            ),
+    let name = l.t("Descubrir", "Discover");
+    let subtitle = if app.has_collection() {
+        l.t(
+            "Otros packs que no vienen incluidos: descárgalos en su página y suéltalos en esta ventana.",
+            "Other packs not included here: get them from their page and drop them on this window.",
         )
     } else {
-        (
-            l.t("Descubrir", "Discover"),
-            l.t(
-                "Son de sus autores: descárgalos en su página y suéltalos en esta ventana.",
-                "They belong to their authors: get them from their page and drop them on this window.",
-            ),
+        l.t(
+            "Son de sus autores: descárgalos en su página y suéltalos en esta ventana.",
+            "They belong to their authors: get them from their page and drop them on this window.",
         )
     };
     let head = column![

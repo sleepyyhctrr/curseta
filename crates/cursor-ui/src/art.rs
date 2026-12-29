@@ -67,9 +67,69 @@ fn pixels(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     };
     Some((frame.width, frame.height, rgba))
 }
-pub(crate) fn decode_png(data: &[u8]) -> Option<Handle> {
-    let (w, h, p) = pixels(data)?;
-    Some(Handle::from_rgba(w, h, p))
+/// A decoded gallery preview strip and its five cropped pointer faces with grab points in `0..=1`.
+#[derive(Clone, Debug)]
+pub(crate) struct Faces {
+    pub strip: Handle,
+    pub each: [(Handle, (f32, f32)); cursor_core::collection::FACES.len()],
+}
+
+/// Decodes a horizontal 5-pointer strip in the order of [`cursor_core::collection::FACES`].
+pub(crate) fn decode_faces(data: &[u8]) -> Option<Faces> {
+    let (w, h, rgba) = pixels(data)?;
+    let count = cursor_core::collection::FACES.len() as u32;
+    if h == 0 || w != h * count {
+        return None;
+    }
+    let tile = h as usize;
+    let stride = w as usize * 4;
+    let strip = Handle::from_rgba(w, h, rgba.clone());
+    let mut each: Vec<(Handle, (f32, f32))> =
+        Vec::with_capacity(cursor_core::collection::FACES.len());
+    for (slot, &role) in cursor_core::collection::FACES.iter().enumerate() {
+        let mut crop = Vec::with_capacity(tile * tile * 4);
+        let x0 = slot * tile * 4;
+        for y in 0..tile {
+            let start = y * stride + x0;
+            crop.extend_from_slice(&rgba[start..start + tile * 4]);
+        }
+        let grab = grab_point(&crop, tile, role);
+        each.push((Handle::from_rgba(h, h, crop), grab));
+    }
+    Some(Faces {
+        strip,
+        each: each.try_into().ok()?,
+    })
+}
+
+/// Approximate grab point for a sample face: arrow left edge of its first opaque row,
+/// hand center of that row, and the center for the remaining faces.
+fn grab_point(rgba: &[u8], side: usize, role: cursor_core::Role) -> (f32, f32) {
+    if !matches!(role, cursor_core::Role::Arrow | cursor_core::Role::Hand) || side == 0 {
+        return (0.5, 0.5);
+    }
+    for y in 0..side {
+        let row = &rgba[y * side * 4..(y + 1) * side * 4];
+        let mut first = None;
+        let mut last = 0usize;
+        for x in 0..side {
+            if row[x * 4 + 3] >= 128 {
+                if first.is_none() {
+                    first = Some(x);
+                }
+                last = x;
+            }
+        }
+        if let Some(min_x) = first {
+            let x = match role {
+                cursor_core::Role::Arrow => min_x as f32 + 0.5,
+                cursor_core::Role::Hand => (min_x + last) as f32 * 0.5 + 0.5,
+                _ => unreachable!(),
+            };
+            return (x / side as f32, (y as f32 + 0.5) / side as f32);
+        }
+    }
+    (0.5, 0.5)
 }
 fn picture(data: &[u8]) -> Handle {
     pixels(data).map_or_else(
@@ -97,5 +157,45 @@ mod tests {
     #[test]
     fn our_own_pictures_can_be_read() {
         assert!(pixels(PUNTEROLA).is_some() && pixels(NIRELA).is_some() && window_icon().is_some());
+    }
+
+    #[test]
+    #[allow(clippy::unwrap_used, clippy::expect_used)]
+    fn decode_faces_crops_five_tiles_and_finds_grab_points() {
+        use cursor_core::collection::{FACE, FACES};
+        let side = FACE as usize;
+        let width = side * FACES.len();
+        let mut rgba = vec![0u8; width * side * 4];
+        let put = |buf: &mut [u8], slot: usize, x: usize, y: usize, a: u8| {
+            let i = (y * width + slot * side + x) * 4;
+            buf[i..i + 4].copy_from_slice(&[255, 255, 255, a]);
+        };
+        // Arrow: row 3 has faint alpha (ignored) and opaque pixels 10..=14.
+        put(&mut rgba, 0, 5, 2, 127);
+        for x in 10..=14 {
+            put(&mut rgba, 0, x, 3, 200);
+        }
+        // Hand: row 5 has opaque pixels 20..=24.
+        for x in 20..=24 {
+            put(&mut rgba, 1, x, 5, 255);
+        }
+        // Other slots have opaque pixels off-center, yet must stay (0.5, 0.5).
+        for slot in 2..5 {
+            put(&mut rgba, slot, 2, 2, 255);
+        }
+
+        let mut data = Vec::new();
+        let mut enc = png::Encoder::new(&mut data, width as u32, side as u32);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.write_header().unwrap().write_image_data(&rgba).unwrap();
+
+        let faces = decode_faces(&data).expect("valid 5-face strip");
+        assert_eq!(faces.each[0].1, (10.5 / FACE as f32, 3.5 / FACE as f32));
+        assert_eq!(faces.each[1].1, (22.5 / FACE as f32, 5.5 / FACE as f32));
+        for face in faces.each.iter().skip(2) {
+            assert_eq!(face.1, (0.5, 0.5));
+        }
+        assert!(decode_faces(PUNTEROLA).is_none());
     }
 }

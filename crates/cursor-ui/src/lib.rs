@@ -304,7 +304,7 @@ pub struct App {
     pub(crate) search: String,
     collection: Collection,
     pub(crate) families: Vec<Family>,
-    pub(crate) gallery_pictures: BTreeMap<String, Handle>,
+    pub(crate) gallery_pictures: BTreeMap<String, art::Faces>,
     pub(crate) gallery_wanted: String,
     pub(crate) gallery_style: Option<Style>,
     pub(crate) from_gallery: bool,
@@ -537,9 +537,9 @@ impl App {
             return;
         }
         if let Ok(bytes) = self.collection.picture(pack)
-            && let Some(handle) = art::decode_png(&bytes)
+            && let Some(faces) = art::decode_faces(&bytes)
         {
-            self.gallery_pictures.insert(pack.id.clone(), handle);
+            self.gallery_pictures.insert(pack.id.clone(), faces);
         }
     }
 

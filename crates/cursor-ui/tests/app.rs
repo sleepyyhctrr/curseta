@@ -126,7 +126,7 @@ fn from_an_empty_window_to_wearing_a_pack_and_back() {
         sees(&app, "Pack añadido.")
             && sees(
                 &app,
-                "5 cursores, 1 animado. Los otros 12 seguirán siendo los de Windows."
+                "5 cursores, 1 animado. Los otros 12 serán los del sistema."
             )
     );
     let _ = app.update(Message::Hotspot(true));
@@ -248,6 +248,7 @@ fn the_pointers_can_be_tried_without_touching_windows() {
     let _ = app.update(Message::Quiet);
     let _ = app.update(Message::Select(0));
     press(&mut app, "Probarlos");
+    assert!(sees(&app, "Mueve la mano por aquí. Aún no se cambia nada."));
     let place = {
         let mut ui = look(&app, WIDE);
         let link = ui.find("Esto es un enlace").unwrap();
@@ -1169,18 +1170,20 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
         .unwrap()
         .with_collection(collection.clone());
 
-    // Starts on Gallery with Cursores in sidebar and Más packs replacing Descubrir.
-    assert!(sees(&app, "Cursores") && sees(&app, "Más packs"));
+    // Starts on Gallery with Cursores and Descubrir in sidebar.
+    assert!(sees(&app, "Cursores") && sees(&app, "Descubrir"));
     assert!(sees(
         &app,
         "Elige uno con un clic. Podrás volver a tus cursores cuando quieras."
     ));
-    assert!(look(&app, WIDE).find("Descubrir").is_err());
+    assert!(
+        look(&app, WIDE).find("Más packs").is_err() && look(&app, WIDE).find("More packs").is_err()
+    );
     assert!(
         sees(&app, "Brisa") && sees(&app, "Albor") && sees(&app, "Prisma") && sees(&app, "Trazo")
     );
-    // Bibata_Cursor is in our synthetic collection, so it must not appear in Más packs.
-    press(&mut app, "Más packs");
+    // Bibata_Cursor is in our synthetic collection, so it must not appear in Descubrir.
+    press(&mut app, "Descubrir");
     assert!(look(&app, WIDE).find("Bibata").is_err());
     press(&mut app, "Cursores");
 
@@ -1320,6 +1323,242 @@ fn gallery_preview_wear_moves_to_in_use_and_system_state_restores() {
 
     press(&mut app, "Volver a mis cursores");
     assert_eq!(desktop.read(&names).unwrap(), initial);
+}
+
+#[test]
+fn gallery_try_on_draws_different_faces_without_sending_messages() {
+    let temp = tempfile::tempdir().unwrap();
+    let col_dir = temp.path().join("included");
+    let app_dir = temp.path().join("app");
+    let collection = build_collection(&col_dir);
+    let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
+        .unwrap()
+        .with_collection(collection);
+    let _ = app.update(Message::Wide(WIDE.0));
+
+    // Locate the first card's stage: just above its family name "Brisa".
+    let name_bounds = {
+        let mut ui = look(&app, WIDE);
+        ui.find("Brisa").unwrap().visible_bounds().unwrap()
+    };
+    let stage_left = name_bounds.x;
+    let stage_width = 278.0; // Conservative width inside the first card at 1240 px.
+    let stage_y = name_bounds.y - 48.0;
+    let first_fifth = Point::new(stage_left + stage_width * 0.1, stage_y);
+    let second_fifth = Point::new(stage_left + stage_width * 0.3, stage_y);
+    let outside = Point::new(10.0, 10.0);
+
+    let capture = |at: Point, shot_name: Option<&str>| {
+        let mut ui = look(&app, WIDE);
+        ui.point_at(at);
+        ui.simulate([iced::Event::Mouse(mouse::Event::CursorMoved {
+            position: at,
+        })]);
+        let messages: Vec<Message> = ui.into_messages().collect();
+        assert!(
+            messages.is_empty(),
+            "moving over the sample emitted {messages:?}"
+        );
+        let mut ui = look(&app, WIDE);
+        ui.point_at(at);
+        let snap = ui.snapshot(&app.theme()).unwrap();
+        if let (Some(folder), Some(name)) =
+            (std::env::var_os("PUNTEROLA_TARJETAS_SHOTS"), shot_name)
+        {
+            std::fs::create_dir_all(&folder).unwrap();
+            assert!(snap.matches_image(Path::new(&folder).join(name)).unwrap());
+        }
+        snap
+    };
+
+    let rest = capture(outside, None);
+    let one = capture(first_fifth, Some("tryon-1-flecha-dark-1240x780"));
+    let two = capture(second_fifth, Some("tryon-2-mano-dark-1240x780"));
+    let rest_hash = temp.path().join("rest");
+    let one_hash = temp.path().join("one");
+    assert!(rest.matches_hash(&rest_hash).unwrap());
+    assert!(
+        !one.matches_hash(&rest_hash).unwrap(),
+        "hovering first fifth must draw the arrow face"
+    );
+    assert!(
+        !two.matches_hash(&rest_hash).unwrap(),
+        "hovering second fifth must draw the hand face"
+    );
+    assert!(one.matches_hash(&one_hash).unwrap());
+    assert!(
+        !two.matches_hash(&one_hash).unwrap(),
+        "first and second fifth must show different faces"
+    );
+}
+
+#[test]
+fn gallery_six_families_show_two_complete_rows_at_900x600() {
+    use cursor_core::collection::Included;
+    let temp = tempfile::tempdir().unwrap();
+    let col_dir = temp.path().join("included");
+    let app_dir = temp.path().join("app");
+    std::fs::create_dir_all(&col_dir).unwrap();
+    let base = [
+        ("uno", "Uno", "#2AD9C5", "#8AF5E6", "#12A594"),
+        ("dos", "Dos", "#F08C1E", "#FFD9A0", "#F08C1E"),
+        ("tres", "Tres", "#7E57E0", "#DCCBFF", "#7E57E0"),
+        ("cuatro", "Cuatro", "#E8505B", "#FFB9B9", "#E8505B"),
+        ("cinco", "Cinco", "#3E9BE8", "#C3E4FF", "#3E9BE8"),
+        ("seis", "Seis", "#39A97C", "#97F0CA", "#228B62"),
+    ];
+    let mut packs = Vec::new();
+    for (id, family, swatch, top, bottom) in base {
+        let mut entries = Vec::new();
+        for role in Role::ALL {
+            let concept = Concept {
+                fill: [top.into(), bottom.into()],
+                border: "#1D1A27".into(),
+                ..Concept::sample(role)
+            };
+            let ptr = concept.draw(&[32]).unwrap();
+            let ext = if ptr.is_animated() { "ani" } else { "cur" };
+            entries.push((format!("{id}/{}.{ext}", role.name()), write(&ptr).unwrap()));
+        }
+        let archive = xz_uncompressed(&tar_bytes(&entries));
+        let sha256 = sha256_hex(&archive);
+        std::fs::write(col_dir.join(format!("{id}.tar.xz")), &archive).unwrap();
+        std::fs::write(
+            col_dir.join(format!("{id}.png")),
+            faces_png(top, bottom, "#1D1A27"),
+        )
+        .unwrap();
+        packs.push(Included {
+            id: id.into(),
+            family: family.into(),
+            variant: String::new(),
+            author: "Nirela".into(),
+            license: "MIT".into(),
+            page: format!("https://example.invalid/{id}"),
+            source: format!("{id}.tar.xz"),
+            source_sha256: sha256.clone(),
+            style: Style::Minimal,
+            swatch: swatch.into(),
+            sha256,
+        });
+    }
+    let index = serde_json::json!({ "format": 1, "packs": packs });
+    std::fs::write(
+        col_dir.join("index.json"),
+        serde_json::to_vec(&index).unwrap(),
+    )
+    .unwrap();
+    let collection = cursor_core::collection::Collection::open(&col_dir).unwrap();
+    let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
+        .unwrap()
+        .with_collection(collection);
+    let _ = app.update(Message::Wide(NARROW.0));
+
+    let last_card = {
+        let mut ui = look(&app, NARROW);
+        // At 900x600 there are 2 columns, so "Cuatro" ends the second row.
+        ui.find("Cuatro").unwrap().visible_bounds().unwrap()
+    };
+    // Account for gap (10) + action row (32) + card bottom padding (12) + window bottom margin (10).
+    let row_bottom = last_card.y + last_card.height + 54.0;
+    assert!(
+        row_bottom <= NARROW.1 - 10.0,
+        "second row should fit completely at 900x600: bottom={row_bottom}, limit={}",
+        NARROW.1 - 10.0
+    );
+    // Capture the 6-family compact card views in light and dark, wide and narrow.
+    if let Some(folder) = std::env::var_os("PUNTEROLA_TARJETAS_SHOTS") {
+        std::fs::create_dir_all(&folder).unwrap();
+        for (surface, tone) in [(Surface::Carbon, "dark"), (Surface::Alabaster, "light")] {
+            let _ = app.update(Message::Theme(surface));
+            for size in [WIDE, NARROW] {
+                let _ = app.update(Message::Wide(size.0));
+                let name = format!("tarjetas-{tone}-{}x{}", size.0 as u32, size.1 as u32);
+                assert!(
+                    look(&app, size)
+                        .snapshot(&app.theme())
+                        .unwrap()
+                        .matches_image(Path::new(&folder).join(name))
+                        .unwrap()
+                );
+            }
+        }
+        // Also capture the "in use" card state.
+        let _ = app.update(Message::Theme(Surface::Carbon));
+        let _ = app.update(Message::GalleryWear(0));
+        for size in [WIDE, NARROW] {
+            let _ = app.update(Message::Wide(size.0));
+            let name = format!("tarjetas-en-uso-dark-{}x{}", size.0 as u32, size.1 as u32);
+            assert!(
+                look(&app, size)
+                    .snapshot(&app.theme())
+                    .unwrap()
+                    .matches_image(Path::new(&folder).join(name))
+                    .unwrap()
+            );
+        }
+    }
+}
+
+#[test]
+fn real_included_packs_gallery_screenshots() {
+    let Some(packs_dir) = std::env::var_os("PUNTEROLA_REAL_PACKS") else {
+        return;
+    };
+    let Some(folder) = std::env::var_os("PUNTEROLA_TARJETAS_SHOTS") else {
+        return;
+    };
+    let collection = cursor_core::collection::Collection::open(Path::new(&packs_dir)).unwrap();
+    let first_family = collection.packs()[0].family.clone();
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap()
+    .with_collection(collection);
+    std::fs::create_dir_all(&folder).unwrap();
+    for (surface, tone) in [(Surface::Carbon, "dark"), (Surface::Alabaster, "light")] {
+        let _ = app.update(Message::Theme(surface));
+        for size in [WIDE, NARROW] {
+            let _ = app.update(Message::Wide(size.0));
+            let name = format!("reales-{tone}-{}x{}", size.0 as u32, size.1 as u32);
+            assert!(
+                look(&app, size)
+                    .snapshot(&app.theme())
+                    .unwrap()
+                    .matches_image(Path::new(&folder).join(name))
+                    .unwrap()
+            );
+        }
+    }
+    // Also capture a real pack hovering over the first fifth (arrow) and second fifth (hand).
+    let _ = app.update(Message::Theme(Surface::Carbon));
+    let _ = app.update(Message::Wide(WIDE.0));
+    let name_bounds = {
+        let mut ui = look(&app, WIDE);
+        ui.find(first_family.as_str())
+            .unwrap()
+            .visible_bounds()
+            .unwrap()
+    };
+    for (slot, label, frac) in [(1, "flecha", 0.1), (2, "mano", 0.3)] {
+        let at = Point::new(name_bounds.x + 280.0 * frac, name_bounds.y - 48.0);
+        let mut ui = look(&app, WIDE);
+        ui.point_at(at);
+        ui.simulate([iced::Event::Mouse(mouse::Event::CursorMoved {
+            position: at,
+        })]);
+        let name = format!("reales-tryon-{slot}-{label}-dark-1240x780");
+        assert!(
+            ui.snapshot(&app.theme())
+                .unwrap()
+                .matches_image(Path::new(&folder).join(name))
+                .unwrap()
+        );
+    }
 }
 
 #[test]
