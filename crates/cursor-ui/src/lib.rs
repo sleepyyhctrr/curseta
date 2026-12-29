@@ -100,6 +100,8 @@ pub enum Message {
     Wear,
     Undo(u64),
     KeepConflicts(u64, std::collections::BTreeSet<String>),
+    /// Goes on without the records that cannot be read.
+    LeaveBlocked,
     GoBefore(u64),
     Quiet,
     /// Takes back what the notice tells.
@@ -179,6 +181,7 @@ pub struct App {
     pub(crate) worn: Option<PathBuf>,
     pub(crate) changes: Vec<Change>,
     pub(crate) quarantined: Vec<PathBuf>,
+    pub(crate) blocked: bool,
     pub(crate) page: Page,
     pub(crate) backdrop: Backdrop,
     pub(crate) side: u32,
@@ -258,6 +261,7 @@ impl App {
             worn: None,
             changes: Vec::new(),
             quarantined: Vec::new(),
+            blocked: false,
             page: Page::Library,
             backdrop: Backdrop::Dark,
             side: 48,
@@ -413,6 +417,7 @@ impl App {
             Ok(report) => {
                 self.changes = report.changes;
                 self.quarantined = report.quarantined;
+                self.blocked = report.blocked.is_some();
                 if let Some(path) = report.blocked {
                     self.fail(&cursor_core::Error::HistoryBlocked(path));
                 }
@@ -651,6 +656,14 @@ impl App {
                     .history
                     .keep_conflicts(self.system.as_mut(), id, &roles);
                 self.went_back(result.map(|()| 1));
+            }
+            Message::LeaveBlocked => {
+                let done = self.history.leave_blocked(self.system.as_ref());
+                self.notice = None;
+                self.reload();
+                if let Err(e) = done {
+                    self.fail(&e);
+                }
             }
             Message::GoBefore(id) => {
                 let result = self.history.go_before(self.system.as_mut(), id);

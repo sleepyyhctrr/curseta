@@ -85,11 +85,19 @@ pub fn page(app: &App) -> Piece<'_> {
         column![heading(app, l.t("Historial", "History"), None, None)],
         Column::with_children(list)
             .spacing(8)
+            .push(app.blocked.then(|| {
+                action(
+                    app,
+                    '\u{E72A}',
+                    l.t("Seguir sin ese registro", "Go on without that record"),
+                )
+                .on_press(Message::LeaveBlocked)
+            }))
             .extend(app.quarantined.iter().map(|path| {
                 text(format!(
                     "{} {}",
                     l.t("Registro apartado:", "Record set aside:"),
-                    path.display()
+                    path.file_name().unwrap_or_default().to_string_lossy()
                 ))
                 .size(12)
                 .color(look.quiet)

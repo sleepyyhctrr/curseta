@@ -68,11 +68,9 @@ impl Lang {
                 self.t("Restauración parcial. Se conservaron los cambios en:", "Partial restoration. Changes were kept in:"),
                 self.roles(roles),
             ),
-            Error::HistoryBlocked(path) => return format!(
-                "{} {}",
-                self.t("Un registro apartado podría contener un cambio pendiente:", "A record set aside may contain an unfinished change:"),
-                path.display(),
-            ),
+            Error::HistoryBlocked(_) => self.t(
+                "No se puede leer un registro del Historial y quizá quedó un cambio a medias. Míralo en Historial.",
+                "A record of the History cannot be read, and a change may be unfinished. Look at it in History."),
             Error::MissingResource(path) => return format!(
                 "{} {}", self.t("Falta este recurso de cursor:", "This cursor resource is missing:"), path.display(),
             ),

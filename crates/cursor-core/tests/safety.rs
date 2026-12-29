@@ -162,3 +162,80 @@ fn an_unreadable_active_record_blocks_even_when_a_newer_record_is_healthy() {
         b"{"
     );
 }
+
+/// Knows which files exist, as the real ones do.
+struct Shelf {
+    inner: MemorySystem,
+    gone: &'static str,
+}
+
+impl PointerSystem for Shelf {
+    fn read(&self, names: &[&str]) -> Result<State> {
+        self.inner.read(names)
+    }
+    fn check_resources(&self, state: &State) -> Result<()> {
+        match state.values().any(|value| *value == text(self.gone)) {
+            true => Err(Error::MissingResource(self.gone.into())),
+            false => Ok(()),
+        }
+    }
+    fn write(&mut self, state: &State) -> Result<()> {
+        self.inner.write(state)
+    }
+    fn announce(&mut self) -> Result<()> {
+        self.inner.announce()
+    }
+}
+
+#[test]
+fn a_pointer_that_was_already_broken_neither_blocks_a_change_nor_its_undo() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = History::open(dir.path()).unwrap();
+    let before = State::from([("Arrow".into(), text("gone.cur"))]);
+    let mut system = Shelf {
+        inner: MemorySystem {
+            state: before.clone(),
+            ..MemorySystem::default()
+        },
+        gone: "gone.cur",
+    };
+    let after = State::from([("Arrow".into(), text("new.cur"))]);
+    let change = history.apply(&mut system, "Sample", after, 0).unwrap();
+    history.undo(&mut system, change.id).unwrap();
+    assert_eq!(system.inner.state, before);
+
+    // One that goes missing later is still told, and nothing is touched.
+    system.inner.state = State::from([("Arrow".into(), text("old.cur"))]);
+    let after = State::from([("Arrow".into(), text("new.cur"))]);
+    let change = history
+        .apply(&mut system, "Sample", after.clone(), 0)
+        .unwrap();
+    system.gone = "old.cur";
+    assert!(matches!(
+        history.undo(&mut system, change.id),
+        Err(Error::MissingResource(_))
+    ));
+    assert_eq!(system.inner.state, after);
+}
+
+#[test]
+fn an_unreadable_record_can_be_left_behind() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = History::open(dir.path()).unwrap();
+    let mut system = MemorySystem::default();
+    let after = State::from([("Arrow".into(), text("one.cur"))]);
+    history.apply(&mut system, "One", after.clone(), 0).unwrap();
+    std::fs::write(dir.path().join("00000001.json"), b"{").unwrap();
+    std::fs::write(dir.path().join(".active"), b"1").unwrap();
+    assert!(matches!(
+        history.apply(&mut system, "Two", after.clone(), 0),
+        Err(Error::HistoryBlocked(_))
+    ));
+    history.leave_blocked(&system).unwrap();
+    assert_eq!(system.state, after, "only the records move");
+    history.apply(&mut system, "Two", after, 0).unwrap();
+    assert_eq!(
+        std::fs::read(dir.path().join("00000001.json.aside.left")).unwrap(),
+        b"{"
+    );
+}

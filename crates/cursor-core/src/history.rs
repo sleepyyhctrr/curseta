@@ -34,11 +34,16 @@ pub struct Change {
     pub after: State,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub conflicts: BTreeSet<String>,
+    /// Settings that already led to a missing file before the change. They go back as they were, missing file included.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub lost: BTreeSet<String>,
 }
 
 const MAX_RECORD: u64 = 1024 * 1024;
 const ASIDE: &str = ".aside";
 const UNFINISHED: &str = ".unfinished";
+/// A record that was set aside and that the user has decided to do without.
+const LEFT: &str = ".left";
 
 #[derive(Default)]
 pub struct HistoryReport {
@@ -155,6 +160,20 @@ impl History {
         Ok(report)
     }
 
+    /// Goes on without the records that block the history. They stay in the folder, but nothing is restored from them.
+    pub fn leave_blocked(&self, system: &dyn PointerSystem) -> Result<()> {
+        let _lock = self.lock()?;
+        while let Some(path) = self.scan(|state| system.valid_record_state(state))?.blocked {
+            let mut left = path.clone();
+            left.as_mut_os_string().push(LEFT);
+            while left.symlink_metadata().is_ok() {
+                left.as_mut_os_string().push(LEFT);
+            }
+            files::rename_new(&path, &left).map_err(Error::io(&path))?;
+        }
+        Ok(())
+    }
+
     fn usable(&self, system: &dyn PointerSystem) -> Result<HistoryReport> {
         let report = self.scan(|state| system.valid_record_state(state))?;
         match report.blocked {
@@ -220,7 +239,16 @@ impl History {
         let after = prepare()?;
         let before = system.read(&names(&after))?;
         system.check_resources(&after)?;
-        system.check_resources(&before)?;
+        // A pointer whose file is gone is common, and no reason to refuse a new one.
+        let mut lost = BTreeSet::new();
+        for (role, value) in &before {
+            match system.check_resources(&State::from([(role.clone(), value.clone())])) {
+                Err(Error::MissingResource(_)) => {
+                    lost.insert(role.clone());
+                }
+                result => result?,
+            }
+        }
         if after.is_empty()
             || !before.keys().eq(after.keys())
             || !system.valid_record_state(&before)
@@ -241,6 +269,7 @@ impl History {
             before,
             after,
             conflicts: BTreeSet::new(),
+            lost,
         };
         self.save(&change)?;
         self.mark_active(change.id)?;
@@ -359,7 +388,7 @@ impl History {
             .filter(|(role, _)| !change.conflicts.contains(*role))
             .map(|(role, value)| (role.clone(), value.clone()))
             .collect();
-        system.check_resources(&target)?;
+        system.check_resources(&present(&target, &change.lost))?;
 
         // Keep the conflict roles in the journal even if we only restore the rest.
         change.phase = Phase::Restoring;
@@ -403,7 +432,7 @@ impl History {
             change.phase = Phase::Conflict;
             self.save(&change)?;
         }
-        system.check_resources(&verified)?;
+        system.check_resources(&present(&verified, &change.lost))?;
         if !change.conflicts.is_empty() {
             if reviewed == Some(&change.conflicts) {
                 change.phase = Phase::PartlyRestored;
@@ -434,6 +463,15 @@ fn record_id(name: &str) -> Option<u64> {
 
 fn read_record(path: &Path, max: u64) -> Option<Vec<u8>> {
     files::read_limited(path, max).ok()
+}
+
+/// The settings whose files have to be there.
+fn present(state: &State, lost: &BTreeSet<String>) -> State {
+    state
+        .iter()
+        .filter(|(role, _)| !lost.contains(*role))
+        .map(|(role, value)| (role.clone(), value.clone()))
+        .collect()
 }
 
 fn names(state: &State) -> Vec<&str> {
