@@ -23,6 +23,16 @@ pub enum Error {
     /// Somebody else changed the pointers. They are left as they are.
     #[error("the pointers changed since then; nothing was touched")]
     Conflict,
+    #[error("restoration needs review for these settings: {}", .0.join(", "))]
+    RestoreConflict(Vec<String>),
+    #[error("restoration finished with external settings preserved: {}", .0.join(", "))]
+    PartlyRestored(Vec<String>),
+    #[error("a history record may contain an unfinished operation: {}", .0.display())]
+    HistoryBlocked(PathBuf),
+    #[error("missing cursor resource: {}", .0.display())]
+    MissingResource(PathBuf),
+    #[error("the pack is currently in use")]
+    PackInUse,
     #[error("there is no change number {0} to undo")]
     NoChange(u64),
     /// The desktop refused, and it was put back as it was.

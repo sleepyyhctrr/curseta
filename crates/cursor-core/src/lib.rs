@@ -9,8 +9,12 @@ pub mod catalogue;
 pub mod concept;
 pub mod cur;
 mod error;
+mod files;
+#[doc(hidden)]
+pub use files::{Staging, read_limited};
 pub mod history;
 mod image;
+mod import;
 pub mod inf;
 pub mod library;
 pub mod linux_theme;
@@ -38,12 +42,16 @@ pub mod limits {
 
 /// Reads a pointer whatever its format is: `.cur`, `.ani` or `XCursor`.
 pub fn read(data: &[u8]) -> Result<Pointer> {
+    read_with(data, &mut image::Budget::default())
+}
+
+pub(crate) fn read_with(data: &[u8], budget: &mut image::Budget) -> Result<Pointer> {
     if data.starts_with(b"RIFF") {
-        ani::read(data)
+        ani::read_with(data, budget)
     } else if data.starts_with(b"Xcur") {
-        xcursor::read(data)
+        xcursor::read_with(data, budget)
     } else {
-        cur::read(data)
+        cur::read_with(data, budget)
     }
 }
 

@@ -37,22 +37,56 @@ impl Lang {
         self.t(es, en)
     }
 
+    pub fn roles<'a>(self, names: impl IntoIterator<Item = &'a String>) -> String {
+        names
+            .into_iter()
+            .map(|name| {
+                if name.is_empty() {
+                    self.t("Esquema", "Scheme").to_owned()
+                } else {
+                    Role::from_name(name)
+                        .map_or_else(|| name.clone(), |role| self.role(role).to_owned())
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
     /// What happened, for somebody who does not know what a RIFF is.
     pub fn error(self, error: &Error) -> String {
         match error {
             Error::Conflict => self.t(
                 "Otro programa ha cambiado los cursores desde entonces. No se ha tocado nada.",
                 "Another program changed the pointers since then. Nothing was touched."),
+            Error::RestoreConflict(roles) => return format!(
+                "{} {}",
+                self.t("Revisa estos cambios externos en Historial:", "Review these external changes in History:"),
+                self.roles(roles),
+            ),
+            Error::PartlyRestored(roles) => return format!(
+                "{} {}",
+                self.t("Restauración parcial. Se conservaron los cambios en:", "Partial restoration. Changes were kept in:"),
+                self.roles(roles),
+            ),
+            Error::HistoryBlocked(path) => return format!(
+                "{} {}",
+                self.t("Un registro apartado podría contener un cambio pendiente:", "A record set aside may contain an unfinished change:"),
+                path.display(),
+            ),
+            Error::MissingResource(path) => return format!(
+                "{} {}", self.t("Falta este recurso de cursor:", "This cursor resource is missing:"), path.display(),
+            ),
+            Error::PackInUse => self.t("Este pack está en uso.", "This pack is in use."),
             Error::Pack(_) => self.t(
                 "No he encontrado cursores ahí. Prueba con el .zip o .tar que se descarga, o con su carpeta.",
                 "There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder."),
             Error::TooLarge(_) => self.t("Es demasiado grande para ser un pack de cursores.", "It is too large to be a pointer pack."),
             Error::System(_) => self.t(
-                "Windows no ha aceptado el cambio. Todo sigue como estaba.",
-                "Windows did not accept the change. Everything is as it was."),
+                "El sistema no ha podido completar el cambio. Revisa el Historial.",
+                "The system could not complete the change. Check History."),
             Error::Broken { .. } => self.t(
-                "El cambio falló a medias. Elige un esquema en Configuración → Mouse para dejarlo bien.",
-                "The change failed halfway. Choose a scheme in Settings → Mouse to put it right."),
+                "El cambio se interrumpió. Revisa la restauración en Historial.",
+                "The change was interrupted. Review the restoration in History."),
             Error::Io { path, .. } => return format!("{} {}", self.t("No se ha podido leer o guardar:", "It could not be read or saved:"), path.display()),
             other => return other.to_string(),
         }.to_owned()

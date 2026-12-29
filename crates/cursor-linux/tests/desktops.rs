@@ -2,7 +2,6 @@
 #![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -63,7 +62,16 @@ impl Computer {
         for folder in ["fake", ".config"] {
             fs::create_dir_all(computer.home().join(folder)).unwrap();
         }
-        fs::create_dir_all(computer.path("system/Adwaita/cursors")).unwrap();
+        for theme in [
+            "Adwaita",
+            "Mi tema de Ñandú's",
+            "Tema con espacios y tíldes",
+            "other",
+        ] {
+            let cursors = computer.path("system").join(theme).join("cursors");
+            fs::create_dir_all(&cursors).unwrap();
+            fs::write(cursors.join("default"), b"private fixture").unwrap();
+        }
         fs::create_dir_all(computer.path("bin")).unwrap();
         for (name, body) in programs {
             computer.program(name, body);
@@ -114,6 +122,14 @@ impl Computer {
     }
 
     fn pack(&self, name: &str) -> Installed {
+        self.pack_with(name, &[Role::Arrow])
+    }
+
+    fn library(&self) -> Library {
+        Library::open(self.home().join(".local/share/Curseta/packs")).unwrap()
+    }
+
+    fn pack_with(&self, name: &str, roles: &[Role]) -> Installed {
         let image = Image::new(32, 32, (1, 1), vec![255; 32 * 32 * 4]).unwrap();
         let pointer = Pointer::still(Frame::new(vec![image]).unwrap());
         let pack = Pack {
@@ -121,11 +137,10 @@ impl Computer {
                 name: name.into(),
                 ..PackInfo::default()
             },
-            pointers: BTreeMap::from([(Role::Arrow, pointer)]),
+            pointers: roles.iter().map(|role| (*role, pointer.clone())).collect(),
             ..Pack::default()
         };
-        let library = Library::open(self.path("Curseta packs")).unwrap();
-        library.add(&pack).unwrap()
+        self.library().add(&pack).unwrap()
     }
 
     /// Wears a pack as the application does.
@@ -253,6 +268,59 @@ fn another_session_uses_the_default_theme_and_gets_its_bytes_back() {
 }
 
 #[test]
+fn undo_reports_the_missing_file_in_an_earlier_theme() {
+    let computer = Computer::gnome();
+    let mut system = LinuxPointers::new(computer.around("GNOME")).unwrap();
+    let first = computer.pack("first");
+    computer.wear(&mut system, &first).unwrap();
+    let theme = system.wardrobe().dress(&first, false).unwrap();
+    let Value::Text(name) = value(&theme) else {
+        panic!()
+    };
+    let missing = computer
+        .home()
+        .join(".local/share/icons")
+        .join(name)
+        .join("cursors/default");
+    let second = computer.pack("second");
+    let id = computer.wear(&mut system, &second).unwrap();
+    fs::remove_file(&missing).unwrap();
+    assert!(
+        matches!(computer.undo(&mut system, id), Err(Error::MissingResource(path)) if path == missing)
+    );
+    let state = system.wardrobe().dress(&second, false).unwrap();
+    assert_eq!(now(&system, &state), state);
+}
+
+#[test]
+fn legacy_theme_uses_the_removed_card_to_detect_a_whole_missing_role() {
+    let computer = Computer::gnome();
+    let mut system = LinuxPointers::new(computer.around("GNOME")).unwrap();
+    let first = computer.pack_with("first", &[Role::Arrow, Role::Wait]);
+    computer.wear(&mut system, &first).unwrap();
+    let before = system.wardrobe().dress(&first, false).unwrap();
+    let Value::Text(name) = value(&before) else {
+        panic!()
+    };
+    let theme = computer.home().join(".local/share/icons").join(name);
+    fs::write(
+        theme.join(".curseta"),
+        first.folder.file_name().unwrap().as_encoded_bytes(),
+    )
+    .unwrap();
+    let second = computer.pack("second");
+    let id = computer.wear(&mut system, &second).unwrap();
+    computer.library().remove(&first).unwrap();
+    for alias in cursor_core::linux_theme::names(Role::Arrow) {
+        fs::remove_file(theme.join("cursors").join(alias)).unwrap();
+    }
+    assert!(matches!(
+        computer.undo(&mut system, id),
+        Err(Error::MissingResource(path)) if path == theme.join("cursors/default")
+    ));
+}
+
+#[test]
 fn what_somebody_else_changed_is_left() {
     let computer = Computer::gnome();
     let mut system = LinuxPointers::new(computer.around("GNOME")).unwrap();
@@ -294,7 +362,7 @@ fn a_theme_that_was_there_is_not_touched() {
         panic!()
     };
     // Looking at what is worn writes nothing.
-    assert!(!computer.home().join(".local").exists());
+    assert!(!computer.home().join(".local/share/icons").exists());
 
     let theirs = computer.home().join(".icons").join(name);
     fs::create_dir_all(&theirs).unwrap();

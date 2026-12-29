@@ -62,6 +62,37 @@ impl PointerSystem for WindowsPointers {
         Ok(state)
     }
 
+    fn valid_record_state(&self, state: &State) -> bool {
+        state.iter().all(|(name, value)| match name.as_str() {
+            "Scheme Source" => matches!(value, Value::Missing | Value::Number(_)),
+            "" => matches!(value, Value::Missing | Value::Text(_) | Value::Expand(_)),
+            _ => {
+                cursor_core::Role::ALL
+                    .iter()
+                    .any(|role| role.name() == name)
+                    && matches!(value, Value::Missing | Value::Text(_) | Value::Expand(_))
+            }
+        })
+    }
+
+    fn check_resources(&self, state: &State) -> Result<()> {
+        for (role, value) in state {
+            if cursor_core::Role::from_name(role).is_none() {
+                continue;
+            }
+            let path = match value {
+                Value::Text(path) => path.clone(),
+                Value::Expand(path) => expand_path(path),
+                _ => continue,
+            };
+            let path = std::path::Path::new(&path);
+            if !path.as_os_str().is_empty() && !path.is_file() {
+                return Err(Error::MissingResource(path.into()));
+            }
+        }
+        Ok(())
+    }
+
     fn write(&mut self, state: &State) -> Result<()> {
         for (name, value) in state {
             match value {
@@ -81,6 +112,27 @@ impl PointerSystem for WindowsPointers {
     fn announce(&mut self) -> Result<()> {
         (self.tell)()
     }
+}
+
+fn expand_path(path: &str) -> String {
+    let mut out = String::new();
+    let mut tail = path;
+    while let Some((head, name, rest)) = tail.split_once('%').and_then(|(head, suffix)| {
+        let (name, rest) = suffix.split_once('%')?;
+        Some((head, name, rest))
+    }) {
+        out.push_str(head);
+        if let Ok(value) = std::env::var(name) {
+            out.push_str(&value);
+        } else {
+            out.push('%');
+            out.push_str(name);
+            out.push('%');
+        }
+        tail = rest;
+    }
+    out.push_str(tail);
+    out
 }
 
 /// The only documented way. It does not restart anything.

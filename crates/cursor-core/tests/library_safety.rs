@@ -1,0 +1,93 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use cursor_core::concept::Concept;
+use cursor_core::library::Library;
+use cursor_core::{Error, Pack, PackInfo, Role};
+
+fn sample() -> Pack {
+    Pack {
+        info: PackInfo {
+            name: "Sample".into(),
+            ..PackInfo::default()
+        },
+        pointers: [(
+            Role::Arrow,
+            Concept::sample(Role::Arrow).draw(&[32]).unwrap(),
+        )]
+        .into(),
+        ..Pack::default()
+    }
+}
+
+#[test]
+fn missing_pack_file_is_rejected_before_application() {
+    let dir = tempfile::tempdir().unwrap();
+    let pack = Library::open(dir.path()).unwrap().add(&sample()).unwrap();
+    std::fs::remove_file(pack.folder.join("Arrow.cur")).unwrap();
+    let missing = pack.folder.join("Arrow.cur");
+    assert!(matches!(pack.windows_state(), Err(Error::MissingResource(path)) if path == missing));
+}
+
+#[test]
+fn publication_does_not_overwrite_an_unrecognized_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = Library::open(dir.path()).unwrap();
+    let pack = library.add(&sample()).unwrap();
+    std::fs::remove_file(pack.folder.join("pack.json")).unwrap();
+    let path = pack.folder.join("Arrow.cur");
+    std::fs::write(&path, b"external").unwrap();
+    assert!(library.add(&sample()).is_err());
+    assert_eq!(std::fs::read(path).unwrap(), b"external");
+}
+
+#[test]
+fn old_pack_cards_remain_readable_and_exchange_can_resume() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = Library::open(dir.path()).unwrap();
+    let previous = library.add(&sample()).unwrap();
+    let old_card = r#"{"info":{"name":"Sample"},"files":{"Arrow":"Arrow.cur"}}"#;
+    std::fs::write(previous.folder.join("pack.json"), old_card).unwrap();
+    assert_eq!(library.list().unwrap(), std::slice::from_ref(&previous));
+
+    let mut pack = sample();
+    pack.info.name = "New".into();
+    let new = library.add(&pack).unwrap();
+    library.remove(&previous).unwrap();
+    let previous_card = previous.folder.join("pack.json");
+    let obstruction = new.folder.join("removed.json");
+    std::fs::write(&obstruction, b"other").unwrap();
+
+    let switch = || library.exchange(Some(&new.folder), Some(&previous.folder), || Ok(false));
+    assert!(switch().is_err());
+    assert!(previous_card.is_file(), "the first rename already happened");
+    assert_eq!(std::fs::read(&obstruction).unwrap(), b"other");
+    std::fs::remove_file(obstruction).unwrap();
+    switch().unwrap();
+    switch().unwrap();
+    assert_eq!(library.list().unwrap(), [previous]);
+}
+
+#[test]
+fn concurrent_imports_publish_one_complete_card() {
+    let dir = tempfile::tempdir().unwrap();
+    let start = std::sync::Barrier::new(4);
+    std::thread::scope(|threads| {
+        let jobs: Vec<_> = (0..4)
+            .map(|_| {
+                threads.spawn(|| {
+                    let library = Library::open(dir.path()).unwrap();
+                    let pack = sample();
+                    start.wait();
+                    library.add(&pack).unwrap()
+                })
+            })
+            .collect();
+        let packs: Vec<_> = jobs.into_iter().map(|job| job.join().unwrap()).collect();
+        assert!(packs.iter().all(|pack| *pack == packs[0]));
+        assert!(packs[0].pointer(Role::Arrow).is_some());
+        assert_eq!(
+            Library::open(dir.path()).unwrap().list().unwrap(),
+            packs[..1]
+        );
+    });
+}

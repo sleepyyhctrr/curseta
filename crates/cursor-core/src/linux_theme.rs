@@ -72,12 +72,12 @@ impl Theme {
         );
         // The licence goes with the drawings wherever they are copied.
         let license = pack.folder.join("LICENSE.txt");
-        match std::fs::read(&license) {
+        match crate::files::read_limited(&license, crate::limits::FILE as u64) {
             Ok(text) => {
                 files.insert("LICENSE.txt".to_owned(), text);
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(Error::io(license)(e)),
+            Err(Error::Io { source, .. }) if source.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
         }
         Ok(Self { files, links })
     }
@@ -92,6 +92,10 @@ impl Theme {
             // It was made here a moment ago, so there is nothing of anybody else inside.
             let _ = std::fs::remove_dir_all(folder);
         })
+    }
+
+    pub fn write_staged(&self, staging: &crate::Staging) -> Result<()> {
+        self.fill(staging.path())
     }
 
     fn fill(&self, folder: &Path) -> Result<()> {

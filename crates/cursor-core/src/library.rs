@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::history::write_whole;
+use crate::files::{self, Staging};
 use crate::system::{State, Value};
 use crate::{Error, Pack, PackInfo, Result, Role, write};
 
@@ -33,9 +33,26 @@ impl Library {
         Ok(Self { root })
     }
 
+    /// Check that the selected card is still visible and has the same contents.
+    pub fn check_visible(&self, pack: &Installed) -> Result<()> {
+        self.check_folder(&pack.folder)?;
+        let card = pack.folder.join(CARD);
+        let saved: Installed =
+            serde_json::from_slice(&files::read_limited(&card, crate::limits::FILE as u64)?)?;
+        if saved.info == pack.info && saved.files == pack.files {
+            Ok(())
+        } else {
+            Err(Error::Pack("the selected pack has changed".into()))
+        }
+    }
+
     /// Keeps a pack, always in the form of Windows. The folder depends on what is inside, so the same pack twice is one,
     /// and nothing that the desktop may be using is ever written over.
     pub fn add(&self, pack: &Pack) -> Result<Installed> {
+        self.publish(pack).map(|(card, _)| card)
+    }
+
+    fn publish(&self, pack: &Pack) -> Result<(Installed, bool)> {
         let mut files = BTreeMap::new();
         let mut bodies = Vec::new();
         for (role, pointer) in &pack.pointers {
@@ -63,37 +80,117 @@ impl Library {
         card.folder = self
             .root
             .join(format!("{}-{hash:016x}", slug(&pack.info.name)));
-        if card.folder.join(OUT).is_file() {
-            self.restore(&card.folder)?;
+        let _lock = self.lock()?;
+        match card.folder.symlink_metadata() {
+            Ok(meta) if files::directory(&meta) => {
+                let shown = card.folder.join(CARD).symlink_metadata().is_ok();
+                let file = card.folder.join(if shown { CARD } else { OUT });
+                let existing: Installed = serde_json::from_slice(&files::read_limited(
+                    &file,
+                    crate::limits::FILE as u64,
+                )?)?;
+                if existing.files != card.files || existing.info != card.info {
+                    return Err(Error::Pack("another pack has this folder".into()));
+                }
+                for (name, body) in &bodies {
+                    let file = card.file(name)?;
+                    if files::read_limited(&file, crate::limits::FILE as u64)? != *body {
+                        return Err(Error::Pack("another cursor has this file".into()));
+                    }
+                }
+                if !shown {
+                    self.rename(&card.folder, OUT, CARD)?;
+                }
+                return Ok((card, !shown));
+            }
+            Ok(_) => return Err(Error::Pack("another file has this name".into())),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(Error::io(&card.folder)(error)),
         }
-        // The card goes last: a folder without it is a pack that was left in the middle.
-        if card.folder.join(CARD).is_file() {
-            return Ok(card);
-        }
-        std::fs::create_dir_all(&card.folder).map_err(Error::io(&card.folder))?;
+
+        let staging = Staging::new(&self.root)?;
         for (name, body) in &bodies {
-            write_whole(&card.folder.join(name), body)?;
+            write_new(&staging.path().join(name), body)?;
         }
         if let Some(text) = &pack.license_text {
-            write_whole(&card.folder.join("LICENSE.txt"), text.as_bytes())?;
+            write_new(&staging.path().join("LICENSE.txt"), text.as_bytes())?;
         }
-        write_whole(&card.folder.join(CARD), &description)?;
-        Ok(card)
+        write_new(&staging.path().join(CARD), &description)?;
+        staging.publish(&card.folder)?;
+        Ok((card, true))
     }
 
     /// Takes a pack out of the list. It can be put back, and going back in the history to it still works.
     pub fn remove(&self, pack: &Installed) -> Result<()> {
-        self.rename(&pack.folder, CARD, OUT)
+        self.remove_if_unused(&pack.folder, || Ok(false))
     }
+
+    pub fn remove_if_unused(
+        &self,
+        folder: &Path,
+        in_use: impl FnOnce() -> Result<bool>,
+    ) -> Result<()> {
+        self.exchange(Some(folder), None, in_use)
+    }
+
+    /// Show the previous card and hide the new one. Retrying completes either step if it already ran.
+    pub fn exchange(
+        &self,
+        hide: Option<&Path>,
+        show: Option<&Path>,
+        in_use: impl FnOnce() -> Result<bool>,
+    ) -> Result<()> {
+        let _lock = self.lock()?;
+        if hide.is_some() && in_use()? {
+            return Err(Error::PackInUse);
+        }
+        if let Some(show) = show {
+            self.rename(show, OUT, CARD)?;
+        }
+        if let Some(hide) = hide {
+            self.rename(hide, CARD, OUT)?;
+        }
+        Ok(())
+    }
+
     /// Puts back a pack that was taken out.
     pub fn restore(&self, folder: &Path) -> Result<()> {
-        self.rename(folder, OUT, CARD)
+        self.exchange(None, Some(folder), || Ok(false))
     }
-    fn rename(&self, folder: &Path, from: &str, to: &str) -> Result<()> {
-        if folder.parent() != Some(self.root.as_path()) {
+
+    fn lock(&self) -> Result<std::fs::File> {
+        files::lock(&self.root.join(".lock"))
+    }
+
+    fn check_folder(&self, folder: &Path) -> Result<()> {
+        if folder.parent() != Some(self.root.as_path())
+            || !folder
+                .symlink_metadata()
+                .is_ok_and(|meta| files::directory(&meta))
+        {
             return Err(Error::Pack("it is not in this library".into()));
         }
-        std::fs::rename(folder.join(from), folder.join(to)).map_err(Error::io(folder.join(from)))
+        Ok(())
+    }
+
+    fn rename(&self, folder: &Path, from: &str, to: &str) -> Result<()> {
+        self.check_folder(folder)?;
+        let from = folder.join(from);
+        let to = folder.join(to);
+        match from.symlink_metadata() {
+            Ok(meta) if files::regular(&meta) => {
+                files::rename_new(&from, &to).map_err(Error::io(from))
+            }
+            Err(error)
+                if error.kind() == std::io::ErrorKind::NotFound
+                    && to
+                        .symlink_metadata()
+                        .is_ok_and(|meta| files::regular(&meta)) =>
+            {
+                Ok(())
+            }
+            _ => Err(Error::MissingResource(from)),
+        }
     }
 
     /// A pack like `base` with one pointer of another one. The two of them stay as they were.
@@ -104,6 +201,17 @@ impl Library {
         from: &Installed,
         name: &str,
     ) -> Result<Installed> {
+        self.mix_for_exchange(base, role, from, name)
+            .map(|(card, _)| card)
+    }
+
+    pub fn mix_for_exchange(
+        &self,
+        base: &Installed,
+        role: Role,
+        from: &Installed,
+        name: &str,
+    ) -> Result<(Installed, bool)> {
         let pointer = from
             .pointer(role)
             .ok_or_else(|| Error::Pack(format!("it has no {}", role.name())))?;
@@ -114,7 +222,7 @@ impl Library {
             .collect();
         mixed.insert(role, from.info.credit(role));
         pointers.insert(role, pointer);
-        self.add(&Pack {
+        self.publish(&Pack {
             info: PackInfo {
                 name: name.to_owned(),
                 mixed,
@@ -129,20 +237,25 @@ impl Library {
     pub fn list(&self) -> Result<Vec<Installed>> {
         let mut packs = Vec::new();
         for entry in std::fs::read_dir(&self.root).map_err(Error::io(&self.root))? {
-            let folder = entry.map_err(Error::io(&self.root))?.path();
-            if let Some(mut pack) = std::fs::read(folder.join(CARD))
-                .ok()
-                .and_then(|d| serde_json::from_slice::<Installed>(&d).ok())
+            let entry = entry.map_err(Error::io(&self.root))?;
+            if !entry
+                .path()
+                .symlink_metadata()
+                .is_ok_and(|meta| files::directory(&meta))
+                || entry.file_name().to_string_lossy().starts_with(".staging-")
             {
-                // A card is only text, and a name in it must not lead outside of its folder.
-                if pack
-                    .files
-                    .values()
-                    .all(|f| Path::new(f).components().count() == 1 && folder.join(f).is_file())
-                {
-                    pack.folder = folder;
-                    packs.push(pack);
-                }
+                continue;
+            }
+            let folder = entry.path();
+            if let Some(mut pack) =
+                files::read_limited(&folder.join(CARD), crate::limits::FILE as u64)
+                    .ok()
+                    .and_then(|d| serde_json::from_slice::<Installed>(&d).ok())
+                && !pack.files.is_empty()
+                && pack.files.values().all(|f| normal_name(f))
+            {
+                pack.folder = folder;
+                packs.push(pack);
             }
         }
         packs.sort_by_cached_key(|p| (plain(&p.info.name), p.folder.clone()));
@@ -151,9 +264,55 @@ impl Library {
 }
 
 impl Installed {
+    /// Reads the card of an existing pack, including a card kept for history.
+    pub fn read_saved(folder: &Path) -> Result<Self> {
+        if !folder
+            .symlink_metadata()
+            .is_ok_and(|meta| files::directory(&meta))
+        {
+            return Err(Error::MissingResource(folder.to_path_buf()));
+        }
+        let visible = folder.join(CARD);
+        let card = match files::read_limited(&visible, crate::limits::FILE as u64) {
+            Err(Error::Io { source, .. }) if source.kind() == std::io::ErrorKind::NotFound => {
+                files::read_limited(&folder.join(OUT), crate::limits::FILE as u64)?
+            }
+            result => result?,
+        };
+        let mut saved: Self = serde_json::from_slice(&card)?;
+        if saved.files.is_empty() || !saved.files.values().all(|name| normal_name(name)) {
+            return Err(Error::Pack(
+                "invalid cursor file names in the saved card".into(),
+            ));
+        }
+        saved.folder = folder.to_path_buf();
+        Ok(saved)
+    }
+
+    fn file(&self, name: &str) -> Result<PathBuf> {
+        let path = self.file_path(name)?;
+        if !self
+            .folder
+            .symlink_metadata()
+            .is_ok_and(|m| files::directory(&m))
+            || !path.symlink_metadata().is_ok_and(|m| files::regular(&m))
+        {
+            return Err(Error::MissingResource(path));
+        }
+        Ok(path)
+    }
+
+    fn file_path(&self, name: &str) -> Result<PathBuf> {
+        if !normal_name(name) {
+            return Err(Error::Pack("invalid cursor file name".into()));
+        }
+        Ok(self.folder.join(name))
+    }
+
     /// Reads one of its pointers, or nothing if it is not there or cannot be read.
     pub fn pointer(&self, role: Role) -> Option<crate::Pointer> {
-        crate::read(&std::fs::read(self.folder.join(self.files.get(&role)?)).ok()?).ok()
+        let path = self.file(self.files.get(&role)?).ok()?;
+        crate::read(&files::read_limited(&path, crate::limits::FILE as u64).ok()?).ok()
     }
 
     /// Reads its pointers again, to show them.
@@ -161,10 +320,10 @@ impl Installed {
         self.files
             .iter()
             .map(|(role, name)| {
-                let path = self.folder.join(name);
+                let path = self.file(name)?;
                 Ok((
                     *role,
-                    crate::read(&std::fs::read(&path).map_err(Error::io(&path))?)?,
+                    crate::read(&files::read_limited(&path, crate::limits::FILE as u64)?)?,
                 ))
             })
             .collect()
@@ -173,12 +332,20 @@ impl Installed {
     /// What Windows has to have for this pack. A role that the pack does not bring gets the one of Windows, so that two packs
     /// never mix. The size that the user chose in Accessibility is not touched.
     pub fn windows_state(&self) -> Result<State> {
+        self.windows_state_with(|name| self.file(name))
+    }
+
+    /// The expected values for identifying a pack in use, including a cursor that disappeared.
+    pub fn windows_state_for_lookup(&self) -> Result<State> {
+        self.windows_state_with(|name| self.file_path(name))
+    }
+
+    fn windows_state_with(&self, file: impl Fn(&str) -> Result<PathBuf>) -> Result<State> {
         let mut state = State::new();
         for role in Role::ALL {
             let value = match self.files.get(&role) {
                 Some(name) => Value::Text(
-                    self.folder
-                        .join(name)
+                    file(name)?
                         .into_os_string()
                         .into_string()
                         .map_err(|_| Error::Pack("a path that is not text".into()))?,
@@ -195,6 +362,22 @@ impl Installed {
         state.insert("Scheme Source".to_owned(), Value::Number(0));
         Ok(state)
     }
+}
+
+fn normal_name(name: &str) -> bool {
+    !name.contains(['/', '\\', ':'])
+        && matches!(
+            Path::new(name).components().next(),
+            Some(std::path::Component::Normal(_))
+        )
+}
+
+fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
+    use std::io::Write;
+    let mut file = std::fs::File::create_new(path).map_err(Error::io(path))?;
+    file.write_all(bytes)
+        .and_then(|()| file.sync_all())
+        .map_err(Error::io(path))
 }
 
 /// To sort by name as people do, without minding capitals or the accents of the languages around here.

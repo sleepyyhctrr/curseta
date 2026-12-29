@@ -57,6 +57,13 @@ fn a_real_desktop_wears_a_pack_and_gives_back_what_there_was() {
         names[0].to_owned(),
         Value::Text("Tema \"raro\" d'Íñigo \\ 2".into()),
     )]);
+    let cursors = around
+        .home
+        .join(".icons")
+        .join("Tema \"raro\" d'Íñigo \\ 2")
+        .join("cursors");
+    std::fs::create_dir_all(&cursors).unwrap();
+    std::fs::write(cursors.join("default"), b"private fixture").unwrap();
     system.write(&odd).unwrap();
     let second = history.apply(&mut system, "two", after.clone(), 2).unwrap();
     history.undo(&mut system, second.id).unwrap();
