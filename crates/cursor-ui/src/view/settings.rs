@@ -5,14 +5,15 @@ use iced::widget::{Row, column, container, image, row, space, text, tooltip};
 use iced::{Center, Fill};
 
 use super::focus::button;
-use super::{Piece, action, dot, heading, help, hint, segments, segments_maybe, sheet, title};
+use super::{Piece, action, dot, heading, help, hint, segments_maybe, sheet, title, txt};
 use crate::look::Look;
 use crate::{Accent, App, Lang, Message, Page, Surface, art};
 
 pub fn page(app: &App) -> Piece<'_> {
     let l = app.lang;
-    let group =
-        |name: &'static str, piece: Piece<'static>| column![title(name, 14), piece].spacing(10);
+    let group = |name: &'static str, piece: Piece<'static>| {
+        column![title(app, name, 14), piece].spacing(10)
+    };
     let themes = Surface::ALL.map(|surface| theme(app, surface));
     let accents = Accent::ALL.map(|accent| {
         let name = match accent {
@@ -21,7 +22,7 @@ pub fn page(app: &App) -> Piece<'_> {
             Accent::Blue => l.t("Azul", "Blue"),
             Accent::Emerald => l.t("Esmeralda", "Emerald"),
             Accent::Amber => l.t("Ámbar", "Amber"),
-            Accent::Coral => "Coral",
+            Accent::Coral => l.t("Coral", "Coral"),
             Accent::Violet => l.t("Violeta", "Violet"),
             Accent::Red => l.t("Rojo", "Red"),
         };
@@ -33,12 +34,24 @@ pub fn page(app: &App) -> Piece<'_> {
         );
         hint(app, circle, name, tooltip::Position::Top)
     });
-    let language = segments(
-        app,
-        l,
-        [("Español", Lang::Es), ("English", Lang::En)],
-        Message::Language,
-    );
+    let language = container(
+        Row::with_children(Lang::ALL.into_iter().map(|option| {
+            button(
+                text(option.native_name())
+                    .size(12)
+                    .font(art::text_font_for(option)),
+            )
+            .padding([6, 11])
+            .style(app.look.choice(option == l))
+            .on_press(Message::Language(option))
+            .into()
+        }))
+        .spacing(2)
+        .wrap(),
+    )
+    .padding(3)
+    .style(app.look.groove())
+    .into();
     let concept = row![
         help(
             app,
@@ -55,6 +68,7 @@ pub fn page(app: &App) -> Piece<'_> {
         image(art::nirela()).width(36).height(36),
         column![
             title(
+                app,
                 l.t("Hecho con calma por Nirela", "Built with care by Nirela"),
                 13
             ),
@@ -70,7 +84,7 @@ pub fn page(app: &App) -> Piece<'_> {
     ]
     .spacing(12)
     .align_y(Center);
-    let licences = button(text(l.t("Copiar licencias de Rust", "Copy Rust licences")).size(12))
+    let licences = button(txt(app, l.t("Copiar licencias de Rust", "Copy Rust licences")).size(12))
         .padding([6, 8])
         .style(app.look.choice(false))
         .on_press(Message::CopyLicences);
@@ -88,7 +102,7 @@ pub fn page(app: &App) -> Piece<'_> {
                     ),
                 )
                 .on_press(Message::MouseAccessibility),
-                text(l.t(
+                txt(app, l.t(
                     "Cambiar el tamaño o el color en Windows puede sustituir el pack en uso.",
                     "Changing the pointer size or colour in Windows can replace the active pack.",
                 )).size(12).color(app.look.muted)]
@@ -113,8 +127,8 @@ pub fn page(app: &App) -> Piece<'_> {
                 [("24", 24), ("32", 32), ("48", 48), ("64", 64)],
                 |size| app.reach.can_wear().then_some(Message::CursorSize(size)),
             );
-            let muted = |words| text(words).size(12).color(app.look.muted);
-            let sizes = row![choices, text(value).size(12).color(app.look.muted)]
+            let muted = |words| txt(app, words).size(12).color(app.look.muted);
+            let sizes = row![choices, txt(app, value).size(12).color(app.look.muted)]
                 .align_y(Center)
                 .spacing(12);
             let (reason, help) = app.reach.refusal(l).unzip();
@@ -169,7 +183,7 @@ fn theme<'a>(app: &App, surface: Surface) -> Piece<'a> {
         window(look(surface), 100.0, border::radius(8))
     };
     button(
-        column![sample, text(name).size(12)]
+        column![sample, txt(app, name).size(12)]
             .spacing(7)
             .align_x(Center),
     )

@@ -6,9 +6,31 @@
   <name>Punterola</name>
   <summary>Browse and apply desktop cursor packs</summary>
   <summary xml:lang="es">Explora y aplica packs de cursores de escritorio</summary>
+  <summary xml:lang="de">Desktop-Zeigerpakete durchsuchen und anwenden</summary>
+  <summary xml:lang="fr">Parcourir et appliquer des packs de curseurs de bureau</summary>
+  <summary xml:lang="it">Esplora e applica pack di cursori per il desktop</summary>
+  <summary xml:lang="pt-BR">Explore e aplique pacotes de cursores para desktop</summary>
+  <summary xml:lang="pl">Przeglądaj i stosuj zestawy kursorów pulpitu</summary>
+  <summary xml:lang="tr">Masaüstü imleç paketlerine göz at ve uygula</summary>
+  <summary xml:lang="ja">デスクトップ用カーソル パックを探して適用</summary>
+  <summary xml:lang="ko">데스크톱 커서 팩을 둘러보고 적용하세요</summary>
+  <summary xml:lang="zh-Hans">浏览并应用桌面光标包</summary>
+  <summary xml:lang="zh-Hant">瀏覽並套用桌面游標套件</summary>
+  <summary xml:lang="ru">Выбирай и ставь наборы курсоров для рабочего стола</summary>
   <description>
     <p>Punterola lets you browse cursor packs, preview their pointers, apply a pack to your desktop and undo the change.</p>
     <p xml:lang="es">Punterola permite explorar packs de cursores, previsualizar sus punteros, aplicar un pack al escritorio y deshacer el cambio.</p>
+    <p xml:lang="de">Mit Punterola kannst du Zeigerpakete durchsuchen, ihre Zeiger in der Vorschau testen, ein Paket anwenden und die Änderung rückgängig machen.</p>
+    <p xml:lang="fr">Punterola permet de parcourir des packs de curseurs, d’essayer leurs pointeurs, d’appliquer un pack au bureau et d’annuler le changement.</p>
+    <p xml:lang="it">Punterola ti permette di esplorare pack di cursori, provare i puntatori, applicare un pack al desktop e annullare la modifica.</p>
+    <p xml:lang="pt-BR">O Punterola permite explorar pacotes de cursores, testar os ponteiros, aplicar um pacote na área de trabalho e desfazer a alteração.</p>
+    <p xml:lang="pl">Punterola pozwala przeglądać zestawy kursorów, sprawdzać ich wskaźniki, stosować je na pulpicie i cofać zmiany.</p>
+    <p xml:lang="tr">Punterola ile imleç paketlerine göz atabilir, işaretçileri deneyebilir, bir paketi masaüstüne uygulayıp değişikliği geri alabilirsin.</p>
+    <p xml:lang="ja">Punterola では、カーソル パックを探してプレビューし、デスクトップに適用して元に戻せます。</p>
+    <p xml:lang="ko">Punterola로 커서 팩을 둘러보고 미리 본 뒤 데스크톱에 적용하고 언제든 되돌릴 수 있어요.</p>
+    <p xml:lang="zh-Hans">Punterola 可以帮你浏览光标包、预览指针效果、一键应用到桌面，并随时撤销更改。</p>
+    <p xml:lang="zh-Hant">Punterola 讓你瀏覽游標套件、預覽指標、一鍵套用到桌面並隨時復原。</p>
+    <p xml:lang="ru">Punterola позволяет просматривать наборы курсоров, пробовать указатели, ставить набор на рабочий стол и отменять изменения.</p>
   </description>
   <launchable type="desktop-id">io.github.sleepyyhctrr.punterola.desktop</launchable>
   <url type="homepage">https://github.com/sleepyyhctrr/punterola</url>

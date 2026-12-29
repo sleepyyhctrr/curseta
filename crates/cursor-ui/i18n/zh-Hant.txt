@@ -1,0 +1,212 @@
+A change was left halfway.	有一次變更停在半途。
+A copy is kept. Your file is not touched.	會保留一份副本，原始檔案不會被更動。
+A mixture of yours	我的混搭
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	有一筆歷史記錄無法讀取，變更可能尚未完成。請至歷史記錄查看。
+A redraw of GNOME Adwaita.	GNOME Adwaita 的重繪版本。
+A Windows build made by another person.	他人製作的 Windows 轉製版。
+Accent colour	輔色
+Add a pack · Ctrl+O	新增套件 · Ctrl+O
+Alabaster	雪花石白
+All	全部
+Alternate	替代
+Amber	琥珀色
+Another program changed the pointers since then. Nothing was touched.	之後有其他程式變更了指標，未做任何改動。
+Another program changed your pointers.	其他程式變更了你的指標。
+Applying…	套用中…
+Arrow	箭頭
+Author	作者
+author not given	未註明作者
+Based on KDE Breeze and inspired by macOS.	基於 KDE Breeze，靈感來自 macOS。
+Based on Phinger Cursors.	基於 Phinger Cursors。
+Based on Vimix Cursors.	基於 Vimix Cursors。
+Blue	藍色
+Border	邊框
+BreezeX in the Rosé Pine palette.	Rosé Pine 配色的 BreezeX。
+Bring your first pack	新增第一個套件
+Browse included cursors	瀏覽內建游標
+Built with care by Nirela	由 Nirela 靜心打造
+Busy	忙碌
+By its name, it seems to be {pack} ({author}, {licence}).	從名稱看，它像是 {pack}（{author}，{licence}）。
+Cancel	取消
+Carbon	炭黑
+Changing the pointer size or colour in Windows can replace the active pack.	在 Windows 中變更指標大小或色彩可能會取代使用中的套件。
+Check it on its page	前往頁面查看
+Checker	棋盤格
+Classic	經典
+Click point	點擊熱點
+Colourful	繽紛
+Concept saved to the library.	構想已儲存至資料庫。
+Concepts	構想
+Conflict in {roles}	衝突：{roles}
+Copy Rust licences	複製 Rust 授權條款
+Coral	珊瑚色
+Cursors	游標
+Dark background	深色背景
+Details saved.	資訊已儲存。
+Diagonal 1	對角線 1
+Diagonal 2	對角線 2
+Discover	探索
+Discover packs	探索套件
+Draw	繪製
+Draw a simple pointer and save it.	畫一個簡單的指標並儲存。
+Drop a pack or choose it	拖放套件或選擇檔案
+Drop it anywhere	拖到視窗任一處即可
+Drop the .zip or .tar here just as you downloaded it.	直接把下載的 .zip 或 .tar 拖到這裡。
+Edit details	編輯資訊
+Emerald	翠綠
+Finish going back	完成還原
+Fold · Ctrl+B	收合 · Ctrl+B
+For Windows, in the .windows folder.	Windows 版位於 .windows 資料夾內。
+Forest	森林
+From the system	系統預設
+From {min} to {max} px	{min} 至 {max} px
+Go back to before this	還原至此變更之前
+Go back to the previous ones	換回先前的游標
+Go on without that record	略過此記錄繼續
+Go over this as if you were reading. This text asks for the writing pointer.	像閱讀一樣滑過這裡，這段文字會顯示文字輸入指標。
+Height	高度
+Help	說明
+History	歷史記錄
+Horizontal	水平
+In the cursors folder of the icon theme.	位於圖示主題的 cursors 資料夾中。
+In use	使用中
+in use	使用中
+Indigo Night	午夜靛藍
+Inspired by KDE Breeze.	靈感來自 KDE Breeze。
+interrupted	已中斷
+It could not be read or saved: {path}	無法讀取或儲存：{path}
+It has to be built on Linux.	需要在 Linux 上編譯。
+It is too large to be a pointer pack.	檔案太大，不像是游標套件。
+It resembles old Windows cursors.	風格接近早期的 Windows 游標。
+Its page states no licence.	頁面未標示授權條款。
+just now	剛剛
+Keep external changes	保留外部變更
+Language	語言
+Licence	授權條款
+licence not checked	授權條款未確認
+licence not given	未註明授權條款
+Licences copied.	已複製授權條款。
+Light background	淺色背景
+Link	連結
+Location	位置
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	3月 4月 5月 6月 7月 8月 9月 10月 11月 12月 1月 2月
+Minimal	極簡
+Monochrome	單色
+Mouse pointer accessibility settings	協助工具中的滑鼠指標設定
+Move	移動
+Move around in here. Nothing is changed yet.	在這裡移動滑鼠試試，暫時不會變更系統。
+My concept	我的構想
+My mixture	我的混搭
+My packs	我的套件
+Name	名稱
+Nirela Sand	Nirela 暖沙
+No licence is stated for the drawings.	圖案未標示授權條款。
+No pack has that name	找不到這個名稱的套件
+Not here	禁止
+Nothing around here	這裡什麼都沒有
+Nothing happened here yet	目前還沒有任何記錄
+Opening the pack…	正在開啟套件…
+or a folder	或選擇資料夾
+Other packs not included here: get them from their page and drop them on this window.	未內建的其他套件：請至作者頁面下載後拖進視窗。
+Pack added.	已新增套件。
+Page of the author	作者頁面
+Partial restoration. Changes were kept in: {roles}	部分還原。已保留變更：{roles}
+Partly restored. Changes kept: {roles}	部分還原。已保留變更：{roles}
+Pen	鋼筆
+Person	人物
+Pick one in one click. You can return to yours anytime.	點一下就能套用，隨時都可以還原原本的游標。
+Pixel	像素
+Playful	趣味
+Pointer size	指標大小
+Precision	精確選取
+Punterola Cyan	Punterola 青色
+Putting on {pack}…	正在套用 {pack}…
+Ready for Windows	支援 Windows
+Record set aside: {file}	已暫存記錄：{file}
+Red	紅色
+Remove that line from its settings and log in again.	請從工作階段設定中移除這一行，然後重新登入。
+Restore my cursors	還原我的游標
+Resume restoration	繼續還原
+Review in History	在歷史記錄中檢視
+Review these external changes in History: {roles}	請在歷史記錄中查看這些外部變更：{roles}
+Save	儲存
+Save as a pointer	儲存為指標檔案
+Save to library	儲存至資料庫
+Saved: {path}	已儲存：{path}
+Scheme	配置
+Search	搜尋
+See all 17 pointers and try them	檢視並試用全部 17 個指標
+See and try them	檢視並試用
+See them	檢視
+Settings	設定
+Shadow	陰影
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Cromaleta 的姊妹應用。無帳號、無遙測、不常駐背景。
+Small drawings inspired by old desktops.	靈感來自舊桌面的小巧游標。
+System	系統
+System default	系統預設值
+Take out of the library	從資料庫移除
+Take the file Dracula-cursors.	請下載 Dracula-cursors 檔案。
+Take the one of another pack. The original stays as it is.	改用其他套件的指標，原套件維持不變。
+Text	文字
+The change was interrupted. Review the restoration in History.	變更已中斷，請在歷史記錄中檢視還原狀態。
+The cursors of Ubuntu.	Ubuntu 的預設游標。
+The old pointers of the X Window System.	X Window System 的經典舊指標。
+The other {n} will be the system one.	其餘 {n} 個將使用系統預設。
+The other {n} will be the system ones.	其餘 {n} 個將使用系統預設。
+The pack details changed. Open them again.	套件資訊已變更，請重新開啟。
+The plain arrow of many Linux desktops.	許多 Linux 桌面使用的簡潔箭頭。
+The pointers are as they were before.	指標已還原為先前的狀態。
+The system could not complete the change. Check History.	系統無法完成變更，請查看歷史記錄。
+Theme	主題
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	裡面找不到指標。請試試下載的 .zip 或 .tar 檔案，或是它的資料夾。
+They belong to their authors: get them from their page and drop them on this window.	版權歸各自作者所有：請至作者頁面下載後拖進視窗。
+This asks for help	這裡會顯示說明指標
+This cursor resource is missing: {path}	缺少此游標資源：{path}
+This desktop does not let them be changed from here.	這個桌面不允許從這裡變更游標。
+This included pack is damaged or missing. Nothing was changed.	此內建套件已損壞或遺失，未做任何變更。
+This is a link	這是連結
+This pack is in use.	此套件正在使用中。
+To play with	玩玩看
+Try another style, or fewer letters.	換個風格，或減少字數試試。
+Try its author, or fewer letters.	試試作者名稱，或減少字數。
+Try them	試用
+Unavailable	無法使用
+Undo	復原
+undone	已復原
+Unfold · Ctrl+B	展開 · Ctrl+B
+Use	使用
+Use it first if you want to mix it with other packs.	若想與其他套件混搭，請先套用它。
+Use this pack	使用此套件
+Vertical	垂直
+Violet	紫羅蘭
+When you have another pack with this pointer, you will be able to put it here.	等你有其他包含這個指標的套件時，就能在這裡替換。
+When you use a pack, you can come back from here to exactly what you had.	套用套件後，就能從這裡完整還原原本的狀態。
+Width	寬度
+With pointers from	指標來自
+Working	背景作業
+You are wearing it	正在使用
+You are wearing {pack}	目前使用：{pack}
+You can still look at them and try them.	你仍然可以檢視與試用。
+You took out {pack}	已移除 {pack}
+You will see it everywhere after you log out and back in.	登出並重新登入後，所有地方都會套用。
+You will see it in this window when you open it again.	重新開啟這個視窗後即可看到。
+Your earlier pointers	你先前的指標
+Your session sets the pointers with XCURSOR_THEME.	目前工作階段透過 XCURSOR_THEME 指定了游標。
+Your settings were restored. The files are missing for: {roles}	設定已還原。以下檔案已遺失：{roles}
+zone.Busy	忙碌
+zone.Working	處理中
+{day} {month} {year}	{year}年{month}{day}日
+{n} animated	{n} 個動畫
+{n} day ago	{n} 天前
+{n} days ago	{n} 天前
+{n} hour ago	{n} 小時前
+{n} hours ago	{n} 小時前
+{n} minute ago	{n} 分鐘前
+{n} minutes ago	{n} 分鐘前
+{n} pack added.	已新增 {n} 個游標套件。
+{n} packs added.	已新增 {n} 個游標套件。
+{n} pointer	{n} 個游標
+{n} pointers	{n} 個游標
+{pointers}, {animated}.	{pointers}，{animated}。
+{pointers}.	{pointers}。
+{role} from {pack} in your mixture.	已將 {pack} 的「{role}」加入你的混搭。

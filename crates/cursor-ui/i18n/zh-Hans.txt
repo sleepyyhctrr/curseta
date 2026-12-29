@@ -1,0 +1,212 @@
+A change was left halfway.	有一次更改停在了一半。
+A copy is kept. Your file is not touched.	会保留一份副本，原文件不会被修改。
+A mixture of yours	我的混搭
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	有一条历史记录无法读取，可能还有未完成的更改。请在历史记录中查看。
+A redraw of GNOME Adwaita.	GNOME Adwaita 的重绘版本。
+A Windows build made by another person.	他人制作的 Windows 适配版。
+Accent colour	强调色
+Add a pack · Ctrl+O	添加光标包 · Ctrl+O
+Alabaster	雪白
+All	全部
+Alternate	备用
+Amber	琥珀色
+Another program changed the pointers since then. Nothing was touched.	此后有其他程序修改了指针，未做任何更改。
+Another program changed your pointers.	其他程序修改了你的指针。
+Applying…	应用中…
+Arrow	箭头
+Author	作者
+author not given	未注明作者
+Based on KDE Breeze and inspired by macOS.	基于 KDE Breeze，灵感源自 macOS。
+Based on Phinger Cursors.	基于 Phinger Cursors。
+Based on Vimix Cursors.	基于 Vimix Cursors。
+Blue	蓝色
+Border	描边
+BreezeX in the Rosé Pine palette.	Rosé Pine 配色的 BreezeX。
+Bring your first pack	添加你的第一个光标包
+Browse included cursors	浏览内置光标
+Built with care by Nirela	由 Nirela 静心打造
+Busy	忙
+By its name, it seems to be {pack} ({author}, {licence}).	从名称看，它像是 {pack}（{author}，{licence}）。
+Cancel	取消
+Carbon	炭黑
+Changing the pointer size or colour in Windows can replace the active pack.	在 Windows 中更改指针大小或颜色可能会替换当前使用的光标包。
+Check it on its page	前往主页查看
+Checker	棋盘格
+Classic	经典
+Click point	点击热点
+Colourful	多彩
+Concept saved to the library.	创意已保存到库。
+Concepts	创意
+Conflict in {roles}	冲突：{roles}
+Copy Rust licences	复制 Rust 许可证
+Coral	珊瑚色
+Cursors	光标
+Dark background	深色背景
+Details saved.	信息已保存。
+Diagonal 1	对角线 1
+Diagonal 2	对角线 2
+Discover	发现
+Discover packs	发现光标包
+Draw	绘制
+Draw a simple pointer and save it.	画一个简单的指针并保存下来。
+Drop a pack or choose it	拖入光标包或点击选择
+Drop it anywhere	拖到窗口任意位置即可
+Drop the .zip or .tar here just as you downloaded it.	直接把下载好的 .zip 或 .tar 拖到这里。
+Edit details	编辑信息
+Emerald	翠绿
+Finish going back	完成恢复
+Fold · Ctrl+B	收起 · Ctrl+B
+For Windows, in the .windows folder.	Windows 版位于 .windows 文件夹中。
+Forest	森林
+From the system	系统自带
+From {min} to {max} px	{min} 至 {max} px
+Go back to before this	恢复到此更改之前
+Go back to the previous ones	换回之前的光标
+Go on without that record	跳过该记录继续
+Go over this as if you were reading. This text asks for the writing pointer.	像阅读一样划过这里，这段文字会切换为文本输入指针。
+Height	高度
+Help	帮助
+History	历史记录
+Horizontal	水平
+In the cursors folder of the icon theme.	位于图标主题的 cursors 文件夹中。
+In use	使用中
+in use	使用中
+Indigo Night	深夜靛蓝
+Inspired by KDE Breeze.	灵感源自 KDE Breeze。
+interrupted	已中断
+It could not be read or saved: {path}	无法读取或保存：{path}
+It has to be built on Linux.	需要在 Linux 上编译。
+It is too large to be a pointer pack.	文件太大，不像是光标包。
+It resembles old Windows cursors.	风格类似早期 Windows 光标。
+Its page states no licence.	主页未注明许可证。
+just now	刚刚
+Keep external changes	保留外部更改
+Language	语言
+Licence	许可证
+licence not checked	许可证未确认
+licence not given	未注明许可证
+Licences copied.	已复制许可证。
+Light background	浅色背景
+Link	链接
+Location	位置
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	3月 4月 5月 6月 7月 8月 9月 10月 11月 12月 1月 2月
+Minimal	极简
+Monochrome	单色
+Mouse pointer accessibility settings	辅助功能中的鼠标指针设置
+Move	移动
+Move around in here. Nothing is changed yet.	在这里晃动鼠标试试，暂时不会改动系统。
+My concept	我的创意
+My mixture	我的混搭
+My packs	我的光标包
+Name	名称
+Nirela Sand	暖沙
+No licence is stated for the drawings.	绘图素材未注明许可证。
+No pack has that name	没有叫这个名字的光标包
+Not here	禁止
+Nothing around here	这里什么都没有
+Nothing happened here yet	这里还没有记录
+Opening the pack…	正在打开光标包…
+or a folder	或选择文件夹
+Other packs not included here: get them from their page and drop them on this window.	未内置的其他光标包：前往作者页面下载后拖进窗口即可。
+Pack added.	已添加光标包。
+Page of the author	作者主页
+Partial restoration. Changes were kept in: {roles}	部分还原。已保留更改：{roles}
+Partly restored. Changes kept: {roles}	部分还原。已保留更改：{roles}
+Pen	钢笔
+Person	人物
+Pick one in one click. You can return to yours anytime.	点一下就能换上，随时可以恢复成你原来的光标。
+Pixel	像素
+Playful	趣味
+Pointer size	指针大小
+Precision	精确定位
+Punterola Cyan	Punterola 青
+Putting on {pack}…	正在应用 {pack}…
+Ready for Windows	支持 Windows
+Record set aside: {file}	已暂存记录：{file}
+Red	红色
+Remove that line from its settings and log in again.	请从会话配置中删除这一行，然后重新登录。
+Restore my cursors	恢复我的光标
+Resume restoration	继续恢复
+Review in History	在历史记录中查看
+Review these external changes in History: {roles}	请在历史记录中查看这些外部更改：{roles}
+Save	保存
+Save as a pointer	保存为指针文件
+Save to library	保存到库
+Saved: {path}	已保存：{path}
+Scheme	方案
+Search	搜索
+See all 17 pointers and try them	查看并试用全部 17 个指针
+See and try them	查看并试用
+See them	预览
+Settings	设置
+Shadow	阴影
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Cromaleta 的姊妹应用。无账号、无遥测，退出后无后台残留。
+Small drawings inspired by old desktops.	灵感源自旧桌面的小巧光标。
+System	跟随系统
+System default	系统默认
+Take out of the library	从库中移除
+Take the file Dracula-cursors.	请下载 Dracula-cursors 文件。
+Take the one of another pack. The original stays as it is.	替换为另一个光标包的指针，原包不会被改动。
+Text	文本
+The change was interrupted. Review the restoration in History.	更改已中断，请在历史记录中检查恢复情况。
+The cursors of Ubuntu.	Ubuntu 的默认光标。
+The old pointers of the X Window System.	X Window System 的经典旧指针。
+The other {n} will be the system one.	其余 {n} 个将使用系统默认。
+The other {n} will be the system ones.	其余 {n} 个将使用系统默认。
+The pack details changed. Open them again.	光标包信息已变化，请重新打开。
+The plain arrow of many Linux desktops.	许多 Linux 桌面采用的简洁箭头。
+The pointers are as they were before.	指针已恢复成原来的样子。
+The system could not complete the change. Check History.	系统无法完成更改，请查看历史记录。
+Theme	主题
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	里面没有找到指针。请试试下载的 .zip、.tar 文件或解压后的文件夹。
+They belong to their authors: get them from their page and drop them on this window.	版权归各自作者所有：前往作者页面下载后拖进窗口即可。
+This asks for help	这里会显示帮助指针
+This cursor resource is missing: {path}	缺少此光标资源：{path}
+This desktop does not let them be changed from here.	当前桌面不允许从这里更改光标。
+This included pack is damaged or missing. Nothing was changed.	此内置光标包已损坏或缺失，未做任何更改。
+This is a link	这是一个链接
+This pack is in use.	此光标包正在使用中。
+To play with	随便玩玩
+Try another style, or fewer letters.	换个风格，或少打几个字试试。
+Try its author, or fewer letters.	试试搜索作者名，或少打几个字。
+Try them	试一试
+Unavailable	不可用
+Undo	撤销
+undone	已撤销
+Unfold · Ctrl+B	展开 · Ctrl+B
+Use	使用
+Use it first if you want to mix it with other packs.	如果想和其他光标包混搭，请先应用它。
+Use this pack	使用此光标包
+Vertical	垂直
+Violet	紫罗兰
+When you have another pack with this pointer, you will be able to put it here.	等你有另一个包含此指针的光标包时，就能在这里替换。
+When you use a pack, you can come back from here to exactly what you had.	使用光标包后，可以从这里精确恢复成原来的样子。
+Width	宽度
+With pointers from	指针来自
+Working	后台运行
+You are wearing it	正在使用
+You are wearing {pack}	当前使用：{pack}
+You can still look at them and try them.	你仍然可以浏览和试用它们。
+You took out {pack}	已移除 {pack}
+You will see it everywhere after you log out and back in.	注销并重新登录后，所有应用都会生效。
+You will see it in this window when you open it again.	重新打开本窗口后即可看到效果。
+Your earlier pointers	你之前的指针
+Your session sets the pointers with XCURSOR_THEME.	当前会话通过 XCURSOR_THEME 指定了光标。
+Your settings were restored. The files are missing for: {roles}	设置已还原。以下文件已缺失：{roles}
+zone.Busy	忙
+zone.Working	处理中
+{day} {month} {year}	{year}年{month}{day}日
+{n} animated	{n} 个动画
+{n} day ago	{n} 天前
+{n} days ago	{n} 天前
+{n} hour ago	{n} 小时前
+{n} hours ago	{n} 小时前
+{n} minute ago	{n} 分钟前
+{n} minutes ago	{n} 分钟前
+{n} pack added.	已添加 {n} 个光标包。
+{n} packs added.	已添加 {n} 个光标包。
+{n} pointer	{n} 个光标
+{n} pointers	{n} 个光标
+{pointers}, {animated}.	{pointers}，{animated}。
+{pointers}.	{pointers}。
+{role} from {pack} in your mixture.	已将 {pack} 的「{role}」加入你的混搭。

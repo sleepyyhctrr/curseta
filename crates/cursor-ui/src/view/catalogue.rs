@@ -2,11 +2,13 @@
 
 use cursor_core::Role;
 use cursor_core::catalogue::Known;
-use iced::widget::{column, row, space, text, toggler};
+use iced::widget::{column, row, space, toggler};
 use iced::{Center, Fill};
 
 use super::focus::button;
-use super::{GAP, Piece, empty, heading, help, search, sheet, short, sign, style_segments, title};
+use super::{
+    GAP, Piece, empty, font, heading, help, search, sheet, short, sign, style_segments, title, txt,
+};
 use crate::{App, Message};
 
 /// The least width of a row.
@@ -20,6 +22,7 @@ pub fn page(app: &App) -> Piece<'_> {
     let ready = super::focus::control(
         toggler(app.ready)
             .label(l.t("Listos para Windows", "Ready for Windows"))
+            .font(font(app))
             .text_size(12)
             .size(17)
             .spacing(8)
@@ -85,19 +88,19 @@ fn known<'a>(app: &App, pack: &'a Known) -> Piece<'a> {
         .unwrap_or_else(|| l.t("licencia sin comprobar", "licence not checked"));
     let below = format!("{} · {licence}", short(&pack.author, 24));
     let words = column![
-        title(short(&pack.name, 34), 13),
-        text(below).size(12).color(look.quiet)
+        title(app, short(&pack.name, 34), 13),
+        txt(app, below).size(12).color(look.quiet)
     ]
     .push(
         pack.note
             .as_ref()
-            .map(|note| text(l.t(&note.es, &note.en)).size(12).color(look.muted)),
+            .map(|note| txt(app, l.t(&note.es, &note.en)).size(12).color(look.muted)),
     )
     .spacing(2)
     .width(Fill);
     let ready = pack
         .windows
-        .then(|| text("Windows").size(12).color(look.muted));
+        .then(|| txt(app, "Windows").size(12).color(look.muted));
     button(
         row![words]
             .push(ready)

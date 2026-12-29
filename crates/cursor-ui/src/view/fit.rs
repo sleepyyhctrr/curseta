@@ -6,15 +6,16 @@ use iced::advanced::{Layout, Widget, layout, renderer};
 use iced::{Color, Fill, Length, Pixels, Rectangle, Renderer, Shrink, Size, Theme, mouse};
 
 use super::Piece;
-use crate::{Message, art};
+use crate::Message;
 
 type Paragraph = <Renderer as text::Renderer>::Paragraph;
 
-pub(super) fn line<'a>(words: String, size: u32, colour: Color) -> Piece<'a> {
+pub(super) fn line<'a>(words: String, size: u32, colour: Color, font: iced::Font) -> Piece<'a> {
     iced::Element::new(Line {
         words,
         size: size.into(),
         colour,
+        font,
     })
 }
 
@@ -22,6 +23,7 @@ struct Line {
     words: String,
     size: Pixels,
     colour: Color,
+    font: iced::Font,
 }
 
 impl Line {
@@ -31,7 +33,7 @@ impl Line {
             bounds: Size::INFINITE,
             size: self.size,
             line_height: text::LineHeight::default(),
-            font: art::text_font(),
+            font: self.font,
             align_x: text::Alignment::Default,
             align_y: iced::alignment::Vertical::Top,
             shaping: text::Shaping::Advanced,
@@ -124,6 +126,7 @@ mod tests {
             words: words.into(),
             size: Pixels(13.0),
             colour: Color::BLACK,
+            font: crate::art::text_font(),
         };
         let short = line("Brisa");
         let whole = short.paragraph("Brisa").min_width();

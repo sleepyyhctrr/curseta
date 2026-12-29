@@ -1,10 +1,10 @@
 //! The rail on the left. Folded, it only keeps its signs and tells their names when they are pointed at.
 
-use iced::widget::{Column, column, container, image, row, rule, space, text, tooltip};
+use iced::widget::{Column, column, container, image, row, rule, space, tooltip};
 use iced::{Center, Fill};
 
 use super::focus::button;
-use super::{Piece, SIDE_BAR, SLIM, hint, labelled, sign, title};
+use super::{Piece, SIDE_BAR, SLIM, hint, labelled, sign, title, txt};
 use crate::{App, Message, Page, art};
 
 pub fn bar(app: &App) -> Piece<'_> {
@@ -18,10 +18,15 @@ pub fn bar(app: &App) -> Piece<'_> {
             .align_x(Center)
             .into()
     } else {
-        row![mark, title("Punterola", 15), space::horizontal(), fold(app)]
-            .spacing(9)
-            .align_y(Center)
-            .into()
+        row![
+            mark,
+            title(app, "Punterola", 15),
+            space::horizontal(),
+            fold(app)
+        ]
+        .spacing(9)
+        .align_y(Center)
+        .into()
     };
     let head = container(head)
         .width(Fill)
@@ -87,7 +92,7 @@ fn page<'a>(app: &App, code: char, words: &'a str, page: Page) -> Piece<'a> {
             .on_press(say);
         return hint(app, face, words, tooltip::Position::Right);
     }
-    button(labelled(code, words))
+    button(labelled(app, code, words))
         .width(Fill)
         .padding([10, 12])
         .style(app.look.choice(on))
@@ -140,7 +145,7 @@ fn bring(app: &App) -> Piece<'_> {
     }
     let words = l.t("Suelta un pack o elígelo", "Drop a pack or choose it");
     let file = button(
-        column![sign('\u{E8B5}', 17), text(words).size(12)]
+        column![sign('\u{E8B5}', 17), txt(app, words).size(12)]
             .spacing(9)
             .width(Fill)
             .align_x(Center),
@@ -149,7 +154,7 @@ fn bring(app: &App) -> Piece<'_> {
     .padding(iced::padding::all(8).top(14))
     .style(look.choice(false))
     .on_press_maybe(free(Message::PickFile));
-    let folder = button(text(l.t("o una carpeta", "or a folder")).size(12))
+    let folder = button(txt(app, l.t("o una carpeta", "or a folder")).size(12))
         .padding(iced::padding::all(4).bottom(10))
         .style(look.link())
         .on_press_maybe(free(Message::PickFolder));

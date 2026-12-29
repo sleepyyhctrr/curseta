@@ -97,8 +97,11 @@ fn main() -> std::process::ExitCode {
     std::thread::spawn(|| {
         iced::advanced::graphics::text::font_system();
     });
-    let app = match start() {
-        Ok(app) => std::cell::RefCell::new(Some(app)),
+    let (app, initial_lang) = match start() {
+        Ok(app) => {
+            let lang = app.lang();
+            (std::cell::RefCell::new(Some(app)), lang)
+        }
         Err(problem) => {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Error)
@@ -120,7 +123,7 @@ fn main() -> std::process::ExitCode {
         .title("Punterola")
         .theme(App::theme)
         .subscription(App::subscription)
-        .default_font(art::text_font())
+        .default_font(art::text_font_for(initial_lang))
         .window(iced::window::Settings {
             size: Size::new(1240.0, 780.0),
             min_size: Some(Size::new(900.0, 600.0)),

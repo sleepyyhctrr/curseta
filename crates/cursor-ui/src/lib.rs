@@ -748,6 +748,10 @@ impl App {
 
     /// Iced only draws again what changed, and with the screen at 125 or 150 % it leaves the edges of the words that were there.
     /// It draws everything when the background is another one, so it gets one that differs in less than what a pixel can tell.
+    pub fn lang(&self) -> Lang {
+        self.lang
+    }
+
     pub fn theme(&self) -> Theme {
         self.look.theme(self.fresh)
     }
@@ -1144,10 +1148,12 @@ impl App {
                         let text = if folders.len() == 1 {
                             self.lang.t("Pack añadido.", "Pack added.").to_owned()
                         } else {
-                            format!(
-                                "{} {}",
-                                folders.len(),
-                                self.lang.t("packs añadidos.", "packs added.")
+                            self.lang.plural_n(
+                                folders.len() as u64,
+                                ("{n} pack añadido.", "{n} pack added."),
+                                ("{n} packs añadidos.", "{n} packs added."),
+                                "{n} packs added. [few]",
+                                "{n} packs added.",
                             )
                         };
                         self.tell(text, false, None);
@@ -1344,7 +1350,9 @@ impl App {
             Message::ConceptSaveIn(None) => {}
             Message::ConceptSaveIn(Some(folder)) => match save(&self.concept, &folder) {
                 Ok(path) => self.tell(
-                    format!("{} {}", self.lang.t("Guardado:", "Saved:"), path.display()),
+                    self.lang
+                        .t("Guardado: {path}", "Saved: {path}")
+                        .replace("{path}", &path.display().to_string()),
                     false,
                     None,
                 ),
@@ -1700,11 +1708,9 @@ impl App {
                     self.notice = None;
                 } else {
                     self.tell(
-                        format!(
-                            "{} {}",
-                            self.lang.t("Ahora llevas", "You are wearing"),
-                            change.title
-                        ),
+                        self.lang
+                            .t("Ahora llevas {pack}", "You are wearing {pack}")
+                            .replace("{pack}", &change.title),
                         false,
                         Some(Back::Change(change.id)),
                     );
@@ -1852,11 +1858,9 @@ impl App {
         self.reload();
         match done {
             Ok(change) => self.tell(
-                format!(
-                    "{} {}",
-                    self.lang.t("Ahora llevas", "You are wearing"),
-                    change.title
-                ),
+                self.lang
+                    .t("Ahora llevas {pack}", "You are wearing {pack}")
+                    .replace("{pack}", &change.title),
                 false,
                 Some(Back::Change(change.id)),
             ),
@@ -1900,11 +1904,9 @@ impl App {
         self.open_folder(None);
         match done {
             Ok(()) => self.tell(
-                format!(
-                    "{} {}",
-                    self.lang.t("Has quitado", "You took out"),
-                    pack.info.name
-                ),
+                self.lang
+                    .t("Has quitado {pack}", "You took out {pack}")
+                    .replace("{pack}", &pack.info.name),
                 false,
                 Some(Back::Removed(pack.folder)),
             ),
@@ -1966,13 +1968,14 @@ impl App {
         self.reload();
         self.open_folder(Some(&made.folder));
         self.look_at(Some(role));
-        let words = format!(
-            "{} {} {} {}",
-            self.lang.role(role),
-            self.lang.t("de", "from"),
-            from.info.credit(role).pack,
-            self.lang.t("en tu mezcla.", "in your mixture.")
-        );
+        let words = self
+            .lang
+            .t(
+                "{role} de {pack} en tu mezcla.",
+                "{role} from {pack} in your mixture.",
+            )
+            .replace("{role}", self.lang.role(role))
+            .replace("{pack}", &from.info.credit(role).pack);
         let back = (added || before.is_some()).then_some(Back::Mixed {
             made: added.then(|| Box::new(made)),
             before,
@@ -2063,14 +2066,12 @@ impl App {
                 )
                 .to_owned();
         }
-        format!(
-            "{} {}",
-            self.lang.t(
-                "Se restauraron tus ajustes. Ya no están los archivos de:",
-                "Your settings were restored. The files are missing for:",
-            ),
-            self.lang.roles(missing),
-        )
+        self.lang
+            .t(
+                "Se restauraron tus ajustes. Ya no están los archivos de: {roles}",
+                "Your settings were restored. The files are missing for: {roles}",
+            )
+            .replace("{roles}", &self.lang.roles(missing))
     }
 
     fn went_back(&mut self, result: Result<usize>) {

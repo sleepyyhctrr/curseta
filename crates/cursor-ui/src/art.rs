@@ -19,6 +19,8 @@ pub fn fonts() -> Vec<Cow<'static, [u8]>> {
     fonts
 }
 
+use crate::Lang;
+
 /// Segoe cannot be given away, so the other systems get the letters that Cromaleta has there.
 pub fn text_font() -> Font {
     Font::with_name(if cfg!(windows) {
@@ -26,6 +28,27 @@ pub fn text_font() -> Font {
     } else {
         "Cromaleta Sans"
     })
+}
+
+/// Picks the system font for each script without bundling extra fonts or loading CJK unless needed.
+pub fn text_font_for(lang: Lang) -> Font {
+    if cfg!(windows) {
+        match lang {
+            Lang::ZhHans => Font::with_name("Microsoft YaHei UI"),
+            Lang::ZhHant => Font::with_name("Microsoft JhengHei UI"),
+            Lang::Ja => Font::with_name("Yu Gothic UI"),
+            Lang::Ko => Font::with_name("Malgun Gothic"),
+            _ => Font::with_name("Segoe UI"),
+        }
+    } else {
+        match lang {
+            Lang::ZhHans => Font::with_name("Noto Sans CJK SC"),
+            Lang::ZhHant => Font::with_name("Noto Sans CJK TC"),
+            Lang::Ja => Font::with_name("Noto Sans CJK JP"),
+            Lang::Ko => Font::with_name("Noto Sans CJK KR"),
+            _ => Font::with_name("Cromaleta Sans"),
+        }
+    }
 }
 
 /// Pixels of a PNG picture, or nothing if it were broken.

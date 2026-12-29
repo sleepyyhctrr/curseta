@@ -1,0 +1,212 @@
+A change was left halfway.	変更が途中で止まりました。
+A copy is kept. Your file is not touched.	コピーが保存されます。元のファイルは変更されません。
+A mixture of yours	自分のミックス
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	履歴の記録を読み取れず、変更が途中で止まっている可能性があります。履歴で確認してください。
+A redraw of GNOME Adwaita.	GNOME Adwaita を描き直したものです。
+A Windows build made by another person.	別の人による Windows 向けビルドです。
+Accent colour	アクセント カラー
+Add a pack · Ctrl+O	パックを追加 · Ctrl+O
+Alabaster	アラバスター
+All	すべて
+Alternate	代替
+Amber	アンバー
+Another program changed the pointers since then. Nothing was touched.	その後、別のプログラムがポインターを変更しました。何も変更していません。
+Another program changed your pointers.	別のプログラムがポインターを変更しました。
+Applying…	適用中…
+Arrow	矢印
+Author	作者
+author not given	作者未記載
+Based on KDE Breeze and inspired by macOS.	KDE Breeze がベースで、macOS 風です。
+Based on Phinger Cursors.	Phinger Cursors がベースです。
+Based on Vimix Cursors.	Vimix Cursors がベースです。
+Blue	ブルー
+Border	枠線
+BreezeX in the Rosé Pine palette.	Rosé Pine 配色の BreezeX です。
+Bring your first pack	最初のパックを追加
+Browse included cursors	付属のカーソルを見る
+Built with care by Nirela	Nirela がていねいに作りました
+Busy	待ち状態
+By its name, it seems to be {pack} ({author}, {licence}).	名前からすると{pack}のようです（{author}、{licence}）。
+Cancel	キャンセル
+Carbon	カーボン
+Changing the pointer size or colour in Windows can replace the active pack.	Windows でポインターのサイズや色を変えると、使用中のパックが置き換わることがあります。
+Check it on its page	作者のページで確認
+Checker	市松模様
+Classic	クラシック
+Click point	クリック位置
+Colourful	カラフル
+Concept saved to the library.	コンセプトをライブラリに保存しました。
+Concepts	コンセプト
+Conflict in {roles}	競合：{roles}
+Copy Rust licences	Rust のライセンスをコピー
+Coral	コーラル
+Cursors	カーソル
+Dark background	暗い背景
+Details saved.	詳細を保存しました。
+Diagonal 1	斜め 1
+Diagonal 2	斜め 2
+Discover	見つける
+Discover packs	パックを探す
+Draw	描く
+Draw a simple pointer and save it.	シンプルなポインターを描いて保存できます。
+Drop a pack or choose it	パックをドロップまたは選択
+Drop it anywhere	どこでもドロップできます
+Drop the .zip or .tar here just as you downloaded it.	ダウンロードした .zip や .tar をそのままここにドロップしてください。
+Edit details	詳細を編集
+Emerald	エメラルド
+Finish going back	復元を完了
+Fold · Ctrl+B	たたむ · Ctrl+B
+For Windows, in the .windows folder.	Windows 版は .windows フォルダーにあります。
+Forest	森
+From the system	システム標準
+From {min} to {max} px	{min}〜{max} px
+Go back to before this	この前の状態に戻す
+Go back to the previous ones	前のカーソルに戻す
+Go on without that record	この記録をスキップして続ける
+Go over this as if you were reading. This text asks for the writing pointer.	読むようにここをなぞってみてください。文字入力ポインターが出ます。
+Height	高さ
+Help	ヘルプ
+History	履歴
+Horizontal	左右
+In the cursors folder of the icon theme.	アイコン テーマの cursors フォルダー内です。
+In use	使用中
+in use	使用中
+Indigo Night	ミッドナイト インディゴ
+Inspired by KDE Breeze.	KDE Breeze にヒントを得ています。
+interrupted	中断
+It could not be read or saved: {path}	読み込みまたは保存ができませんでした：{path}
+It has to be built on Linux.	Linux でのビルドが必要です。
+It is too large to be a pointer pack.	カーソル パックにしては大きすぎます。
+It resembles old Windows cursors.	昔の Windows カーソル風です。
+Its page states no licence.	配布ページにライセンスの記載がありません。
+just now	たった今
+Keep external changes	外部の変更を残す
+Language	言語
+Licence	ライセンス
+licence not checked	ライセンス未確認
+licence not given	ライセンス未記載
+Licences copied.	ライセンスをコピーしました。
+Light background	明るい背景
+Link	リンク
+Location	場所
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	3月 4月 5月 6月 7月 8月 9月 10月 11月 12月 1月 2月
+Minimal	ミニマル
+Monochrome	モノクロ
+Mouse pointer accessibility settings	アクセシビリティのマウス ポインター
+Move	移動
+Move around in here. Nothing is changed yet.	ここで動かしてみてください。まだ何も変わりません。
+My concept	マイ コンセプト
+My mixture	マイ ミックス
+My packs	マイ パック
+Name	名前
+Nirela Sand	Nirela サンド
+No licence is stated for the drawings.	画像のライセンスは明記されていません。
+No pack has that name	その名前のパックはありません
+Not here	不可
+Nothing around here	見つかりませんでした
+Nothing happened here yet	まだ履歴はありません
+Opening the pack…	パックを開いています…
+or a folder	またはフォルダー
+Other packs not included here: get them from their page and drop them on this window.	ここに入っていないパックは、各ページから入手してこのウィンドウにドロップしてください。
+Pack added.	パックを追加しました。
+Page of the author	作者のページ
+Partial restoration. Changes were kept in: {roles}	一部のみ復元しました。変更を保持：{roles}
+Partly restored. Changes kept: {roles}	一部復元済み。保持した変更：{roles}
+Pen	ペン
+Person	人物
+Pick one in one click. You can return to yours anytime.	クリックひとつで選べます。いつでも元のカーソルに戻せます。
+Pixel	ドット絵
+Playful	遊び心
+Pointer size	ポインター サイズ
+Precision	精密
+Punterola Cyan	Punterola シアン
+Putting on {pack}…	{pack}を適用中…
+Ready for Windows	Windows 対応
+Record set aside: {file}	退避した記録：{file}
+Red	レッド
+Remove that line from its settings and log in again.	その行を設定から削除して、もう一度サインインしてください。
+Restore my cursors	元のカーソルに戻す
+Resume restoration	復元を再開
+Review in History	履歴で確認
+Review these external changes in History: {roles}	履歴でこれらの外部変更を確認してください：{roles}
+Save	保存
+Save as a pointer	ポインターとして保存
+Save to library	ライブラリに保存
+Saved: {path}	保存先：{path}
+Scheme	スキーム
+Search	検索
+See all 17 pointers and try them	17 種類のポインターをすべて見て試す
+See and try them	見て試す
+See them	一覧
+Settings	設定
+Shadow	影
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Cromaleta の姉妹アプリ。アカウント不要、データ送信なし、常駐なし。
+Small drawings inspired by old desktops.	昔のデスクトップ風の小さなカーソル。
+System	システム
+System default	システム既定
+Take out of the library	ライブラリから外す
+Take the file Dracula-cursors.	Dracula-cursors をダウンロードしてください。
+Take the one of another pack. The original stays as it is.	別パックのものに入れ替えます。元のパックはそのままです。
+Text	テキスト
+The change was interrupted. Review the restoration in History.	変更が中断されました。履歴で復元状況を確認してください。
+The cursors of Ubuntu.	Ubuntu のカーソルです。
+The old pointers of the X Window System.	X Window System の古いポインターです。
+The other {n} will be the system one.	残りの{n}個はシステムのものになります。
+The other {n} will be the system ones.	残りの{n}個はシステムのものになります。
+The pack details changed. Open them again.	パック情報が変更されました。開き直してください。
+The plain arrow of many Linux desktops.	多くの Linux デスクトップで使われるシンプルな矢印。
+The pointers are as they were before.	カーソルを元の状態に戻しました。
+The system could not complete the change. Check History.	システムが変更を完了できませんでした。履歴を確認してください。
+Theme	テーマ
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	ポインターが見つかりません。ダウンロードした .zip / .tar か、展開したフォルダーを試してください。
+They belong to their authors: get them from their page and drop them on this window.	各作者の配布ページから入手して、このウィンドウにドロップしてください。
+This asks for help	ヘルプを出します
+This cursor resource is missing: {path}	このカーソルファイルが見つかりません：{path}
+This desktop does not let them be changed from here.	このデスクトップではここからカーソルを変更できません。
+This included pack is damaged or missing. Nothing was changed.	この付属パックは破損しているか見つかりません。何も変更していません。
+This is a link	リンクです
+This pack is in use.	このパックは使用中です。
+To play with	おまけ
+Try another style, or fewer letters.	別のスタイルか、短い言葉で試してください。
+Try its author, or fewer letters.	作者名か、短い言葉で試してください。
+Try them	試す
+Unavailable	利用不可
+Undo	元に戻す
+undone	取消済み
+Unfold · Ctrl+B	広げる · Ctrl+B
+Use	使う
+Use it first if you want to mix it with other packs.	他のパックと混ぜたいときは先に使ってください。
+Use this pack	このパックを使う
+Vertical	上下
+Violet	バイオレット
+When you have another pack with this pointer, you will be able to put it here.	このポインターを持つ別のパックを追加すると、ここで入れ替えられます。
+When you use a pack, you can come back from here to exactly what you had.	パックを使うと、ここから元の状態にぴったり戻せます。
+Width	幅
+With pointers from	使用元パック
+Working	バックグラウンド
+You are wearing it	使用中です
+You are wearing {pack}	{pack}を使用中
+You can still look at them and try them.	見たり試したりはできます。
+You took out {pack}	{pack}を外しました
+You will see it everywhere after you log out and back in.	サインアウトして入り直すと全体に反映されます。
+You will see it in this window when you open it again.	このウィンドウでは、開き直すと反映されます。
+Your earlier pointers	以前のカーソル
+Your session sets the pointers with XCURSOR_THEME.	セッションで XCURSOR_THEME が設定されています。
+Your settings were restored. The files are missing for: {roles}	設定を復元しました。次のファイルが見つかりません：{roles}
+zone.Busy	処理中
+zone.Working	動作中
+{day} {month} {year}	{year}年{month}{day}日
+{n} animated	アニメ{n}個
+{n} day ago	{n} 日前
+{n} days ago	{n} 日前
+{n} hour ago	{n} 時間前
+{n} hours ago	{n} 時間前
+{n} minute ago	{n} 分前
+{n} minutes ago	{n} 分前
+{n} pack added.	{n}個のパックを追加しました。
+{n} packs added.	{n}個のパックを追加しました。
+{n} pointer	{n}個のカーソル
+{n} pointers	{n}個のカーソル
+{pointers}, {animated}.	{pointers}（{animated}）。
+{pointers}.	{pointers}。
+{role} from {pack} in your mixture.	{pack}の「{role}」をミックスに追加しました。

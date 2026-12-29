@@ -1590,6 +1590,78 @@ fn real_included_packs_gallery_screenshots() {
 }
 
 #[test]
+fn gallery_all_thirteen_languages_screenshots() {
+    let Some(folder) = std::env::var_os("PUNTEROLA_LANG_SHOTS") else {
+        return;
+    };
+    let folder = Path::new(&folder);
+    std::fs::create_dir_all(folder).unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let col_dir = temp.path().join("included");
+    let app_dir = temp.path().join("app");
+    let collection = build_collection(&col_dir);
+    let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
+        .unwrap()
+        .open_with(collection);
+    let _ = app.update(Message::Theme(Surface::Carbon));
+    let _ = app.update(Message::Wide(NARROW.0));
+
+    // Wear the first family so History has entries and card 0 shows "In use".
+    say(&mut app, Message::GalleryWear(0));
+    let _ = app.update(Message::Quiet);
+
+    // Put the second family into the Applying state (pending task) so all 3 button states appear together.
+    let _pending = app.update(Message::GalleryWear(1));
+
+    for lang in Lang::ALL {
+        let code = lang.code();
+        let _ = app.update(Message::Language(lang));
+        let _ = app.update(Message::Wide(NARROW.0));
+
+        // 1. Gallery (shows "In use", "Applying…", and "Use" buttons together)
+        let _ = app.update(Message::Go(Page::Gallery));
+        let _ = app.update(Message::GalleryWear(1));
+        assert!(
+            look(&app, NARROW)
+                .snapshot(&app.theme())
+                .unwrap()
+                .matches_image(folder.join(format!("{code}-gallery")))
+                .unwrap()
+        );
+
+        // 2. Pack (leave gallery without cancelling wear first? Go cancels putting, which is fine)
+        say(&mut app, Message::GalleryPreview(0));
+        assert!(
+            look(&app, NARROW)
+                .snapshot(&app.theme())
+                .unwrap()
+                .matches_image(folder.join(format!("{code}-pack")))
+                .unwrap()
+        );
+
+        // 3. Settings (shows 13-language selector with native names and scripts)
+        let _ = app.update(Message::Go(Page::Settings));
+        assert!(
+            look(&app, NARROW)
+                .snapshot(&app.theme())
+                .unwrap()
+                .matches_image(folder.join(format!("{code}-settings")))
+                .unwrap()
+        );
+
+        // 4. History (shows relative time and restore button)
+        let _ = app.update(Message::Go(Page::History));
+        assert!(
+            look(&app, NARROW)
+                .snapshot(&app.theme())
+                .unwrap()
+                .matches_image(folder.join(format!("{code}-history")))
+                .unwrap()
+        );
+    }
+}
+
+#[test]
 fn without_a_collection_the_app_starts_in_my_packs() {
     let temp = tempfile::tempdir().unwrap();
     let app = App::new(

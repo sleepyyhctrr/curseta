@@ -39,24 +39,30 @@ pub(crate) const GAP: f32 = 8.0;
 pub(crate) const PACK: f32 = 200.0;
 pub(crate) const POINTER: f32 = 124.0;
 
-fn title<'a>(words: impl text::IntoFragment<'a>, size: u32) -> text::Text<'a> {
+fn font(app: &App) -> Font {
+    art::text_font_for(app.lang)
+}
+fn txt<'a>(app: &App, words: impl text::IntoFragment<'a>) -> text::Text<'a> {
+    text(words).font(font(app))
+}
+fn title<'a>(app: &App, words: impl text::IntoFragment<'a>, size: u32) -> text::Text<'a> {
     text(words).size(size).font(Font {
         weight: font::Weight::Semibold,
-        ..art::text_font()
+        ..font(app)
     })
 }
 /// The same signs as Cromaleta, by their place in Segoe Fluent Icons.
 fn sign<'a>(code: char, size: u32) -> text::Text<'a> {
     text(code).size(size).font(ICONS).line_height(1.0)
 }
-fn labelled<'a>(code: char, words: &'a str) -> Row<'a, Message> {
-    row![sign(code, 15), text(words).size(13)]
+fn labelled<'a>(app: &App, code: char, words: &'a str) -> Row<'a, Message> {
+    row![sign(code, 15), txt(app, words).size(13)]
         .spacing(9)
         .align_y(Center)
 }
 /// A quiet button with a sign and its words.
 fn action<'a>(app: &App, code: char, words: &'a str) -> Button<'a> {
-    button(labelled(code, words))
+    button(labelled(app, code, words))
         .padding([8, 13])
         .style(app.look.plain())
 }
@@ -69,7 +75,7 @@ fn hint<'a>(
     focus::hinted(
         tooltip(
             piece,
-            container(text(words).size(12))
+            container(txt(app, words).size(12))
                 .padding([6, 10])
                 .style(app.look.card()),
             at,
@@ -119,7 +125,7 @@ fn notice(app: &App) -> Option<Piece<'_>> {
     let (l, look) = (app.lang, app.look);
     let (line, bad) = match &app.notice {
         _ if app.busy => {
-            let words = text(l.t("Abriendo el pack…", "Opening the pack…")).size(13);
+            let words = txt(app, l.t("Abriendo el pack…", "Opening the pack…")).size(13);
             (row![container(words).padding([5, 0])], false)
         }
         Some(notice) => {
@@ -132,7 +138,7 @@ fn notice(app: &App) -> Option<Piece<'_>> {
                 .padding(8)
                 .style(look.choice(false))
                 .on_press(Message::Quiet);
-            let words = text(&notice.words).size(13).width(Fill);
+            let words = txt(app, &notice.words).size(13).width(Fill);
             (row![words].push(back).push(close), notice.bad)
         }
         None => return None,
@@ -155,7 +161,7 @@ fn landing(app: &App) -> Piece<'_> {
     let words = column![
         drawing(app, Role::Arrow, 72.0),
         space().height(6),
-        title(l.t("Suéltalo donde quieras", "Drop it anywhere"), 22),
+        title(app, l.t("Suéltalo donde quieras", "Drop it anywhere"), 22),
         help(
             app,
             l.t(
@@ -190,7 +196,7 @@ fn empty<'a>(
     let body = column![
         Row::with_children(drawings).spacing(22),
         space().height(10),
-        title(name, 20),
+        title(app, name, 20),
         help(app, words).align_x(Center),
     ]
     .push(tools.map(|t| container(t).padding(iced::padding::top(10))))
@@ -206,8 +212,8 @@ fn heading<'a>(
     count: Option<usize>,
     tools: Option<Piece<'a>>,
 ) -> Piece<'a> {
-    row![title(name, 24)]
-        .push(count.map(|n| text(n.to_string()).size(13).color(app.look.quiet)))
+    row![title(app, name, 24)]
+        .push(count.map(|n| txt(app, n.to_string()).size(13).color(app.look.quiet)))
         .push(space::horizontal())
         .push(tools)
         .spacing(10)
@@ -229,7 +235,7 @@ fn sheet<'a>(app: &App, head: Column<'a, Message>, body: impl Into<Piece<'a>>) -
         .into()
 }
 fn help<'a>(app: &App, words: &'a str) -> text::Text<'a> {
-    text(words).size(13).color(app.look.muted)
+    txt(app, words).size(13).color(app.look.muted)
 }
 fn search<'a>(
     app: &App,
@@ -239,6 +245,7 @@ fn search<'a>(
 ) -> Piece<'a> {
     let input = text_input(words, value)
         .id(crate::SEARCH)
+        .font(font(app))
         .on_input(say)
         .size(13)
         .padding(iced::padding::all(9).left(36))
@@ -268,7 +275,7 @@ fn segments_maybe<'a, T: Copy + PartialEq>(
     let all = all.into_iter().map(|(words, value)| {
         let message = say(value);
         let quiet = message.is_none().then_some(look.quiet);
-        button(text(words).size(12).color_maybe(quiet))
+        button(txt(app, words).size(12).color_maybe(quiet))
             .padding([6, 12])
             .style(look.choice(value == chosen))
             .on_press_maybe(message)

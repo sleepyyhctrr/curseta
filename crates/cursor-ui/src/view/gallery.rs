@@ -1,14 +1,15 @@
 //! The gallery of included cursor packs, ready to apply in one click.
 
 use cursor_core::Role;
-use iced::widget::{Row, column, container, image, row, space, text, tooltip};
+use iced::widget::{Row, column, container, image, row, space, tooltip};
 use iced::{Center, Color, ContentFit, Fill};
 
 use super::animation::try_on;
 use super::fit::line;
 use super::focus::button;
 use super::{
-    Piece, action, empty, heading, hint, search, sheet, short, sign, style_segments, title,
+    Piece, action, empty, font, heading, hint, search, sheet, short, sign, style_segments, title,
+    txt,
 };
 use crate::{App, Message};
 
@@ -72,16 +73,14 @@ fn status(app: &App) -> Piece<'_> {
         (reason.to_owned(), Some(help))
     } else if let Some(pack) = app.putting() {
         (
-            format!("{} {}…", l.t("Poniendo", "Putting on"), pack.name()),
+            l.t("Poniendo {pack}…", "Putting on {pack}…")
+                .replace("{pack}", &pack.name()),
             None,
         )
     } else if let Some(pack) = app.worn_pack() {
         (
-            format!(
-                "{} {}",
-                l.t("Ahora llevas", "You are wearing"),
-                pack.info.name
-            ),
+            l.t("Ahora llevas {pack}", "You are wearing {pack}")
+                .replace("{pack}", &pack.info.name),
             app.reach.delay(l),
         )
     } else if app.can_go_home() {
@@ -108,8 +107,8 @@ fn status(app: &App) -> Piece<'_> {
         .then(|| app.worn_arrow.clone())
         .flatten()
         .map(|handle| image(handle).width(24).height(24));
-    let words = column![line(main, 13, app.look.text)]
-        .push(second.map(|line| text(line).size(12).color(app.look.muted)))
+    let words = column![line(main, 13, app.look.text, font(app))]
+        .push(second.map(|line| txt(app, line).size(12).color(app.look.muted)))
         .spacing(2)
         .width(Fill);
     let restore = if unfinished.is_some() || app.blocked {
@@ -164,9 +163,12 @@ pub(crate) fn use_button(app: &App, state: UseState, family_idx: usize) -> Piece
     let (l, look) = (app.lang, app.look);
     match state {
         UseState::InUse => container(
-            row![sign('\u{E73E}', 13), title(l.t("En uso", "In use"), 13)]
-                .spacing(6)
-                .align_y(Center),
+            row![
+                sign('\u{E73E}', 13),
+                title(app, l.t("En uso", "In use"), 13)
+            ]
+            .spacing(6)
+            .align_y(Center),
         )
         .center_x(84)
         .center_y(32)
@@ -175,7 +177,7 @@ pub(crate) fn use_button(app: &App, state: UseState, family_idx: usize) -> Piece
             ..container::Style::default()
         })
         .into(),
-        UseState::Ready => button(container(title(l.t("Usar", "Use"), 13)).center(Fill))
+        UseState::Ready => button(container(title(app, l.t("Usar", "Use"), 13)).center(Fill))
             .width(84)
             .height(32)
             .padding(0)
@@ -183,14 +185,14 @@ pub(crate) fn use_button(app: &App, state: UseState, family_idx: usize) -> Piece
             .on_press(Message::GalleryWear(family_idx))
             .into(),
         UseState::Applying => {
-            button(container(title(l.t("Poniendo…", "Applying…"), 12)).center(Fill))
+            button(container(title(app, l.t("Poniendo…", "Applying…"), 12)).center(Fill))
                 .width(84)
                 .height(32)
                 .padding(0)
                 .style(look.soft())
                 .into()
         }
-        UseState::Disabled => button(container(title(l.t("Usar", "Use"), 13)).center(Fill))
+        UseState::Disabled => button(container(title(app, l.t("Usar", "Use"), 13)).center(Fill))
             .width(84)
             .height(32)
             .padding(0)
@@ -239,8 +241,8 @@ fn card(app: &App, family_idx: usize) -> Option<Piece<'_>> {
     let stage = try_on(stage, faces);
 
     let variant_label = (family.variants.len() > 1 && !inc.variant.is_empty())
-        .then(|| text(short(&inc.variant, 18)).size(12).color(look.quiet));
-    let name_row = row![title(short(&family.name, 26), 14), space::horizontal()]
+        .then(|| txt(app, short(&inc.variant, 18)).size(12).color(look.quiet));
+    let name_row = row![title(app, short(&family.name, 26), 14), space::horizontal()]
         .push(variant_label)
         .spacing(8)
         .align_y(Center);

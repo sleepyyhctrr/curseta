@@ -1,0 +1,213 @@
+A change was left halfway.	Una modifica è rimasta a metà.
+A copy is kept. Your file is not touched.	Viene salvata una copia. Il tuo file non viene toccato.
+A mixture of yours	Tuo mix
+A record of the History cannot be read, and a change may be unfinished. Look at it in History.	Una voce della cronologia non si legge e una modifica potrebbe essere rimasta a metà. Controlla nella cronologia.
+A redraw of GNOME Adwaita.	Una versione ridisegnata di Adwaita di GNOME.
+A Windows build made by another person.	Versione per Windows creata da un’altra persona.
+Accent colour	Colore principale
+Add a pack · Ctrl+O	Aggiungi un pack · Ctrl+O
+Alabaster	Alabastro
+All	Tutto
+Alternate	Alternativo
+Amber	Ambra
+Another program changed the pointers since then. Nothing was touched.	Un altro programma ha cambiato i puntatori nel frattempo. Non è stato toccato nulla.
+Another program changed your pointers.	Un altro programma ha cambiato i tuoi puntatori.
+Applying…	Applico…
+Arrow	Freccia
+Author	Autore
+author not given	autore non indicato
+Based on KDE Breeze and inspired by macOS.	Basato su KDE Breeze e ispirato a macOS.
+Based on Phinger Cursors.	Basato su Phinger Cursors.
+Based on Vimix Cursors.	Basato su Vimix Cursors.
+Blue	Blu
+Border	Bordo
+BreezeX in the Rosé Pine palette.	BreezeX nella tavolozza Rosé Pine.
+Bring your first pack	Aggiungi il tuo primo pack
+Browse included cursors	Vedi cursori inclusi
+Built with care by Nirela	Fatto con calma da Nirela
+Busy	Occupato
+By its name, it seems to be {pack} ({author}, {licence}).	Dal nome sembra essere {pack} ({author}, {licence}).
+Cancel	Annulla
+Carbon	Carbonio
+Changing the pointer size or colour in Windows can replace the active pack.	Cambiare dimensione o colore in Windows può sostituire il pack in uso.
+Check it on its page	Controlla sulla sua pagina
+Checker	Scacchiera
+Classic	Classico
+Click point	Punto di clic
+Colourful	Colorato
+Concept saved to the library.	Bozza salvata nella libreria.
+Concepts	Bozze
+Conflict in {roles}	Conflitto in {roles}
+Copy Rust licences	Copia licenze Rust
+Coral	Corallo
+Cursors	Cursori
+Dark background	Sfondo scuro
+Details saved.	Dati salvati.
+Diagonal 1	Diagonale 1
+Diagonal 2	Diagonale 2
+Discover	Scopri
+Discover packs	Scopri pack
+Draw	Disegna
+Draw a simple pointer and save it.	Disegna un puntatore semplice e salvalo.
+Drop a pack or choose it	Trascina un pack o sceglilo
+Drop it anywhere	Rilascialo dove vuoi
+Drop the .zip or .tar here just as you downloaded it.	Trascina qui lo .zip o il .tar così come l’hai scaricato.
+Edit details	Modifica dati
+Emerald	Smeraldo
+Finish going back	Completa il ripristino
+Fold · Ctrl+B	Riduci · Ctrl+B
+For Windows, in the .windows folder.	Per Windows, nella cartella .windows.
+Forest	Foresta
+From the system	Del sistema
+From {min} to {max} px	Da {min} a {max} px
+Go back to before this	Torna allo stato precedente
+Go back to the previous ones	Torna a quelli di prima
+Go on without that record	Continua senza questa voce
+Go over this as if you were reading. This text asks for the writing pointer.	Passa qui come se stessi leggendo. Questo testo usa il puntatore di scrittura.
+Height	Altezza
+Help	Aiuto
+History	Cronologia
+Horizontal	Orizzontale
+In the cursors folder of the icon theme.	Nella cartella cursors del tema di icone.
+In use	In uso
+in use	in uso
+Indigo Night	Indaco mezzanotte
+Inspired by KDE Breeze.	Ispirato a KDE Breeze.
+interrupted	interrotto
+It could not be read or saved: {path}	Impossibile leggere o salvare: {path}
+It has to be built on Linux.	Va compilato su Linux.
+It is too large to be a pointer pack.	È troppo grande per essere un pack di puntatori.
+It resembles old Windows cursors.	Ricorda i vecchi cursori di Windows.
+Its page states no licence.	La sua pagina non indica alcuna licenza.
+just now	adesso
+Keep external changes	Mantieni modifiche esterne
+Language	Lingua
+Licence	Licenza
+licence not checked	licenza non verificata
+licence not given	licenza non indicata
+Licences copied.	Licenze copiate.
+Light background	Sfondo chiaro
+Link	Collegamento
+Location	Posizione
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb	mar apr mag giu lug ago set ott nov dic gen feb
+Minimal	Minimale
+Monochrome	Monocromatico
+Mouse pointer accessibility settings	Puntatore del mouse in Accessibilità
+Move	Sposta
+Move around in here. Nothing is changed yet.	Muovi il mouse qui. Non cambia ancora nulla.
+My concept	La mia bozza
+My mixture	Il mio mix
+My packs	I miei pack
+Name	Nome
+Nirela Sand	Sabbia Nirela
+No licence is stated for the drawings.	Non è indicata una licenza per i disegni.
+No pack has that name	Nessun pack con questo nome
+Not here	Qui no
+Nothing around here	Niente qui
+Nothing happened here yet	Non è ancora successo nulla
+Opening the pack…	Apertura del pack…
+or a folder	o una cartella
+Other packs not included here: get them from their page and drop them on this window.	Altri pack non inclusi: scaricali dalla loro pagina e trascinali in questa finestra.
+Pack added.	Pack aggiunto.
+Page of the author	Pagina dell’autore
+Partial restoration. Changes were kept in: {roles}	Ripristino parziale. Modifiche mantenute in: {roles}
+Partly restored. Changes kept: {roles}	Ripristinato in parte. Modifiche mantenute: {roles}
+Pen	Penna
+Person	Persona
+Pick one in one click. You can return to yours anytime.	Scegline uno con un clic. Potrai tornare ai tuoi quando vuoi.
+Pixel	Pixel
+Playful	Giocoso
+Pointer size	Dimensione puntatore
+Precision	Precisione
+Punterola Cyan	Ciano Punterola
+Putting on {pack}…	Applico {pack}…
+Ready for Windows	Pronti per Windows
+Record set aside: {file}	Voce messa da parte: {file}
+Red	Rosso
+Remove that line from its settings and log in again.	Rimuovi quella riga dalle impostazioni di sessione e accedi di nuovo.
+Restore my cursors	Torna ai miei cursori
+Resume restoration	Riprendi ripristino
+Review in History	Controlla in Cronologia
+Review these external changes in History: {roles}	Controlla queste modifiche esterne in Cronologia: {roles}
+Save	Salva
+Save as a pointer	Salva come puntatore
+Save to library	Salva nella libreria
+Saved: {path}	Salvato: {path}
+Scheme	Combinazione
+Search	Cerca
+See all 17 pointers and try them	Vedi i 17 puntatori e provali
+See and try them	Vedi e prova
+See them	Vedi
+Settings	Impostazioni
+Shadow	Ombra
+Sister of Cromaleta. No account, no telemetry and nothing left running.	Sorella di Cromaleta. Niente account, niente telemetria, niente in background.
+Small drawings inspired by old desktops.	Piccoli disegni ispirati ai vecchi desktop.
+System	Sistema
+System default	Predefinito di sistema
+Take out of the library	Rimuovi dalla libreria
+Take the file Dracula-cursors.	Scarica il file Dracula-cursors.
+Take the one of another pack. The original stays as it is.	Prendi quello di un altro pack. L’originale non viene toccato.
+Text	Testo
+The change was interrupted. Review the restoration in History.	La modifica è stata interrotta. Controlla il ripristino in Cronologia.
+The cursors of Ubuntu.	I cursori di Ubuntu.
+The old pointers of the X Window System.	I vecchi puntatori di X Window System.
+The other {n} will be the system one.	L’altro {n} resterà quello di sistema.
+The other {n} will be the system ones.	Gli altri {n} resteranno quelli di sistema.
+The pack details changed. Open them again.	I dati del pack sono cambiati. Riaprili.
+The plain arrow of many Linux desktops.	La freccia semplice di molti desktop Linux.
+The pointers are as they were before.	I puntatori sono tornati come prima.
+The system could not complete the change. Check History.	Il sistema non ha potuto completare la modifica. Controlla in Cronologia.
+Theme	Tema
+There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder.	Qui non ci sono puntatori. Prova con lo .zip o il .tar che hai scaricato, o con la sua cartella.
+They belong to their authors: get them from their page and drop them on this window.	Appartengono ai rispettivi autori: scaricali dalla loro pagina e trascinali in questa finestra.
+This asks for help	Questo chiede aiuto
+This cursor resource is missing: {path}	Manca questa risorsa del puntatore: {path}
+This desktop does not let them be changed from here.	Questo desktop non permette di cambiare i cursori da qui.
+This included pack is damaged or missing. Nothing was changed.	Questo pack incluso è danneggiato o manca. Non è stato cambiato nulla.
+This is a link	Questo è un link
+This pack is in use.	Questo pack è in uso.
+To play with	Per sperimentare
+Try another style, or fewer letters.	Prova con un altro stile o meno lettere.
+Try its author, or fewer letters.	Prova con l’autore o meno lettere.
+Try them	Provali
+Unavailable	Non disponibile
+Undo	Annulla
+undone	annullato
+Unfold · Ctrl+B	Espandi · Ctrl+B
+Use	Usa
+Use it first if you want to mix it with other packs.	Usalo prima se vuoi mescolarlo con altri pack.
+Use this pack	Usa questo pack
+Vertical	Verticale
+Violet	Viola
+When you have another pack with this pointer, you will be able to put it here.	Quando avrai un altro pack con questo puntatore, potrai metterlo qui.
+When you use a pack, you can come back from here to exactly what you had.	Quando usi un pack, da qui potrai tornare esattamente a ciò che avevi prima.
+Width	Larghezza
+With pointers from	Con puntatori di
+Working	In background
+You are wearing it	In uso ora
+You are wearing {pack}	In uso: {pack}
+You can still look at them and try them.	Puoi comunque guardarli e provarli.
+You took out {pack}	Rimosso {pack}
+You will see it everywhere after you log out and back in.	Lo vedrai ovunque dopo esserti disconnesso e riconnesso.
+You will see it in this window when you open it again.	In questa finestra lo vedrai alla prossima riapertura.
+Your earlier pointers	I tuoi puntatori precedenti
+Your session sets the pointers with XCURSOR_THEME.	La tua sessione imposta i cursori con XCURSOR_THEME.
+Your settings were restored. The files are missing for: {roles}	Le tue impostazioni sono state ripristinate. Mancano i file per: {roles}
+zone.Busy	Occupato
+zone.Working	In corso
+{day} {month} {year}	{day} {month} {year}
+{n} animated	{n} animato
+{n} animated [many]	{n} animati
+{n} day ago	{n} giorno fa
+{n} days ago	{n} giorni fa
+{n} hour ago	{n} ora fa
+{n} hours ago	{n} ore fa
+{n} minute ago	{n} minuto fa
+{n} minutes ago	{n} minuti fa
+{n} pack added.	{n} pack aggiunto.
+{n} packs added.	{n} pack aggiunti.
+{n} pointer	{n} puntatore
+{n} pointers	{n} puntatori
+{pointers}, {animated}.	{pointers}, {animated}.
+{pointers}.	{pointers}.
+{role} from {pack} in your mixture.	{role} di {pack} nel tuo mix.
