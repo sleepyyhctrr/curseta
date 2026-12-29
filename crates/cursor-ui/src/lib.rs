@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use cursor_core::catalogue::{self, Known, Style};
 use cursor_core::concept::Concept;
 use cursor_core::history::{Change, History, Phase};
 use cursor_core::library::{Installed, Library};
@@ -19,7 +20,7 @@ use iced::widget::image::Handle;
 use iced::{Point, Subscription, Task, Theme, event, keyboard, window};
 use serde::{Deserialize, Serialize};
 
-pub use look::Surface;
+pub use look::{Accent, Surface};
 pub use picture::Backdrop;
 pub use view::view;
 pub use words::Lang;
@@ -75,6 +76,8 @@ pub enum Message {
     Bring(Option<PathBuf>),
     Brought(std::result::Result<Vec<PathBuf>, String>),
     Hover(bool),
+    /// The side bar, with its words or only its signs.
+    Fold,
     Select(usize),
     Go(Page),
     Backdrop(Backdrop),
@@ -82,10 +85,17 @@ pub enum Message {
     Hotspot(bool),
     Language(Lang),
     Theme(Surface),
+    Accent(Accent),
+    /// Whether the desktop is light.
+    Daylight(bool),
     Trying(bool),
     /// The pointer that a place of the rehearsal asks for.
     Zone(Role),
+    /// The hand is no longer over that place.
+    Left(Role),
     Moved(Option<Point>),
+    /// The hand is over a pointer of the pack, or it went away.
+    Over(Role, bool),
     Tick(u64),
     Front(bool),
     Wear,
@@ -100,6 +110,10 @@ pub enum Message {
     /// The chosen pointer, taken from another pack.
     Swap(usize),
     Search(String),
+    /// What is looked for in the catalogue.
+    Wanted(String),
+    Style(Option<Style>),
+    Ready(bool),
     Find,
     Escape,
     Enter,
@@ -120,12 +134,26 @@ struct Taste {
     lang: Lang,
     #[serde(default)]
     surface: Surface,
+    #[serde(default)]
+    accent: Accent,
+    #[serde(default)]
+    folded: bool,
 }
+
+/// Below this width there is no room for the words of the side bar.
+const NARROW: f32 = 1080.0;
 
 pub struct App {
     pub(crate) lang: Lang,
     pub(crate) surface: Surface,
+    pub(crate) accent: Accent,
     pub(crate) look: Look,
+    daylight: bool,
+    folded: bool,
+    /// The words of the side bar were asked for in a narrow window. It is not kept.
+    peek: bool,
+    /// Our own drawings, for the places that would be empty.
+    pub(crate) company: BTreeMap<Role, Handle>,
     taste: PathBuf,
     pub(crate) trying: bool,
     pub(crate) zone: Role,
@@ -148,7 +176,9 @@ pub struct App {
     pub(crate) hotspot: bool,
     pub(crate) hover: bool,
     pub(crate) busy: bool,
-    pub(crate) clock: u64,
+    /// The time of the only pointer that moves. The others wait in their first frame.
+    clock: u64,
+    over: Option<Role>,
     /// Behind other windows nobody looks, and nothing moves.
     front: bool,
     pub(crate) notice: Option<Notice>,
@@ -156,6 +186,12 @@ pub struct App {
     /// The chosen pointer as it is in every pack, by the place of the pack.
     pub(crate) alike: BTreeMap<(usize, Role), Handle>,
     pub(crate) search: String,
+    /// Read once: it does not change while the application is open.
+    known: Vec<Known>,
+    pub(crate) wanted: String,
+    pub(crate) style: Option<Style>,
+    /// Only the packs whose author gives them ready for Windows.
+    pub(crate) ready: bool,
     wide: f32,
     pub(crate) concept: Concept,
     pub(crate) concept_shown: Option<Picture>,
@@ -176,11 +212,19 @@ impl App {
             .unwrap_or(Taste {
                 lang,
                 surface: Surface::default(),
+                accent: Accent::default(),
+                folded: false,
             });
+        let daylight = daylight().unwrap_or(false);
         let mut app = Self {
             lang: kept.lang,
             surface: kept.surface,
-            look: Look::of(kept.surface),
+            accent: kept.accent,
+            look: Look::of(kept.surface, kept.accent, daylight),
+            daylight,
+            folded: kept.folded,
+            peek: false,
+            company: BTreeMap::new(),
             taste,
             trying: false,
             zone: Role::Arrow,
@@ -203,15 +247,21 @@ impl App {
             hover: false,
             busy: false,
             clock: 0,
+            over: None,
             front: true,
             notice: None,
             role: None,
             alike: BTreeMap::new(),
             search: String::new(),
+            known: catalogue::all().unwrap_or_default(),
+            wanted: String::new(),
+            style: None,
+            ready: false,
             wide: 1240.0,
             concept: Concept::sample(Role::Arrow),
             concept_shown: None,
         };
+        app.dress();
         app.reload();
         let worn = app
             .packs
@@ -223,6 +273,80 @@ impl App {
 
     pub fn theme(&self) -> Theme {
         self.look.theme()
+    }
+
+    /// The colours, and our drawings with them.
+    fn dress(&mut self) {
+        self.look = Look::of(self.surface, self.accent, self.daylight);
+        let main = self.accent.colour(true);
+        let pale = look::mix(main, iced::Color::WHITE, 0.5);
+        self.company = [Role::Arrow, Role::Hand, Role::Help, Role::Wait]
+            .into_iter()
+            .filter_map(|role| {
+                let concept = Concept {
+                    fill: [pale.to_string(), main.to_string()],
+                    border: "#1D1A27".into(),
+                    ..Concept::sample(role)
+                };
+                Some((role, picture::still(&concept.draw(&[96]).ok()?, 96)?))
+            })
+            .collect();
+    }
+
+    fn narrow(&self) -> bool {
+        self.wide < NARROW
+    }
+    /// Whether the side bar shows only its signs.
+    pub(crate) fn compact(&self) -> bool {
+        if self.narrow() {
+            !self.peek
+        } else {
+            self.folded
+        }
+    }
+    /// How many tiles of at least this width fit in the middle.
+    pub(crate) fn columns(&self, tile: f32, gap: f32) -> usize {
+        let side = if self.compact() {
+            view::SLIM
+        } else {
+            view::SIDE_BAR
+        };
+        let right = if self.inspects() {
+            view::INSPECTOR + 10.0
+        } else {
+            0.0
+        };
+        // The gaps of the window, the margins of the page and its scroll bar.
+        let room = self.wide - side - right - 30.0 - 2.0 * view::MARGIN - 12.0;
+        ((room + gap) / (tile + gap)).floor().max(1.0) as usize
+    }
+    /// Whether the panel on the right has something to tell.
+    pub(crate) fn inspects(&self) -> bool {
+        self.chosen().is_some()
+            && match self.page {
+                Page::Library => !self.seen().is_empty(),
+                Page::Pack => true,
+                _ => false,
+            }
+    }
+
+    /// The packs of the catalogue that pass the filters.
+    pub(crate) fn found(&self) -> Vec<&Known> {
+        let wanted = self.wanted.trim().to_lowercase();
+        let has = |v: &str| v.to_lowercase().contains(&wanted);
+        self.known
+            .iter()
+            .filter(|k| self.style.is_none_or(|s| s == k.style))
+            .filter(|k| !self.ready || k.windows)
+            .filter(|k| has(&k.name) || has(&k.author) || k.license.as_deref().is_some_and(has))
+            .collect()
+    }
+    /// The known pack that a name seems to belong to, as `catalogue::by_name` but without reading it again.
+    pub(crate) fn resembles(&self, name: &str) -> Option<&Known> {
+        let name = name.to_lowercase();
+        self.known
+            .iter()
+            .find(|k| k.begins.iter().any(|b| name.starts_with(&b.to_lowercase())))
     }
 
     fn tell(&mut self, words: impl Into<String>, bad: bool, back: Option<Back>) {
@@ -343,6 +467,41 @@ impl App {
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
+        let was = self.moving();
+        let task = self.act(message);
+        // Whoever begins to move does it from the beginning.
+        if self.moving() != was {
+            self.clock = 0;
+        }
+        task
+    }
+
+    /// The only pointer that moves: the one under the hand, or else the chosen one. The rest stay still, which is calmer
+    /// and leaves the processor alone.
+    pub(crate) fn moving(&self) -> Option<Role> {
+        match self.page {
+            Page::Pack if self.trying => self.place.map(|_| {
+                if self.shown.contains_key(&self.zone) {
+                    self.zone
+                } else {
+                    Role::Arrow
+                }
+            }),
+            Page::Pack => self.over.or(self.role),
+            Page::Concept => Some(self.concept.role),
+            _ => None,
+        }
+    }
+    /// The time that a pointer shows.
+    pub(crate) fn time(&self, role: Role) -> u64 {
+        if self.moving() == Some(role) {
+            self.clock
+        } else {
+            0
+        }
+    }
+
+    fn act(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::PickFile => {
                 let dialog = rfd::AsyncFileDialog::new()
@@ -403,14 +562,32 @@ impl App {
             }
             Message::Select(index) => self.select(Some(index)),
             Message::Theme(surface) => {
-                (self.surface, self.look) = (surface, Look::of(surface));
+                self.surface = surface;
+                self.dress();
+                self.remember();
+            }
+            Message::Accent(accent) => {
+                self.accent = accent;
+                self.dress();
+                self.remember();
+            }
+            Message::Daylight(on) => self.dawn(on),
+            Message::Fold if self.narrow() => self.peek = !self.peek,
+            Message::Fold => {
+                self.folded = !self.folded;
                 self.remember();
             }
             Message::Trying(on) => (self.trying, self.zone, self.place) = (on, Role::Arrow, None),
             Message::Zone(role) => self.zone = role,
+            // The next place may have spoken before the one that is left.
+            Message::Left(role) if self.zone == role => self.zone = Role::Arrow,
+            Message::Left(_) => {}
             Message::Moved(place) => self.place = place,
+            Message::Over(role, true) => self.over = Some(role),
+            Message::Over(role, false) if self.over == Some(role) => self.over = None,
+            Message::Over(..) => {}
             Message::Go(page) => {
-                (self.page, self.role) = (page, None);
+                (self.page, self.role, self.over) = (page, None, None);
                 if page == Page::Concept && self.concept_shown.is_none() {
                     self.draw_concept();
                 }
@@ -433,7 +610,13 @@ impl App {
                 self.remember();
             }
             Message::Tick(beat) => self.clock = self.clock.wrapping_add(beat),
-            Message::Front(on) => self.front = on,
+            Message::Front(on) => {
+                self.front = on;
+                // Whoever changed the theme of Windows was in another window, so coming back is the time to look.
+                if let Some(light) = daylight() {
+                    self.dawn(light);
+                }
+            }
             Message::Wear => self.wear(),
             Message::Undo(id) => {
                 let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
@@ -530,8 +713,13 @@ impl App {
                     self.select(Some(*first));
                 }
             }
+            Message::Wanted(words) => self.wanted = words,
+            Message::Style(style) => self.style = style,
+            Message::Ready(on) => self.ready = on,
             Message::Find => {
-                self.page = Page::Library;
+                if self.page != Page::Catalogue {
+                    (self.page, self.role) = (Page::Library, None);
+                }
                 return iced::widget::operation::focus(SEARCH);
             }
             Message::Escape => match (self.page, self.role) {
@@ -539,6 +727,8 @@ impl App {
                 (Page::Pack, Some(_)) => self.role = None,
                 (Page::Pack, None) => self.page = Page::Library,
                 (Page::Library, _) => self.search.clear(),
+                (Page::Catalogue, _) if !self.wanted.is_empty() => self.wanted.clear(),
+                (Page::Concept, _) => self.page = Page::Settings,
                 _ => self.page = Page::Library,
             },
             Message::Enter if self.page == Page::Library && self.selected.is_some() => {
@@ -546,15 +736,28 @@ impl App {
             }
             Message::Enter => {}
             Message::Step(way) => self.step(way),
-            Message::Wide(wide) => self.wide = wide,
+            Message::Wide(wide) => {
+                let was = self.narrow();
+                self.wide = wide;
+                self.peek &= was == self.narrow();
+            }
         }
         Task::none()
+    }
+
+    fn dawn(&mut self, daylight: bool) {
+        if self.daylight != daylight {
+            self.daylight = daylight;
+            self.dress();
+        }
     }
 
     fn remember(&mut self) {
         let taste = Taste {
             lang: self.lang,
             surface: self.surface,
+            accent: self.accent,
+            folded: self.folded,
         };
         let kept = serde_json::to_vec(&taste)
             .map_err(cursor_core::Error::from)
@@ -676,26 +879,24 @@ impl App {
 
     /// Moves the choice with the arrows, by the packs or by the pointers of one.
     fn step(&mut self, way: Way) {
-        let (count, now, tile) = match self.page {
+        let (count, now, columns) = match self.page {
             Page::Library => {
                 let seen = self.seen();
                 (
                     seen.len(),
                     self.selected
                         .and_then(|i| seen.iter().position(|s| *s == i)),
-                    230.0,
+                    self.columns(view::PACK, view::GAP),
                 )
             }
             Page::Pack if !self.trying => (
                 Role::ALL.len(),
                 self.role
                     .and_then(|r| Role::ALL.iter().position(|o| *o == r)),
-                144.0,
+                self.columns(view::POINTER, view::GAP),
             ),
             _ => return,
         };
-        // What is left between the side bar and the inspector.
-        let columns = ((self.wide - 550.0) / (tile + 10.0)).ceil().max(1.0) as usize;
         let next = match (now, way) {
             (None, _) => 0,
             (Some(i), Way::Left) => i.saturating_sub(1),
@@ -728,14 +929,17 @@ impl App {
         }
     }
 
-    pub fn subscription(&self) -> Subscription<Message> {
-        // As often as the fastest of the pointers that are seen changes, and not more.
-        let fastest = match self.page {
-            Page::Pack => self.shown.values().filter_map(Picture::beat).min(),
-            Page::Concept => self.concept_shown.as_ref().and_then(Picture::beat),
-            _ => None,
+    /// How long until something on the screen has to change by itself, in milliseconds. At rest, never.
+    pub fn beat(&self) -> Option<u64> {
+        let seen = match self.page {
+            Page::Concept => self.concept_shown.as_ref(),
+            _ => self.moving().and_then(|role| self.shown.get(&role)),
         };
-        let beat = fastest.filter(|_| self.front).map(|ms| ms.max(33));
+        seen.filter(|_| self.front)?.rest(self.clock)
+    }
+
+    pub fn subscription(&self) -> Subscription<Message> {
+        let beat = self.beat();
         let drops = event::listen_with(|event, status, _| match event {
             iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
                 if status == event::Status::Ignored =>
@@ -759,6 +963,12 @@ impl App {
                 .with(ms)
                 .map(|(ms, _)| Message::Tick(ms))
         });
+        #[cfg(not(windows))]
+        let drops = Subscription::batch([
+            drops,
+            iced::system::theme_changes()
+                .map(|mode| Message::Daylight(mode == iced::theme::Mode::Light)),
+        ]);
         Subscription::batch([drops, clock])
     }
 
@@ -768,6 +978,21 @@ impl App {
     }
 }
 
+/// Whether Windows shows its applications in light colours. The window cannot tell it: Iced fixes the theme of its frame,
+/// and from then on it no longer hears the changes.
+#[cfg(windows)]
+fn daylight() -> Option<bool> {
+    windows_registry::CURRENT_USER
+        .open(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+        .and_then(|key| key.get_u32("AppsUseLightTheme"))
+        .ok()
+        .map(|light| light != 0)
+}
+#[cfg(not(windows))]
+fn daylight() -> Option<bool> {
+    None
+}
+
 pub(crate) const SEARCH: &str = "search";
 
 /// What the keyboard asks for.
@@ -775,6 +1000,10 @@ pub fn press(key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Option<Mess
     use keyboard::key::Named;
     match key.as_ref() {
         keyboard::Key::Character("f") if modifiers.command() => Some(Message::Find),
+        keyboard::Key::Character("b") if modifiers.command() => Some(Message::Fold),
+        keyboard::Key::Character("o" | "O") if modifiers.command() && modifiers.shift() => {
+            Some(Message::PickFolder)
+        }
         keyboard::Key::Character("o") if modifiers.command() => Some(Message::PickFile),
         keyboard::Key::Named(named) => match named {
             Named::Escape => Some(Message::Escape),
