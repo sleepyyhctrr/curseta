@@ -42,11 +42,13 @@ fn a_pack_is_applied_and_everything_comes_back_with_its_type() {
     let temp = tempfile::tempdir().unwrap();
     let mut pointers = place.open();
     let arrow = r"%SystemRoot%\cursors\aero_arrow.cur";
+    let previous = temp.path().join("mano ñ.cur");
+    std::fs::write(&previous, b"private fixture").unwrap();
     let before = State::from([
         ("Arrow".into(), Value::Expand(arrow.into())),
         (
             "Hand".into(),
-            Value::Text(r"C:\Cursores de Íñigo\mano ñ.cur".into()),
+            Value::Text(previous.to_str().unwrap().into()),
         ),
         ("IBeam".into(), Value::Text(String::new())),
         (String::new(), Value::Text("Mi esquema".into())),
@@ -122,6 +124,29 @@ fn a_value_that_could_not_be_given_back_stops_everything() {
     ));
     assert_eq!(pointers.read(&["Hand"]).unwrap()["Hand"], Value::Missing);
     assert!(history.list().unwrap().is_empty());
+}
+
+#[test]
+fn undo_reports_the_missing_file_and_preserves_the_active_cursor() {
+    let place = Place::new("missing");
+    let dir = tempfile::tempdir().unwrap();
+    let mut system = WindowsPointers::at(&place.0, || Ok(())).unwrap();
+    let history = History::open(dir.path().join("history")).unwrap();
+    let old = dir.path().join("old.cur");
+    let new = dir.path().join("new.cur");
+    let arrow = |path: &std::path::Path| {
+        State::from([("Arrow".into(), Value::Text(path.to_str().unwrap().into()))])
+    };
+    for file in [&old, &new] {
+        std::fs::write(file, b"private fixture").unwrap();
+    }
+    system.write(&arrow(&old)).unwrap();
+    let change = history.apply(&mut system, "New", arrow(&new), 0).unwrap();
+    std::fs::remove_file(&old).unwrap();
+    assert!(
+        matches!(history.undo(&mut system, change.id), Err(Error::MissingResource(path)) if path == old)
+    );
+    assert_eq!(system.read(&["Arrow"]).unwrap(), arrow(&new));
 }
 
 /// Only looks: whatever this computer has, it can be understood, and so it could be given back.

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::files;
 use crate::history::write_whole;
 use crate::system::{State, Value};
 use crate::{Error, Pack, PackInfo, Result, Role, write};
@@ -129,20 +130,25 @@ impl Library {
     pub fn list(&self) -> Result<Vec<Installed>> {
         let mut packs = Vec::new();
         for entry in std::fs::read_dir(&self.root).map_err(Error::io(&self.root))? {
-            let folder = entry.map_err(Error::io(&self.root))?.path();
-            if let Some(mut pack) = std::fs::read(folder.join(CARD))
-                .ok()
-                .and_then(|d| serde_json::from_slice::<Installed>(&d).ok())
+            let entry = entry.map_err(Error::io(&self.root))?;
+            if !entry
+                .path()
+                .symlink_metadata()
+                .is_ok_and(|meta| files::directory(&meta))
+                || entry.file_name().to_string_lossy().starts_with(".staging-")
             {
-                // A card is only text, and a name in it must not lead outside of its folder.
-                if pack
-                    .files
-                    .values()
-                    .all(|f| Path::new(f).components().count() == 1 && folder.join(f).is_file())
-                {
-                    pack.folder = folder;
-                    packs.push(pack);
-                }
+                continue;
+            }
+            let folder = entry.path();
+            if let Some(mut pack) =
+                files::read_limited(&folder.join(CARD), crate::limits::FILE as u64)
+                    .ok()
+                    .and_then(|d| serde_json::from_slice::<Installed>(&d).ok())
+                && !pack.files.is_empty()
+                && pack.files.values().all(|f| normal_name(f))
+            {
+                pack.folder = folder;
+                packs.push(pack);
             }
         }
         packs.sort_by_cached_key(|p| (plain(&p.info.name), p.folder.clone()));
@@ -151,9 +157,30 @@ impl Library {
 }
 
 impl Installed {
+    fn file(&self, name: &str) -> Result<PathBuf> {
+        let path = self.file_path(name)?;
+        if !self
+            .folder
+            .symlink_metadata()
+            .is_ok_and(|m| files::directory(&m))
+            || !path.symlink_metadata().is_ok_and(|m| files::regular(&m))
+        {
+            return Err(Error::MissingResource(path));
+        }
+        Ok(path)
+    }
+
+    fn file_path(&self, name: &str) -> Result<PathBuf> {
+        if !normal_name(name) {
+            return Err(Error::Pack("invalid cursor file name".into()));
+        }
+        Ok(self.folder.join(name))
+    }
+
     /// Reads one of its pointers, or nothing if it is not there or cannot be read.
     pub fn pointer(&self, role: Role) -> Option<crate::Pointer> {
-        crate::read(&std::fs::read(self.folder.join(self.files.get(&role)?)).ok()?).ok()
+        let path = self.file(self.files.get(&role)?).ok()?;
+        crate::read(&files::read_limited(&path, crate::limits::FILE as u64).ok()?).ok()
     }
 
     /// Reads its pointers again, to show them.
@@ -161,10 +188,10 @@ impl Installed {
         self.files
             .iter()
             .map(|(role, name)| {
-                let path = self.folder.join(name);
+                let path = self.file(name)?;
                 Ok((
                     *role,
-                    crate::read(&std::fs::read(&path).map_err(Error::io(&path))?)?,
+                    crate::read(&files::read_limited(&path, crate::limits::FILE as u64)?)?,
                 ))
             })
             .collect()
@@ -173,12 +200,20 @@ impl Installed {
     /// What Windows has to have for this pack. A role that the pack does not bring gets the one of Windows, so that two packs
     /// never mix. The size that the user chose in Accessibility is not touched.
     pub fn windows_state(&self) -> Result<State> {
+        self.windows_state_with(|name| self.file(name))
+    }
+
+    /// The expected values for identifying a pack in use, including a cursor that disappeared.
+    pub fn windows_state_for_lookup(&self) -> Result<State> {
+        self.windows_state_with(|name| self.file_path(name))
+    }
+
+    fn windows_state_with(&self, file: impl Fn(&str) -> Result<PathBuf>) -> Result<State> {
         let mut state = State::new();
         for role in Role::ALL {
             let value = match self.files.get(&role) {
                 Some(name) => Value::Text(
-                    self.folder
-                        .join(name)
+                    file(name)?
                         .into_os_string()
                         .into_string()
                         .map_err(|_| Error::Pack("a path that is not text".into()))?,
@@ -195,6 +230,14 @@ impl Installed {
         state.insert("Scheme Source".to_owned(), Value::Number(0));
         Ok(state)
     }
+}
+
+fn normal_name(name: &str) -> bool {
+    !name.contains(['/', '\\', ':'])
+        && matches!(
+            Path::new(name).components().next(),
+            Some(std::path::Component::Normal(_))
+        )
 }
 
 /// To sort by name as people do, without minding capitals or the accents of the languages around here.

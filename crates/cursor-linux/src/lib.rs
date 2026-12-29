@@ -180,6 +180,21 @@ impl PointerSystem for LinuxPointers {
             .collect()
     }
 
+    fn valid_record_state(&self, state: &State) -> bool {
+        state.iter().all(|(name, value)| {
+            Setting::of(name).is_ok() && matches!(value, Value::Missing | Value::Text(_))
+        })
+    }
+
+    fn check_resources(&self, state: &State) -> Result<()> {
+        for (name, value) in state {
+            if let Value::Text(value) = value {
+                themes::check_setting(&self.around, Setting::of(name)?, value)?;
+            }
+        }
+        Ok(())
+    }
+
     fn write(&mut self, state: &State) -> Result<()> {
         // All the names are understood before any of them is written.
         let settings = state
@@ -191,6 +206,11 @@ impl PointerSystem for LinuxPointers {
             setting.write(&self.around, value)?;
         }
         Ok(())
+    }
+
+    fn announce_restoration(&mut self, state: &State) -> Result<()> {
+        self.tell_kde |= state.contains_key(setting::KDE_NAME);
+        self.announce()
     }
 
     fn announce(&mut self) -> Result<()> {

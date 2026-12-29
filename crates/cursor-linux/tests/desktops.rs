@@ -63,7 +63,16 @@ impl Computer {
         for folder in ["fake", ".config"] {
             fs::create_dir_all(computer.home().join(folder)).unwrap();
         }
-        fs::create_dir_all(computer.path("system/Adwaita/cursors")).unwrap();
+        for theme in [
+            "Adwaita",
+            "Mi tema de Ñandú's",
+            "Tema con espacios y tíldes",
+            "other",
+        ] {
+            let cursors = computer.path("system").join(theme).join("cursors");
+            fs::create_dir_all(&cursors).unwrap();
+            fs::write(cursors.join("default"), b"private fixture").unwrap();
+        }
         fs::create_dir_all(computer.path("bin")).unwrap();
         for (name, body) in programs {
             computer.program(name, body);
@@ -250,6 +259,31 @@ fn another_session_uses_the_default_theme_and_gets_its_bytes_back() {
         computer.undo(&mut system, id).unwrap();
         assert_eq!(fs::read(&file).ok().as_deref(), had);
     }
+}
+
+#[test]
+fn undo_reports_the_missing_file_in_an_earlier_theme() {
+    let computer = Computer::gnome();
+    let mut system = LinuxPointers::new(computer.around("GNOME")).unwrap();
+    let first = computer.pack("first");
+    computer.wear(&mut system, &first).unwrap();
+    let theme = system.wardrobe().dress(&first, false).unwrap();
+    let Value::Text(name) = value(&theme) else {
+        panic!()
+    };
+    let missing = computer
+        .home()
+        .join(".local/share/icons")
+        .join(name)
+        .join("cursors/default");
+    let second = computer.pack("second");
+    let id = computer.wear(&mut system, &second).unwrap();
+    fs::remove_file(&missing).unwrap();
+    assert!(
+        matches!(computer.undo(&mut system, id), Err(Error::MissingResource(path)) if path == missing)
+    );
+    let state = system.wardrobe().dress(&second, false).unwrap();
+    assert_eq!(now(&system, &state), state);
 }
 
 #[test]

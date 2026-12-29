@@ -227,7 +227,13 @@ impl App {
             });
         let daylight = daylight().unwrap_or(false);
         let mut app = Self {
-            outfit: Box::new(|pack, _| pack.windows_state()),
+            outfit: Box::new(|pack, install| {
+                if install {
+                    pack.windows_state()
+                } else {
+                    pack.windows_state_for_lookup()
+                }
+            }),
             later: false,
             lang: kept.lang,
             surface: kept.surface,

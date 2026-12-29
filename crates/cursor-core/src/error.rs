@@ -29,6 +29,8 @@ pub enum Error {
     PartlyRestored(Vec<String>),
     #[error("a history record may contain an unfinished operation: {}", .0.display())]
     HistoryBlocked(PathBuf),
+    #[error("missing cursor resource: {}", .0.display())]
+    MissingResource(PathBuf),
     #[error("there is no change number {0} to undo")]
     NoChange(u64),
     /// The desktop refused, and it was put back as it was.

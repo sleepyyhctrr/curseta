@@ -73,6 +73,9 @@ impl Lang {
                 self.t("Un registro apartado podría contener un cambio pendiente:", "A record set aside may contain an unfinished change:"),
                 path.display(),
             ),
+            Error::MissingResource(path) => return format!(
+                "{} {}", self.t("Falta este recurso de cursor:", "This cursor resource is missing:"), path.display(),
+            ),
             Error::Pack(_) => self.t(
                 "No he encontrado cursores ahí. Prueba con el .zip o .tar que se descarga, o con su carpeta.",
                 "There are no pointers in there. Try the .zip or .tar that you downloaded, or its folder."),
