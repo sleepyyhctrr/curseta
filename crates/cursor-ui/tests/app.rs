@@ -5,8 +5,9 @@ use std::path::Path;
 
 use cursor_core::concept::Concept;
 use cursor_core::system::MemorySystem;
-use cursor_core::{Role, write};
+use cursor_core::{Pack, PackInfo, Role, write};
 use cursor_ui::{App, Backdrop, Lang, Message, Page, Surface, art, view};
+use iced::keyboard::{Key, Modifiers, key::Named};
 use iced::{Point, Settings, Size, mouse};
 use iced_test::Simulator;
 
@@ -219,6 +220,153 @@ fn the_theme_and_the_language_are_remembered() {
     let app = open();
     assert!(sees(&app, "Bring your first pack"));
     assert_eq!(app.theme().palette().text, iced::color!(0x241F18));
+}
+
+/// Our own concepts in six colours, each one a whole pack.
+fn colours(app: &mut App, root: &Path, lang: Lang) {
+    let packs = [
+        ("Cian", "Teal", "#8AF5E6", "#12A594"),
+        ("Ámbar", "Amber", "#FFD9A0", "#F08C1E"),
+        ("Hielo", "Ice", "#C3E4FF", "#3E9BE8"),
+        ("Coral", "Coral", "#FFB9B9", "#E8505B"),
+        ("Violeta", "Violet", "#DCCBFF", "#7E57E0"),
+        ("Nieve", "Snow", "#FFFFFF", "#C9CDD6"),
+    ];
+    let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
+    for (es, en, top, bottom) in packs {
+        let pointers = Role::ALL.into_iter().map(|role| {
+            let concept = Concept {
+                fill: [top.into(), bottom.into()],
+                ..Concept::sample(role)
+            };
+            (role, concept.draw(&[32, 48, 96]).unwrap())
+        });
+        let info = PackInfo {
+            name: format!("{} {}", lang.t("Concepto", "Concept"), lang.t(es, en)),
+            author: Some("Nirela".into()),
+            license: Some("MIT".into()),
+            ..PackInfo::default()
+        };
+        library
+            .add(&Pack {
+                info,
+                pointers: pointers.collect(),
+                ..Pack::default()
+            })
+            .unwrap();
+    }
+    let _ = app.update(Message::Brought(Ok(Vec::new())));
+    let _ = app.update(Message::Quiet);
+}
+fn keys(app: &mut App, all: &[Named]) {
+    for named in all {
+        let message = cursor_ui::press(&Key::Named(*named), Modifiers::empty()).unwrap();
+        let _ = app.update(message);
+    }
+}
+
+#[test]
+fn packs_are_searched_mixed_and_taken_out_and_everything_can_be_taken_back() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap();
+    colours(&mut app, temp.path(), Lang::Es);
+    let _ = app.update(Message::Search("coral".into()));
+    assert!(sees(&app, "Concepto Coral") && look(&app, WIDE).find("Concepto Hielo").is_err());
+    let _ = app.update(Message::Search("nadie".into()));
+    assert!(sees(&app, "Ningún pack se llama así."));
+    let _ = app.update(Message::Escape);
+
+    // By name: Ámbar, Cian, Coral.
+    let _ = app.update(Message::Select(2));
+    keys(&mut app, &[Named::Enter]);
+    press(&mut app, "Enlace");
+    assert!(sees(
+        &app,
+        "Cambiarlo por el de otro pack. El original no se toca."
+    ));
+    shot(&app, WIDE, "mix-choose");
+    press(&mut app, "Concepto Violeta");
+    assert!(sees(&app, "Enlace de Concepto Violeta en tu mezcla."));
+    let _ = app.update(Message::Quiet);
+    keys(&mut app, &[Named::ArrowLeft]);
+    press(&mut app, "Concepto Hielo");
+    let _ = app.update(Message::Escape);
+    keys(&mut app, &[Named::Escape]);
+    assert!(
+        sees(&app, "Mezcla tuya") && sees(&app, "Con cursores de") && sees(&app, "Nirela · MIT")
+    );
+    shot(&app, WIDE, "mix");
+
+    press(&mut app, "\u{E74D}");
+    assert!(sees(&app, "Has quitado Mi mezcla") && look(&app, WIDE).find("Mezcla tuya").is_err());
+    press(&mut app, "Deshacer");
+    assert!(sees(&app, "Mezcla tuya"));
+
+    // The one in use cannot be taken out, not even with a message.
+    press(&mut app, "Usar este pack");
+    let _ = app.update(Message::Remove);
+    assert!(sees(&app, "Mezcla tuya"));
+    press(&mut app, "Deshacer");
+    assert!(sees(&app, "Usar este pack"));
+}
+
+#[test]
+fn undoing_a_mixture_gives_back_the_one_that_there_was() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap();
+    colours(&mut app, temp.path(), Lang::Es);
+    let count = |root: &Path| {
+        cursor_core::library::Library::open(root.join("packs"))
+            .unwrap()
+            .list()
+            .unwrap()
+    };
+    let _ = app.update(Message::Select(1));
+    let _ = app.update(Message::Go(Page::Pack));
+    press(&mut app, "Enlace");
+    press(&mut app, "Concepto Hielo");
+    let first = count(temp.path());
+    assert_eq!(first.len(), 7);
+    press(&mut app, "Concepto Violeta");
+    assert_eq!(
+        count(temp.path()).len(),
+        7,
+        "a mixture that changes is still one"
+    );
+    press(&mut app, "Deshacer");
+    assert_eq!(count(temp.path()), first);
+}
+
+/// The pictures of the website and of the README, only with our own drawings.
+#[test]
+fn pictures_for_the_web() {
+    for (lang, code) in [(Lang::Es, "es"), (Lang::En, "en")] {
+        let temp = tempfile::tempdir().unwrap();
+        let mut app = App::new(temp.path(), Box::new(MemorySystem::default()), true, lang).unwrap();
+        colours(&mut app, temp.path(), lang);
+        let _ = app.update(Message::Select(0));
+        shot(&app, WIDE, &format!("web-library-{code}"));
+        shot(&app, NARROW, &format!("web-narrow-{code}"));
+        let _ = app.update(Message::Go(Page::Pack));
+        shot(&app, WIDE, &format!("web-pack-{code}"));
+        press(&mut app, lang.t("Probarlos", "Try them"));
+        let _ = app.update(Message::Side(64));
+        let _ = app.update(Message::Zone(Role::Hand));
+        let _ = app.update(Message::Moved(Some(Point::new(90.0, 96.0))));
+        shot(&app, WIDE, &format!("web-try-{code}"));
+    }
 }
 
 /// With packs of others, which are not in the repository.

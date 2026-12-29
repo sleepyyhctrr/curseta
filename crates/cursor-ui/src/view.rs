@@ -2,11 +2,12 @@
 //! and one coloured button at the end of the inspector.
 
 use cursor_core::history::Phase;
-use cursor_core::{Role, catalogue};
+use cursor_core::library::Installed;
+use cursor_core::{Credit, Role, catalogue};
 use iced::mouse::Interaction;
 use iced::widget::{
     Column, Row, button, column, container, grid, image, mouse_area, pin, row, rule, scrollable,
-    slider, space, stack, text, toggler,
+    slider, space, stack, text, text_input, toggler, tooltip,
 };
 use iced::{Center, Color, Element, Fill, Font, Shrink, color, font};
 
@@ -44,16 +45,16 @@ pub fn view(app: &App) -> Piece<'_> {
         Page::Settings => settings(app),
     };
     let mut centre = Column::new().push(container(middle).width(Fill).height(Fill));
-    if let Some((words, bad, change)) = &app.notice {
-        let mut line = row![text(words).size(13).width(Fill)]
+    if let Some(notice) = &app.notice {
+        let mut line = row![text(&notice.words).size(13).width(Fill)]
             .spacing(8)
             .align_y(Center);
-        if let Some(id) = change {
+        if notice.back.is_some() {
             line = line.push(
                 button(labelled('\u{E7A7}', app.lang.t("Deshacer", "Undo")))
                     .padding([6, 11])
                     .style(look.plain())
-                    .on_press(Message::Undo(*id)),
+                    .on_press(Message::Back),
             );
         }
         line = line.push(
@@ -64,9 +65,13 @@ pub fn view(app: &App) -> Piece<'_> {
         );
         centre = centre
             .push(
-                container(container(line).padding([7, 12]).style(look.notice(*bad)))
-                    .padding([0, 20])
-                    .width(Fill),
+                container(
+                    container(line)
+                        .padding([7, 12])
+                        .style(look.notice(notice.bad)),
+                )
+                .padding([0, 20])
+                .width(Fill),
             )
             .push(space().height(16));
     }
@@ -233,66 +238,102 @@ fn library(app: &App) -> Piece<'_> {
             .on_press_maybe((!app.busy).then_some(Message::PickFile)),
     ]
     .spacing(8);
-    let tiles = app.packs.iter().enumerate().map(|(i, pack)| {
-        let faces = app.faces.get(i).into_iter().flatten().map(|handle| {
-            container(image(handle.clone()).width(40).height(40))
-                .center_x(Fill)
-                .into()
-        });
-        let worn = Some(&pack.folder) == app.worn.as_ref();
-        let below = if worn {
-            row![sign('\u{E73E}', 11), text(l.t("En uso", "In use")).size(12)]
-                .spacing(5)
-                .align_y(Center)
-        } else {
-            row![
-                text(
-                    pack.info
-                        .license
-                        .clone()
-                        .or_else(|| pack.info.author.clone())
-                        .unwrap_or_else(|| format!(
-                            "{} {}",
-                            pack.files.len(),
-                            l.t("cursores", "pointers")
-                        ))
-                )
-                .size(12)
-                .color(look.quiet)
-            ]
-        };
-        // The pointers of a pack may be black or white, so what is behind them is in between.
-        let stage = container(Row::with_children(faces).align_y(Center))
-            .height(84)
-            .center_y(84)
-            .padding([0, 8])
-            .width(Fill)
-            .style(|_| container::Style {
-                background: Some(color!(0x767A84).into()),
-                border: iced::border::rounded(8),
-                ..container::Style::default()
-            });
-        button(
-            column![
-                stage,
-                column![
-                    text(&pack.info.name).size(13).align_x(Center).width(Fill),
-                    below
-                ]
-                .spacing(3)
-                .align_x(Center)
-            ]
-            .spacing(10)
-            .align_x(Center),
+    let seen = app.seen();
+    let search = text_input(
+        l.t(
+            "Buscar por nombre, autor o licencia",
+            "Search by name, author or licence",
+        ),
+        &app.search,
+    )
+    .id(crate::SEARCH)
+    .on_input(Message::Search)
+    .size(13)
+    .padding(iced::padding::all(10).left(38))
+    .style(look.input());
+    let search = stack![
+        search,
+        container(sign('\u{E721}', 14).color(look.quiet)).padding(iced::padding::left(13).top(12))
+    ];
+    let none = seen.is_empty().then(|| {
+        help(
+            app,
+            l.t("Ningún pack se llama así.", "No pack has that name."),
         )
-        .padding(10)
-        .width(Fill)
-        .style(look.tile(app.selected == Some(i)))
-        .on_press(Message::Select(i))
-        .into()
     });
-    page(column![heading(app, l.t("Mis packs", "My packs"), Some(app.packs.len()), tools), help(app, l.t("Elige uno para ver sus datos. Púlsalo otra vez para ver los 17 cursores y probarlos.", "Choose one to see what is known of it. Press it again to see its 17 pointers and to try them."))],
-        grid(tiles).fluid(230).spacing(10).height(Shrink))
+    let tiles = seen
+        .into_iter()
+        .filter_map(|i| app.packs.get(i).map(|p| (i, p)))
+        .map(|(i, pack)| {
+            let faces = app.faces.get(i).into_iter().flatten().map(|handle| {
+                container(image(handle.clone()).width(34).height(34))
+                    .center_x(Fill)
+                    .into()
+            });
+            let worn = Some(&pack.folder) == app.worn.as_ref();
+            let below = if worn {
+                row![sign('\u{E73E}', 11), text(l.t("En uso", "In use")).size(12)]
+                    .spacing(5)
+                    .align_y(Center)
+            } else {
+                row![
+                    text(
+                        pack.info
+                            .license
+                            .clone()
+                            .or_else(|| pack.info.author.clone())
+                            .unwrap_or_else(|| format!(
+                                "{} {}",
+                                pack.files.len(),
+                                l.t("cursores", "pointers")
+                            ))
+                    )
+                    .size(12)
+                    .color(look.quiet)
+                ]
+            };
+            // The pointers of a pack may be black or white, so what is behind them is in between.
+            let stage = container(Row::with_children(faces).align_y(Center))
+                .height(84)
+                .center_y(84)
+                .padding([0, 8])
+                .width(Fill)
+                .style(|_| container::Style {
+                    background: Some(color!(0x767A84).into()),
+                    border: iced::border::rounded(8),
+                    ..container::Style::default()
+                });
+            button(
+                column![
+                    stage,
+                    column![
+                        text(&pack.info.name).size(13).align_x(Center).width(Fill),
+                        below
+                    ]
+                    .spacing(3)
+                    .align_x(Center)
+                ]
+                .spacing(10)
+                .align_x(Center),
+            )
+            .padding(10)
+            .width(Fill)
+            .style(look.tile(app.selected == Some(i)))
+            .on_press(Message::Select(i))
+            .into()
+        });
+    page(
+        column![
+            heading(
+                app,
+                l.t("Mis packs", "My packs"),
+                Some(app.packs.len()),
+                tools
+            ),
+            search
+        ],
+        column![grid(tiles).fluid(230).spacing(10).height(Shrink)].push(none),
+    )
 }
 
 fn pack(app: &App) -> Piece<'_> {
@@ -348,7 +389,8 @@ fn pack(app: &App) -> Piece<'_> {
             .center(SIDE as f32)
             .into(),
         };
-        container(
+        let on = app.role == Some(role);
+        button(
             column![
                 picture,
                 text(l.role(role))
@@ -356,11 +398,14 @@ fn pack(app: &App) -> Piece<'_> {
                     .color(look.muted)
                     .align_x(Center)
             ]
-            .spacing(8)
-            .align_x(Center),
+            .spacing(7)
+            .align_x(Center)
+            .width(Fill),
         )
-        .padding(6)
-        .center_x(Fill)
+        .padding(9)
+        .width(Fill)
+        .style(look.tile(on))
+        .on_press(Message::Role((!on).then_some(role)))
         .into()
     });
     page(
@@ -504,73 +549,129 @@ fn rehearsal(app: &App) -> Piece<'_> {
     .into()
 }
 
-/// What is known of the chosen pack, and the button that wears it.
-fn inspector(app: &App) -> Option<Piece<'_>> {
-    let (l, look) = (app.lang, app.look);
-    if !matches!(app.page, Page::Library | Page::Pack) {
-        return None;
-    }
-    let pack = app.packs.get(app.selected?)?;
-    let field = |name: &'static str, value: String| {
-        row![
-            text(name).size(12).color(look.quiet).width(76),
-            text(value).size(13).width(Fill)
-        ]
-        .spacing(8)
+const BETWEEN: Color = color!(0x767A84);
+
+fn field<'a>(app: &App, name: &'a str, value: String) -> Piece<'a> {
+    row![
+        text(name).size(12).color(app.look.quiet).width(76),
+        text(value).size(13).width(Fill)
+    ]
+    .spacing(8)
+    .into()
+}
+fn stage<'a>(app: &App, role: Role) -> Piece<'a> {
+    let picture: Piece = match app.shown.get(&role).and_then(|p| p.snug(app.clock)) {
+        Some(handle) => image(handle).width(84).height(84).into(),
+        None => text(app.lang.t("El de Windows", "From Windows"))
+            .size(12)
+            .color(color!(0x14181A))
+            .into(),
     };
-    let unknown = || l.t("No lo indica", "Not given").to_owned();
-    let moving = app.shown.values().filter(|p| p.beat().is_some()).count();
-    let stage: Piece = match app.shown.get(&Role::Arrow).and_then(|p| p.loose(app.clock)) {
-        Some((handle, _)) => image(handle).width(96).height(96).into(),
-        None => space().height(96).into(),
-    };
-    let stage = container(stage)
+    container(picture)
         .center_x(Fill)
         .center_y(150)
         .style(|_| container::Style {
-            background: Some(color!(0x767A84).into()),
+            background: Some(BETWEEN.into()),
             border: iced::border::rounded(12),
             ..container::Style::default()
-        });
+        })
+        .into()
+}
+
+/// On the right: the chosen pack or, inside of it, the chosen pointer.
+fn inspector(app: &App) -> Option<Piece<'_>> {
+    if !matches!(app.page, Page::Library | Page::Pack) {
+        return None;
+    }
+    let pack = app.chosen()?;
+    let body = match app.role.filter(|_| app.page == Page::Pack && !app.trying) {
+        Some(role) => one(app, pack, role),
+        None => about(app, pack),
+    };
+    let body = column![
+        container(scrollable(body).height(Fill).spacing(4))
+            .padding(18)
+            .height(Fill),
+        rule::horizontal(1).style(app.look.rule()),
+        foot(app, pack)
+    ];
+    Some(
+        container(body)
+            .width(284)
+            .height(Fill)
+            .style(app.look.island(app.look.panel))
+            .into(),
+    )
+}
+
+/// What is known of a pack.
+fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
+    let (l, look) = (app.lang, app.look);
+    let info = &pack.info;
+    let mixture = !info.mixed.is_empty();
+    let moving = app.shown.values().filter(|p| p.beat().is_some()).count();
     let animated = if moving == 1 {
         l.t("animado", "animated")
     } else {
         l.t("animados", "animated")
     };
+    let below = if mixture {
+        l.t("Mezcla tuya", "A mixture of yours").to_owned()
+    } else {
+        info.author
+            .clone()
+            .unwrap_or_else(|| l.t("Autor sin indicar", "Author not given").into())
+    };
     let mut body = column![
         column![
-            title(&pack.info.name, 15),
-            text(
-                pack.info
-                    .author
-                    .clone()
-                    .unwrap_or_else(|| l.t("Autor sin indicar", "Author not given").into())
-            )
-            .size(12)
-            .color(look.quiet)
+            title(&info.name, 15),
+            text(below).size(12).color(look.quiet)
         ]
         .spacing(2),
-        stage,
-        field(
-            l.t("Licencia", "Licence"),
-            pack.info.license.clone().unwrap_or_else(unknown)
-        ),
-        field(
-            l.t("Contenido", "Contents"),
-            format!(
-                "{} {} 17 · {moving} {animated}",
-                pack.files.len(),
-                l.t("de", "of")
-            )
-        ),
+        stage(app, Role::Arrow)
     ]
     .spacing(14);
-    if let Some(page) = pack
-        .info
-        .source
-        .as_ref()
-        .filter(|s| s.starts_with("https://"))
-    {
+    if !mixture {
+        body = body.push(field(
+            app,
+            l.t("Licencia", "Licence"),
+            info.license
+                .clone()
+                .unwrap_or_else(|| l.t("No la indica", "Not given").to_owned()),
+        ));
+    }
+    body = body.push(field(
+        app,
+        l.t("Contenido", "Contents"),
+        format!(
+            "{} {} 17 · {moving} {animated}",
+            pack.files.len(),
+            l.t("de", "of")
+        ),
+    ));
+    if mixture {
+        // Every author keeps the credit, once each.
+        let mut sources: Vec<_> = info.mixed.values().collect();
+        sources.sort_by(|a, b| a.pack.cmp(&b.pack));
+        sources.dedup();
+        let mut list = column![
+            text(l.t("Con cursores de", "With pointers from"))
+                .size(12)
+                .color(look.quiet)
+        ]
+        .spacing(7);
+        for credit in sources {
+            list = list.push(
+                column![
+                    text(&credit.pack).size(13),
+                    text(credited(app, credit)).size(12).color(look.muted)
+                ]
+                .spacing(1),
+            );
+        }
+        body = body.push(container(list).padding(12).width(Fill).style(look.card()));
+    }
+    if let Some(page) = info.source.as_ref().filter(|s| s.starts_with("https://")) {
         body = body.push(
             button(text(l.t("Página del autor", "Page of the author")).size(13))
                 .padding(0)
@@ -578,8 +679,9 @@ fn inspector(app: &App) -> Option<Piece<'_>> {
                 .on_press(Message::Open(page.clone())),
         );
     }
-    if pack.info.license.is_none()
-        && let Some(known) = catalogue::by_name(&pack.info.name)
+    if !mixture
+        && info.license.is_none()
+        && let Some(known) = catalogue::by_name(&info.name)
     {
         let licence = known
             .license
@@ -621,6 +723,106 @@ fn inspector(app: &App) -> Option<Piece<'_>> {
             .color(look.quiet),
         );
     }
+    if app.page == Page::Library {
+        body = body.push(
+            button(
+                container(labelled(
+                    '\u{E7B3}',
+                    l.t("Ver los 17 y probarlos", "See the 17 and try them"),
+                ))
+                .center_x(Fill),
+            )
+            .width(Fill)
+            .padding(9)
+            .style(look.plain())
+            .on_press(Message::Go(Page::Pack)),
+        );
+    }
+    body.into()
+}
+
+fn credited(app: &App, credit: &Credit) -> String {
+    let known = |v: &Option<String>, or: &'static str| v.clone().unwrap_or_else(|| or.to_owned());
+    format!(
+        "{} · {}",
+        known(
+            &credit.author,
+            app.lang.t("autor sin indicar", "author not given")
+        ),
+        known(
+            &credit.license,
+            app.lang.t("licencia sin indicar", "licence not given")
+        )
+    )
+}
+
+/// One pointer, and the same one in the other packs.
+fn one<'a>(app: &'a App, pack: &'a Installed, role: Role) -> Piece<'a> {
+    let (l, look) = (app.lang, app.look);
+    let head = column![
+        title(l.role(role), 15),
+        text(pack.info.credit(role).pack).size(12).color(look.quiet)
+    ]
+    .spacing(2);
+    let mut body = column![head, stage(app, role)].spacing(14);
+    if let Some(picture) = app.shown.get(&role) {
+        let sizes = picture.sizes();
+        let words = match sizes.as_slice() {
+            [only] => format!("{only} px"),
+            [first, .., last] => {
+                format!("{} {first} {} {last} px", l.t("De", "From"), l.t("a", "to"))
+            }
+            [] => String::new(),
+        };
+        body = body.push(field(app, l.t("Tamaños", "Sizes"), words));
+    }
+    let others: Vec<Piece> = app
+        .packs
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.folder != pack.folder && p.info.mixed.is_empty())
+        .filter_map(|(i, other)| {
+            let handle = app.alike.get(&(i, role))?.clone();
+            let small = container(image(handle).width(26).height(26))
+                .center(38)
+                .style(|_| container::Style {
+                    background: Some(BETWEEN.into()),
+                    border: iced::border::rounded(8),
+                    ..container::Style::default()
+                });
+            Some(
+                button(
+                    row![small, text(&other.info.name).size(13)]
+                        .spacing(10)
+                        .align_y(Center),
+                )
+                .padding(5)
+                .width(Fill)
+                .style(look.choice(false))
+                .on_press(Message::Swap(i))
+                .into(),
+            )
+        })
+        .collect();
+    let words = if others.is_empty() {
+        l.t(
+            "Cuando tengas otro pack con este cursor, podrás ponerlo aquí.",
+            "When you have another pack with this pointer, you will be able to put it here.",
+        )
+    } else {
+        l.t(
+            "Cambiarlo por el de otro pack. El original no se toca.",
+            "Take the one of another pack. The original stays as it is.",
+        )
+    };
+    body.push(text(words).size(12).color(look.muted))
+        .push(Column::with_children(others).spacing(2))
+        .into()
+}
+
+/// The button that wears the pack, and the way back.
+fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
+    let (l, look) = (app.lang, app.look);
     let worn = Some(&pack.folder) == app.worn.as_ref();
     let wear = button(
         container(labelled(
@@ -637,7 +839,25 @@ fn inspector(app: &App) -> Option<Piece<'_>> {
     .padding(11)
     .style(look.main())
     .on_press_maybe((!worn).then_some(Message::Wear));
-    let mut foot = column![wear].spacing(8);
+    let remove = button(sign('\u{E74D}', 15))
+        .padding(11)
+        .style(look.plain())
+        .on_press_maybe((!worn).then_some(Message::Remove));
+    let remove = tooltip(
+        remove,
+        container(
+            text(if worn {
+                l.t("Está en uso", "It is in use")
+            } else {
+                l.t("Quitar de la biblioteca", "Take out of the library")
+            })
+            .size(12),
+        )
+        .padding([6, 10])
+        .style(look.card()),
+        tooltip::Position::Top,
+    );
+    let mut foot = column![row![wear, remove].spacing(8)].spacing(8);
     if let Some(change) = app.last() {
         foot = foot.push(
             button(
@@ -668,20 +888,7 @@ fn inspector(app: &App) -> Option<Piece<'_>> {
         .size(12)
         .color(look.quiet),
     );
-    let body = column![
-        container(scrollable(body).height(Fill).spacing(4))
-            .padding(18)
-            .height(Fill),
-        rule::horizontal(1).style(look.rule()),
-        container(foot).padding(18)
-    ];
-    Some(
-        container(body)
-            .width(284)
-            .height(Fill)
-            .style(look.island(look.panel))
-            .into(),
-    )
+    container(foot).padding(18).into()
 }
 
 fn line<'a>(app: &App, name: String, below: String, action: Option<Piece<'a>>) -> Piece<'a> {

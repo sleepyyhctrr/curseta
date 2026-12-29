@@ -1,7 +1,7 @@
 //! The look of the Nirela family. Cromaleta has the same surfaces, shapes and rules in `Appearance.cs` and `App.xaml`,
 //! and `brand/SUITE.md` tells them. Each application only has its own accent, and only the main action wears it.
 
-use iced::widget::{button, container, rule, slider, toggler};
+use iced::widget::{button, container, rule, slider, text_input, toggler};
 use iced::{Background, Border, Color, Shadow, Theme, border, color, theme};
 use serde::{Deserialize, Serialize};
 
@@ -238,6 +238,23 @@ impl Look {
             radius: 0.0.into(),
             fill_mode: rule::FillMode::Full,
             snap: true,
+        }
+    }
+    pub fn input(self) -> impl Fn(&Theme, text_input::Status) -> text_input::Style {
+        move |_, status| text_input::Style {
+            background: self.field.into(),
+            border: round(
+                Some(if matches!(status, text_input::Status::Focused { .. }) {
+                    self.accent
+                } else {
+                    self.line
+                }),
+                9.0,
+            ),
+            icon: self.quiet,
+            placeholder: self.quiet,
+            value: self.text,
+            selection: mix(self.field, self.accent, 0.45),
         }
     }
     pub fn slider(self) -> impl Fn(&Theme, slider::Status) -> slider::Style {

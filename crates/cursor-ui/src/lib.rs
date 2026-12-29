@@ -16,7 +16,7 @@ use cursor_core::library::{Installed, Library};
 use cursor_core::system::PointerSystem;
 use cursor_core::{Pack, Result, Role, write};
 use iced::widget::image::Handle;
-use iced::{Point, Subscription, Task, Theme, event, window};
+use iced::{Point, Subscription, Task, Theme, event, keyboard, window};
 use serde::{Deserialize, Serialize};
 
 pub use look::Surface;
@@ -37,6 +37,35 @@ pub enum Page {
     History,
     Concept,
     Settings,
+}
+
+/// The four arrows of the keyboard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+/// What can be taken back from a notice.
+#[derive(Clone, Debug)]
+pub(crate) enum Back {
+    Change(u64),
+    Removed(PathBuf),
+    /// The mixture that was made, the one that it took the place of, and the pack that was chosen.
+    Mixed {
+        made: PathBuf,
+        before: Option<PathBuf>,
+        was: PathBuf,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Notice {
+    pub words: String,
+    pub bad: bool,
+    pub back: Option<Back>,
 }
 
 #[derive(Clone, Debug)]
@@ -63,6 +92,19 @@ pub enum Message {
     Undo(u64),
     GoBefore(u64),
     Quiet,
+    /// Takes back what the notice tells.
+    Back,
+    Remove,
+    /// One pointer of the chosen pack, or the whole of it.
+    Role(Option<Role>),
+    /// The chosen pointer, taken from another pack.
+    Swap(usize),
+    Search(String),
+    Find,
+    Escape,
+    Enter,
+    Step(Way),
+    Wide(f32),
     Open(String),
     ConceptRole(Role),
     ConceptColour(&'static str, &'static str),
@@ -109,8 +151,12 @@ pub struct App {
     pub(crate) clock: u64,
     /// Behind other windows nobody looks, and nothing moves.
     front: bool,
-    /// Something that happened, whether it is bad, and the change that can be taken back from there.
-    pub(crate) notice: Option<(String, bool, Option<u64>)>,
+    pub(crate) notice: Option<Notice>,
+    pub(crate) role: Option<Role>,
+    /// The chosen pointer as it is in every pack, by the place of the pack.
+    pub(crate) alike: BTreeMap<(usize, Role), Handle>,
+    pub(crate) search: String,
+    wide: f32,
     pub(crate) concept: Concept,
     pub(crate) concept_shown: Option<Picture>,
 }
@@ -159,6 +205,10 @@ impl App {
             clock: 0,
             front: true,
             notice: None,
+            role: None,
+            alike: BTreeMap::new(),
+            search: String::new(),
+            wide: 1240.0,
             concept: Concept::sample(Role::Arrow),
             concept_shown: None,
         };
@@ -175,12 +225,21 @@ impl App {
         self.look.theme()
     }
 
+    fn tell(&mut self, words: impl Into<String>, bad: bool, back: Option<Back>) {
+        self.notice = Some(Notice {
+            words: words.into(),
+            bad,
+            back,
+        });
+    }
+
     fn fail(&mut self, error: &cursor_core::Error) {
-        self.notice = Some((self.lang.error(error), true, None));
+        self.tell(self.lang.error(error), true, None);
     }
 
     /// Looks again at the packs, the history and what the desktop has now.
     fn reload(&mut self) {
+        let chosen = self.chosen().map(|p| p.folder.clone());
         match self.library.list() {
             Ok(packs) => self.packs = packs,
             Err(e) => self.fail(&e),
@@ -213,6 +272,37 @@ impl App {
                     .unwrap_or(false)
             })
             .map(|p| p.folder.clone());
+        // The list is by name, so the chosen one may have moved.
+        self.selected = chosen.and_then(|f| self.packs.iter().position(|p| p.folder == f));
+    }
+
+    pub(crate) fn chosen(&self) -> Option<&Installed> {
+        self.selected.and_then(|i| self.packs.get(i))
+    }
+
+    /// The packs that the search lets see, by their place.
+    pub(crate) fn seen(&self) -> Vec<usize> {
+        let wanted = self.search.trim().to_lowercase();
+        let has = |v: &Option<String>| {
+            v.as_ref()
+                .is_some_and(|v| v.to_lowercase().contains(&wanted))
+        };
+        (0..self.packs.len())
+            .filter(|i| {
+                let info = &self.packs[*i].info;
+                info.name.to_lowercase().contains(&wanted)
+                    || has(&info.author)
+                    || has(&info.license)
+            })
+            .collect()
+    }
+
+    fn open_folder(&mut self, folder: Option<&Path>) {
+        let index = self
+            .packs
+            .iter()
+            .position(|p| Some(p.folder.as_path()) == folder);
+        self.select(index.or((!self.packs.is_empty()).then_some(0)));
     }
 
     fn select(&mut self, index: Option<usize>) {
@@ -299,9 +389,9 @@ impl App {
                                 self.lang.t("packs añadidos.", "packs added.")
                             )
                         };
-                        self.notice = Some((text, false, None));
+                        self.tell(text, false, None);
                     }
-                    Err(text) => self.notice = Some((text, true, None)),
+                    Err(text) => self.tell(text, true, None),
                 }
             }
             Message::Hover(on) => self.hover = on,
@@ -320,7 +410,7 @@ impl App {
             Message::Zone(role) => self.zone = role,
             Message::Moved(place) => self.place = place,
             Message::Go(page) => {
-                self.page = page;
+                (self.page, self.role) = (page, None);
                 if page == Page::Concept && self.concept_shown.is_none() {
                     self.draw_concept();
                 }
@@ -359,7 +449,7 @@ impl App {
                 if page.starts_with("https://")
                     && let Err(e) = open::that_detached(&page)
                 {
-                    self.notice = Some((e.to_string(), true, None));
+                    self.tell(e.to_string(), true, None);
                 }
             }
             Message::ConceptRole(role) => {
@@ -392,15 +482,71 @@ impl App {
             }
             Message::ConceptSaveIn(None) => {}
             Message::ConceptSaveIn(Some(folder)) => match save(&self.concept, &folder) {
-                Ok(path) => {
-                    self.notice = Some((
-                        format!("{} {}", self.lang.t("Guardado:", "Saved:"), path.display()),
-                        false,
-                        None,
-                    ))
-                }
+                Ok(path) => self.tell(
+                    format!("{} {}", self.lang.t("Guardado:", "Saved:"), path.display()),
+                    false,
+                    None,
+                ),
                 Err(e) => self.fail(&e),
             },
+            Message::Role(role) => self.look_at(role),
+            Message::Swap(from) => self.swap(from),
+            Message::Remove => self.remove(),
+            Message::Back => match self.notice.take().and_then(|n| n.back) {
+                Some(Back::Change(id)) => {
+                    let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
+                    self.went_back(result);
+                }
+                Some(Back::Removed(folder)) => {
+                    let done = self.library.restore(&folder);
+                    self.reload();
+                    self.open_folder(Some(&folder));
+                    if let Err(e) = done {
+                        self.fail(&e);
+                    }
+                }
+                Some(Back::Mixed { made, before, was }) => {
+                    let gone = self
+                        .packs
+                        .iter()
+                        .find(|p| p.folder == made)
+                        .map_or(Ok(()), |p| self.library.remove(p));
+                    let done = gone
+                        .and_then(|()| before.as_ref().map_or(Ok(()), |f| self.library.restore(f)));
+                    self.reload();
+                    self.open_folder(Some(&was));
+                    if let Err(e) = done {
+                        self.fail(&e);
+                    }
+                }
+                None => {}
+            },
+            Message::Search(words) => {
+                self.search = words;
+                let seen = self.seen();
+                if !self.selected.is_some_and(|i| seen.contains(&i))
+                    && let Some(first) = seen.first()
+                {
+                    self.select(Some(*first));
+                }
+            }
+            Message::Find => {
+                self.page = Page::Library;
+                return iced::widget::operation::focus(SEARCH);
+            }
+            Message::Escape => match (self.page, self.role) {
+                _ if self.notice.is_some() => self.notice = None,
+                (Page::Pack, Some(_)) => self.role = None,
+                (Page::Pack, None) => self.page = Page::Library,
+                (Page::Library, _) => self.search.clear(),
+                _ => self.page = Page::Library,
+            },
+            Message::Enter if self.page == Page::Library && self.selected.is_some() => {
+                self.page = Page::Pack
+            }
+            Message::Enter => {}
+            Message::Step(way) => self.step(way),
+            Message::Wide(wide) => self.wide = wide,
         }
         Task::none()
     }
@@ -432,36 +578,152 @@ impl App {
         });
         self.reload();
         match done {
-            Ok(change) => {
-                self.notice = Some((
-                    format!(
-                        "{} {}",
-                        self.lang.t("Ahora llevas", "You are wearing"),
-                        change.title
-                    ),
-                    false,
-                    Some(change.id),
-                ))
-            }
+            Ok(change) => self.tell(
+                format!(
+                    "{} {}",
+                    self.lang.t("Ahora llevas", "You are wearing"),
+                    change.title
+                ),
+                false,
+                Some(Back::Change(change.id)),
+            ),
             Err(e) => self.fail(&e),
+        }
+    }
+
+    fn look_at(&mut self, role: Option<Role>) {
+        self.role = role;
+        self.alike.clear();
+        if let Some(role) = role {
+            let pictures = self
+                .packs
+                .iter()
+                .enumerate()
+                .filter_map(|(i, p)| Some(((i, role), picture::still(&p.pointer(role)?, 48)?)));
+            self.alike = pictures.collect();
+        }
+    }
+
+    /// Out of the list, but not out of the disk: it can be put back, and the history still leads to it.
+    fn remove(&mut self) {
+        let Some(pack) = self
+            .chosen()
+            .filter(|p| Some(&p.folder) != self.worn.as_ref())
+            .cloned()
+        else {
+            return;
+        };
+        let done = self.library.remove(&pack);
+        (self.page, self.role) = (Page::Library, None);
+        self.reload();
+        self.open_folder(None);
+        match done {
+            Ok(()) => self.tell(
+                format!(
+                    "{} {}",
+                    self.lang.t("Has quitado", "You took out"),
+                    pack.info.name
+                ),
+                false,
+                Some(Back::Removed(pack.folder)),
+            ),
+            Err(e) => self.fail(&e),
+        }
+    }
+
+    /// A mixture with this pointer of another pack. Changing a mixture makes a new one that takes its place.
+    fn swap(&mut self, from: usize) {
+        let (Some(role), Some(base), Some(from)) = (
+            self.role,
+            self.chosen().cloned(),
+            self.packs.get(from).cloned(),
+        ) else {
+            return;
+        };
+        let mixture = !base.info.mixed.is_empty();
+        let name = if mixture {
+            base.info.name.clone()
+        } else {
+            self.lang.t("Mi mezcla", "My mixture").to_owned()
+        };
+        let made = match self.library.mix(&base, role, &from, &name) {
+            Ok(made) => made,
+            Err(e) => return self.fail(&e),
+        };
+        // The one that is in use has to stay where the desktop looks for it.
+        let before = (mixture
+            && made.folder != base.folder
+            && Some(&base.folder) != self.worn.as_ref()
+            && self.library.remove(&base).is_ok())
+        .then_some(base.folder.clone());
+        self.reload();
+        self.open_folder(Some(&made.folder));
+        self.look_at(Some(role));
+        let words = format!(
+            "{} {} {} {}",
+            self.lang.role(role),
+            self.lang.t("de", "from"),
+            from.info.credit(role).pack,
+            self.lang.t("en tu mezcla.", "in your mixture.")
+        );
+        let back = (made.folder != base.folder).then_some(Back::Mixed {
+            made: made.folder,
+            before,
+            was: base.folder,
+        });
+        self.tell(words, false, back);
+    }
+
+    /// Moves the choice with the arrows, by the packs or by the pointers of one.
+    fn step(&mut self, way: Way) {
+        let (count, now, tile) = match self.page {
+            Page::Library => {
+                let seen = self.seen();
+                (
+                    seen.len(),
+                    self.selected
+                        .and_then(|i| seen.iter().position(|s| *s == i)),
+                    230.0,
+                )
+            }
+            Page::Pack if !self.trying => (
+                Role::ALL.len(),
+                self.role
+                    .and_then(|r| Role::ALL.iter().position(|o| *o == r)),
+                144.0,
+            ),
+            _ => return,
+        };
+        // What is left between the side bar and the inspector.
+        let columns = ((self.wide - 550.0) / (tile + 10.0)).ceil().max(1.0) as usize;
+        let next = match (now, way) {
+            (None, _) => 0,
+            (Some(i), Way::Left) => i.saturating_sub(1),
+            (Some(i), Way::Right) => i + 1,
+            (Some(i), Way::Up) => i.checked_sub(columns).unwrap_or(i),
+            (Some(i), Way::Down) => i + columns,
+        };
+        if next >= count {
+            return;
+        }
+        if self.page == Page::Library {
+            self.select(self.seen().get(next).copied())
+        } else {
+            self.look_at(Role::ALL.get(next).copied())
         }
     }
 
     fn went_back(&mut self, result: Result<usize>) {
         self.reload();
         match result {
-            Ok(_) => {
-                self.notice = Some((
-                    self.lang
-                        .t(
-                            "Los cursores vuelven a estar como antes.",
-                            "The pointers are as they were before.",
-                        )
-                        .into(),
-                    false,
-                    None,
-                ))
-            }
+            Ok(_) => self.tell(
+                self.lang.t(
+                    "Los cursores vuelven a estar como antes.",
+                    "The pointers are as they were before.",
+                ),
+                false,
+                None,
+            ),
             Err(e) => self.fail(&e),
         }
     }
@@ -474,7 +736,15 @@ impl App {
             _ => None,
         };
         let beat = fastest.filter(|_| self.front).map(|ms| ms.max(33));
-        let drops = event::listen_with(|event, _, _| match event {
+        let drops = event::listen_with(|event, status, _| match event {
+            iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
+                if status == event::Status::Ignored =>
+            {
+                press(&key, modifiers)
+            }
+            iced::Event::Window(
+                window::Event::Opened { size, .. } | window::Event::Resized(size),
+            ) => Some(Message::Wide(size.width)),
             iced::Event::Window(window::Event::FileDropped(path)) => {
                 Some(Message::Bring(Some(path)))
             }
@@ -495,6 +765,27 @@ impl App {
     /// The last change that is still in place.
     pub(crate) fn last(&self) -> Option<&Change> {
         self.changes.iter().find(|c| c.phase == Phase::Applied)
+    }
+}
+
+pub(crate) const SEARCH: &str = "search";
+
+/// What the keyboard asks for.
+pub fn press(key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Option<Message> {
+    use keyboard::key::Named;
+    match key.as_ref() {
+        keyboard::Key::Character("f") if modifiers.command() => Some(Message::Find),
+        keyboard::Key::Character("o") if modifiers.command() => Some(Message::PickFile),
+        keyboard::Key::Named(named) => match named {
+            Named::Escape => Some(Message::Escape),
+            Named::Enter => Some(Message::Enter),
+            Named::ArrowLeft => Some(Message::Step(Way::Left)),
+            Named::ArrowRight => Some(Message::Step(Way::Right)),
+            Named::ArrowUp => Some(Message::Step(Way::Up)),
+            Named::ArrowDown => Some(Message::Step(Way::Down)),
+            _ => None,
+        },
+        _ => None,
     }
 }
 

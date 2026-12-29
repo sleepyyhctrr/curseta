@@ -6,6 +6,21 @@ use serde::Deserialize;
 
 use crate::Result;
 
+/// What a pack looks like, to find one by taste.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Style {
+    /// Plain shapes with few details.
+    Minimal,
+    /// The arrow of always.
+    Classic,
+    /// Many colours to choose, or a palette of its own.
+    Colourful,
+    Pixel,
+    /// Hands, characters and other surprises.
+    Playful,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Known {
@@ -18,6 +33,9 @@ pub struct Known {
     pub begins: Vec<String>,
     /// Something that the user should know before getting it.
     pub note: Option<String>,
+    /// Whether its author gives it ready for Windows. The others come as Linux themes, which Curseta also opens.
+    pub windows: bool,
+    pub style: Style,
 }
 
 pub fn all() -> Result<Vec<Known>> {

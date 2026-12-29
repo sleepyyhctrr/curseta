@@ -145,13 +145,7 @@ impl Library {
                 }
             }
         }
-        packs.sort_by(|a, b| {
-            a.info
-                .name
-                .to_lowercase()
-                .cmp(&b.info.name.to_lowercase())
-                .then_with(|| a.folder.cmp(&b.folder))
-        });
+        packs.sort_by_cached_key(|p| (plain(&p.info.name), p.folder.clone()));
         Ok(packs)
     }
 }
@@ -201,6 +195,21 @@ impl Installed {
         state.insert("Scheme Source".to_owned(), Value::Number(0));
         Ok(state)
     }
+}
+
+/// To sort by name as people do, without minding capitals or the accents of the languages around here.
+fn plain(name: &str) -> String {
+    name.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ä' | 'ã' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            _ => c,
+        })
+        .collect()
 }
 
 /// A name for a folder that every system accepts.
