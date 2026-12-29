@@ -299,6 +299,11 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
             "Ensayo: en este sistema todavía no se cambian los cursores.",
             "Rehearsal: on this system the pointers are not changed yet.",
         ))
+    } else if app.later {
+        Some(l.t(
+            "Se verá en los programas que abras a partir de ahora.",
+            "You will see it in the programs that you open from now on.",
+        ))
     } else if app.changes.is_empty() {
         Some(l.t(
             "Podrás volver a los de ahora.",

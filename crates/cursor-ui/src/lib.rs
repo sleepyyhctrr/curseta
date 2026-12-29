@@ -14,7 +14,7 @@ use cursor_core::catalogue::{self, Known, Style};
 use cursor_core::concept::Concept;
 use cursor_core::history::{Change, History, Phase};
 use cursor_core::library::{Installed, Library};
-use cursor_core::system::PointerSystem;
+use cursor_core::system::{PointerSystem, State};
 use cursor_core::{Pack, Result, Role, write};
 use iced::widget::image::Handle;
 use iced::{Point, Subscription, Task, Theme, event, keyboard, window};
@@ -143,7 +143,13 @@ struct Taste {
 /// Below this width there is no room for the words of the side bar.
 const NARROW: f32 = 1080.0;
 
+/// How a desktop wears a pack: the state that it needs. The flag lets it install files first.
+pub type Outfit = Box<dyn Fn(&Installed, bool) -> Result<State>>;
+
 pub struct App {
+    outfit: Outfit,
+    /// The programs that are already open keep their pointers.
+    pub(crate) later: bool,
     pub(crate) lang: Lang,
     pub(crate) surface: Surface,
     pub(crate) accent: Accent,
@@ -217,6 +223,8 @@ impl App {
             });
         let daylight = daylight().unwrap_or(false);
         let mut app = Self {
+            outfit: Box::new(|pack, _| pack.windows_state()),
+            later: false,
             lang: kept.lang,
             surface: kept.surface,
             accent: kept.accent,
@@ -269,6 +277,15 @@ impl App {
             .position(|p| Some(&p.folder) == app.worn.as_ref());
         app.select(worn.or((!app.packs.is_empty()).then_some(0)));
         Ok(app)
+    }
+
+    /// For a desktop that is not Windows. `later` is for the ones that only show it in new programs.
+    pub fn dressed_by(mut self, outfit: Outfit, later: bool) -> Self {
+        (self.outfit, self.later) = (outfit, later);
+        self.reload();
+        let worn = self.worn.clone();
+        self.open_folder(worn.as_deref());
+        self
     }
 
     pub fn theme(&self) -> Theme {
@@ -384,16 +401,19 @@ impl App {
             Ok(changes) => self.changes = changes,
             Err(e) => self.fail(&e),
         }
+        // Asked only once: on Linux, every question starts a program.
+        let mut now = None;
         self.worn = self
             .packs
             .iter()
             .find(|p| {
-                p.windows_state()
-                    .and_then(|state| {
+                (self.outfit)(p, false).is_ok_and(|state| {
+                    let now = now.get_or_insert_with(|| {
                         let names: Vec<&str> = state.keys().map(String::as_str).collect();
-                        Ok(self.system.read(&names)? == state)
-                    })
-                    .unwrap_or(false)
+                        self.system.read(&names).ok()
+                    });
+                    now.as_ref() == Some(&state)
+                })
             })
             .map(|p| p.folder.clone());
         // The list is by name, so the chosen one may have moved.
@@ -775,7 +795,7 @@ impl App {
             .duration_since(UNIX_EPOCH)
             .unwrap_or(Duration::ZERO)
             .as_secs();
-        let done = pack.windows_state().and_then(|state| {
+        let done = (self.outfit)(pack, true).and_then(|state| {
             self.history
                 .apply(self.system.as_mut(), &pack.info.name, state, now)
         });

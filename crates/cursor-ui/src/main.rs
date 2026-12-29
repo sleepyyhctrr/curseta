@@ -1,23 +1,35 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 use cursor_core::system::PointerSystem;
-use cursor_ui::{App, Lang, art, view};
+use cursor_ui::{App, Lang, Outfit, art, view};
 use iced::Size;
 
+/// The pointers of this computer, whether they are real, and how a pack is worn when it is not as in Windows.
+type Desktop = (Box<dyn PointerSystem>, bool, Option<(Outfit, bool)>);
+
 #[cfg(windows)]
-fn desktop() -> cursor_core::Result<(Box<dyn PointerSystem>, bool)> {
-    Ok((
-        Box::new(cursor_windows::WindowsPointers::of_this_user()?),
-        true,
-    ))
+fn desktop() -> cursor_core::Result<Desktop> {
+    let windows = cursor_windows::WindowsPointers::of_this_user()?;
+    Ok((Box::new(windows), true, None))
 }
-/// Until there is an adapter for the other systems, everything is a rehearsal in memory.
+#[cfg(target_os = "linux")]
+fn desktop() -> cursor_core::Result<Desktop> {
+    let Ok(linux) = cursor_linux::of_this_user() else {
+        return Ok(rehearsal());
+    };
+    let (wardrobe, later) = (linux.wardrobe(), !linux.takes_effect_now());
+    let outfit: Outfit = Box::new(move |pack, install| wardrobe.dress(pack, install));
+    Ok((Box::new(linux), true, Some((outfit, later))))
+}
+#[cfg(not(any(windows, target_os = "linux")))]
+fn desktop() -> cursor_core::Result<Desktop> {
+    Ok(rehearsal())
+}
+/// On a desktop that cannot be changed, everything happens in memory.
 #[cfg(not(windows))]
-fn desktop() -> cursor_core::Result<(Box<dyn PointerSystem>, bool)> {
-    Ok((
-        Box::new(cursor_core::system::MemorySystem::default()),
-        false,
-    ))
+fn rehearsal() -> Desktop {
+    let memory = cursor_core::system::MemorySystem::default();
+    (Box::new(memory), false, None)
 }
 
 fn start() -> Result<App, String> {
@@ -35,8 +47,12 @@ fn start() -> Result<App, String> {
     let root =
         std::path::PathBuf::from(home.ok_or("there is no folder for the data of this user")?)
             .join("Curseta");
-    let (system, real) = desktop().map_err(|e| e.to_string())?;
-    App::new(&root, system, real, Lang::of_the_system()).map_err(|e| e.to_string())
+    let (system, real, outfit) = desktop().map_err(|e| e.to_string())?;
+    let app = App::new(&root, system, real, Lang::of_the_system()).map_err(|e| e.to_string())?;
+    Ok(match outfit {
+        Some((outfit, later)) => app.dressed_by(outfit, later),
+        None => app,
+    })
 }
 
 fn main() -> std::process::ExitCode {

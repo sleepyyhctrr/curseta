@@ -666,6 +666,7 @@ name = "cursor-ui"
 version = "0.1.0"
 dependencies = [
  "cursor-core",
+ "cursor-linux",
  "cursor-windows",
  "iced",
  "iced_test",
