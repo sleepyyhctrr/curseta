@@ -233,7 +233,11 @@ fn an_unreadable_record_can_be_left_behind() {
     ));
     history.leave_blocked(&system).unwrap();
     assert_eq!(system.state, after, "only the records move");
-    history.apply(&mut system, "Two", after, 0).unwrap();
+    let second = history.apply(&mut system, "Two", after, 0).unwrap();
+    assert_eq!(
+        second.id, 2,
+        "a stale Undo must not refer to another change"
+    );
     assert_eq!(
         std::fs::read(dir.path().join("00000001.json.aside.left")).unwrap(),
         b"{"

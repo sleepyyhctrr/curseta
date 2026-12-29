@@ -20,6 +20,42 @@ fn sample() -> Pack {
 }
 
 #[test]
+fn own_details_keep_paths_credit_and_identity_and_reject_stale_edits() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = Library::open(dir.path()).unwrap();
+    let mut imported = sample();
+    imported.info.author = Some("Original author".into());
+    imported
+        .info
+        .mixed
+        .insert(Role::Arrow, imported.info.credit(Role::Arrow));
+    let source = library.add(&imported).unwrap();
+    let mut details = source.details();
+    details.author = Some("Local author".into());
+    assert!(library.edit_details(&source, details.clone()).is_err());
+    assert_eq!(library.list().unwrap(), std::slice::from_ref(&source));
+
+    let mix = library.mix(&source, Role::Arrow, &source, "Mine").unwrap();
+    let before = mix.windows_state().unwrap();
+    let original_details = mix.details();
+    details.name = "Renamed".into();
+    details.license = Some("MIT".into());
+    let saved = library.edit_details(&mix, details).unwrap();
+    assert_eq!(saved.folder, mix.folder);
+    assert_eq!(saved.windows_state().unwrap(), before);
+    assert_eq!(saved.info.mixed, mix.info.mixed);
+    assert_eq!(
+        library.mix(&source, Role::Arrow, &source, "Mine").unwrap(),
+        saved
+    );
+    assert!(matches!(
+        library.edit_details(&mix, original_details.clone()),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(library.edit_details(&saved, original_details).unwrap(), mix);
+}
+
+#[test]
 fn missing_pack_file_is_rejected_before_application() {
     let dir = tempfile::tempdir().unwrap();
     let pack = Library::open(dir.path()).unwrap().add(&sample()).unwrap();

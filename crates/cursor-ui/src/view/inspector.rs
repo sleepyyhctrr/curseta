@@ -2,12 +2,14 @@
 
 use cursor_core::library::Installed;
 use cursor_core::{Credit, Role};
-use iced::widget::{Column, column, container, image, row, rule, scrollable, text, tooltip};
+use iced::widget::{
+    Column, column, container, image, row, rule, scrollable, text, text_input, tooltip,
+};
 use iced::{Center, Fill, color};
 
 use super::animation::{Fit, preview};
 use super::focus::button;
-use super::{INSPECTOR, Piece, hint, labelled, sign, title};
+use super::{INSPECTOR, Piece, action, hint, labelled, sign, title};
 use crate::{App, Message, Page};
 
 fn quiet<'a>(app: &App, words: impl text::IntoFragment<'a>) -> text::Text<'a> {
@@ -74,20 +76,31 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
     let (l, look) = (app.lang, app.look);
     let info = &pack.info;
     let mixture = !info.mixed.is_empty();
-    let below = if mixture {
-        Some(l.t("Mezcla tuya", "A mixture of yours").to_owned())
-    } else {
-        let known: Vec<&str> = [&info.author, &info.license]
-            .into_iter()
-            .flatten()
-            .map(String::as_str)
-            .collect();
-        (!known.is_empty()).then(|| known.join(" · "))
-    };
+    let known: Vec<_> = (mixture && pack.made_here())
+        .then_some(l.t("Mezcla tuya", "A mixture of yours"))
+        .into_iter()
+        .chain(info.author.as_deref())
+        .chain(info.license.as_deref())
+        .collect();
+    let below = (!known.is_empty()).then(|| known.join(" · "));
     let head = column![title(&info.name, 16)]
         .push(below.map(|b| quiet(app, b)))
         .spacing(3);
-    let mut body = column![head, stage(app, Role::Arrow)].spacing(14);
+    let mut body = column![head].spacing(14);
+    if let Some((_, fields)) = app
+        .details
+        .as_ref()
+        .filter(|(editing, _)| editing.folder == pack.folder)
+    {
+        return body.push(details(app, fields)).into();
+    }
+    body = body.push(stage(app, Role::Arrow));
+    if pack.made_here() {
+        body = body.push(
+            action(app, '\u{E70F}', l.t("Editar datos", "Edit details"))
+                .on_press(Message::EditDetails),
+        );
+    }
     if app.page == Page::Library {
         body = body.push(
             button(
@@ -150,7 +163,8 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
             page.clone(),
         ));
     }
-    if !mixture
+    if !pack.made_here()
+        && !mixture
         && info.license.is_none()
         && let Some(known) = app.resembles(&info.name)
     {
@@ -176,6 +190,38 @@ fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
         );
     }
     body.into()
+}
+
+fn details<'a>(app: &App, fields: &[String; 3]) -> Piece<'a> {
+    let l = app.lang;
+    let valid = !fields[0].trim().is_empty();
+    let input = |i: usize, label: &'static str| {
+        let field = text_input(label, &fields[i])
+            .padding(8)
+            .size(13)
+            .style(app.look.input())
+            .on_input(move |value| Message::DetailsInput(i, value))
+            .on_submit_maybe(valid.then_some(Message::SaveDetails));
+        let field = if i == 0 {
+            field.id(crate::PACK_NAME)
+        } else {
+            field
+        };
+        column![quiet(app, label), field].spacing(4)
+    };
+    column![
+        input(0, l.t("Nombre", "Name")),
+        input(1, l.t("Autor", "Author")),
+        input(2, l.t("Licencia", "Licence")),
+        row![
+            action(app, '\u{E74E}', l.t("Guardar", "Save"))
+                .on_press_maybe(valid.then_some(Message::SaveDetails)),
+            action(app, '\u{E711}', l.t("Cancelar", "Cancel")).on_press(Message::CancelDetails),
+        ]
+        .spacing(8)
+    ]
+    .spacing(12)
+    .into()
 }
 
 fn credited(app: &App, credit: &Credit) -> String {

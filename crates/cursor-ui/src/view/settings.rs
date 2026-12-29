@@ -75,6 +75,45 @@ pub fn page(app: &App) -> Piece<'_> {
         .style(app.look.choice(false))
         .on_press(Message::CopyLicences);
     let about = column![family, licences].spacing(6);
+    let pointer: Option<Piece> = if cfg!(windows) {
+        #[cfg(windows)]
+        {
+            Some(
+                action(
+                    app,
+                    '\u{E7F4}',
+                    l.t(
+                        "Puntero del mouse en Accesibilidad",
+                        "Mouse pointer accessibility settings",
+                    ),
+                )
+                .on_press(Message::MouseAccessibility)
+                .into(),
+            )
+        }
+        #[cfg(not(windows))]
+        {
+            None
+        }
+    } else {
+        app.cursor_size.as_ref().map(|(_, size)| {
+            let current = size.as_deref().and_then(|s| s.parse().ok()).unwrap_or(0);
+            let value = match size {
+                Some(size) => format!("{size} px"),
+                None => l.t("Del sistema", "System default").to_owned(),
+            };
+            let choices = segments(
+                app,
+                current,
+                [("24", 24), ("32", 32), ("48", 48), ("64", 64)],
+                Message::CursorSize,
+            );
+            row![choices, text(value).size(12).color(app.look.muted)]
+                .align_y(Center)
+                .spacing(12)
+                .into()
+        })
+    };
     let body = column![
         group(
             l.t("Tema", "Theme"),
@@ -85,9 +124,10 @@ pub fn page(app: &App) -> Piece<'_> {
             Row::with_children(accents).spacing(6).into()
         ),
         group(l.t("Idioma", "Language"), language),
-        group(l.t("Para trastear", "To play with"), concept.into()),
-        container(about).padding(iced::padding::top(6)),
     ]
+    .push(pointer.map(|piece| group(l.t("Tamaño del cursor", "Pointer size"), piece)))
+    .push(group(l.t("Para trastear", "To play with"), concept.into()))
+    .push(container(about).padding(iced::padding::top(6)))
     .spacing(24);
     sheet(
         app,

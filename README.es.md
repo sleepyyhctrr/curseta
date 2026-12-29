@@ -22,6 +22,8 @@ Los cursores de estas imágenes son conceptos propios. **Punterola no incluye pa
 
 ## Qué funciona
 
+- Usa el ajuste de tema de cursores de Xfce cuando está disponible `xfconf-query`.
+- Cambia el tamaño del cursor con opción de deshacer en GNOME, Cinnamon, MATE y KDE. En Windows, Ajustes enlaza a Puntero del mouse y entrada táctil.
 - Abre `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` y carpetas, con `.cur`, `.ani`, `install.inf` y temas XCursor de Linux.
 - Enseña los 17 cursores con su animación, sobre oscuro, claro o cuadrícula, y dónde hacen clic.
 - Los prueba dentro de la ventana antes de tocar nada.
@@ -35,7 +37,7 @@ Los cursores de estas imágenes son conceptos propios. **Punterola no incluye pa
 - Instalador, descargas firmadas y actualizaciones.
 - Verla funcionar en más equipos. En Linux se ha probado con los programas auténticos de GNOME y KDE, pero no en un escritorio real. En Windows, no en un Windows 10 físico, ni con varias pantallas, ni con lector de pantalla.
 - XFCE y macOS. Allí la aplicación es solo un ensayo.
-- Elegir el tamaño de los cursores.
+
 - Un editor de verdad. *Conceptos* es solo una idea.
 
 ## Compilar

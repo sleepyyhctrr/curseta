@@ -78,6 +78,7 @@ pub enum Desktop {
     /// GNOME and those that keep its way: the schema of `gsettings`.
     Gsettings(&'static str),
     Kde,
+    Xfce,
     /// Any other session: the theme that libXcursor uses when nobody chooses one.
     Default,
 }
@@ -97,11 +98,10 @@ impl Desktop {
             Self::Gsettings(setting::CINNAMON)
         } else if has("MATE") {
             Self::Gsettings(setting::MATE)
+        } else if has("XFCE") || has("X-XFCE") {
+            Self::Xfce
         } else if has("GNOME") || has("Unity") || has("Budgie") || has("Pantheon") {
             Self::Gsettings(setting::GNOME)
-        } else if has("XFCE") {
-            // Its own setting wins over anything that could be written here.
-            return Err(refused("XFCE is not supported yet"));
         } else if !around.graphical {
             return Err(refused("there is no graphical desktop"));
         } else if around
@@ -139,6 +139,9 @@ impl LinuxPointers {
                 setting::kde_program(&around, "kreadconfig")?;
                 setting::kde_program(&around, "kwriteconfig")?;
             }
+            Desktop::Xfce => {
+                setting::Setting::Xfce.read(&around)?;
+            }
             Desktop::Default => themes::default_is_read(&around)?,
         }
         Ok(Self {
@@ -155,7 +158,7 @@ impl LinuxPointers {
     /// Whether what is on the screen changes now, or only programs opened from now on see it.
     pub fn takes_effect_now(&self) -> bool {
         match self.desktop {
-            Desktop::Gsettings(_) => true,
+            Desktop::Gsettings(_) | Desktop::Xfce => true,
             Desktop::Kde => program::find(&self.around, "dbus-send").is_some(),
             Desktop::Default => false,
         }
@@ -180,16 +183,48 @@ impl PointerSystem for LinuxPointers {
             .collect()
     }
 
+    fn cursor_size(&self) -> Option<(String, Option<String>)> {
+        let key = match self.desktop {
+            Desktop::Gsettings(schema) => setting::gsettings_size_name(schema),
+            Desktop::Kde => setting::KDE_SIZE_NAME.to_owned(),
+            Desktop::Xfce | Desktop::Default => return None,
+        };
+        let setting = Setting::of(&key).ok()?;
+        let value = setting.read(&self.around).ok()?;
+        if !setting.accepts(&value) {
+            return None;
+        }
+        Some((
+            key,
+            match value {
+                Value::Text(size) => Some(size),
+                _ => None,
+            },
+        ))
+    }
+
     fn valid_record_state(&self, state: &State) -> bool {
-        state.iter().all(|(name, value)| {
-            Setting::of(name).is_ok() && matches!(value, Value::Missing | Value::Text(_))
-        })
+        state
+            .iter()
+            .all(|(name, value)| Setting::of(name).is_ok_and(|setting| setting.accepts(value)))
+    }
+
+    fn matches_pack(
+        &self,
+        pack: &cursor_core::library::Installed,
+        current: &State,
+        expected: &State,
+    ) -> bool {
+        current == expected || themes::wears_legacy(&self.around, pack, current, expected)
     }
 
     fn check_resources(&self, state: &State) -> Result<()> {
         for (name, value) in state {
-            if let Value::Text(value) = value {
-                themes::check_setting(&self.around, Setting::of(name)?, value)?;
+            let setting = Setting::of(name)?;
+            if !setting.is_size()
+                && let Value::Text(value) = value
+            {
+                themes::check_setting(&self.around, setting, value)?;
             }
         }
         Ok(())
@@ -202,14 +237,15 @@ impl PointerSystem for LinuxPointers {
             .map(|(name, value)| Ok((Setting::of(name)?, value)))
             .collect::<Result<Vec<(Setting, &Value)>>>()?;
         for (setting, value) in settings {
-            self.tell_kde |= setting == Setting::Kde;
+            self.tell_kde |= matches!(setting, Setting::Kde | Setting::KdeSize);
             setting.write(&self.around, value)?;
         }
         Ok(())
     }
 
     fn announce_restoration(&mut self, state: &State) -> Result<()> {
-        self.tell_kde |= state.contains_key(setting::KDE_NAME);
+        self.tell_kde |=
+            state.contains_key(setting::KDE_NAME) || state.contains_key(setting::KDE_SIZE_NAME);
         self.announce()
     }
 

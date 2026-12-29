@@ -79,6 +79,12 @@ pub fn page(app: &App) -> Piece<'_> {
             l.t("Guardar como cursor", "Save as a pointer")
         )
         .on_press(Message::ConceptSave),
+        action(
+            app,
+            '\u{E710}',
+            l.t("Guardar en la biblioteca", "Save to library")
+        )
+        .on_press(Message::ConceptKeep),
     ]
     .spacing(18);
     let controls = container(controls).width(380);

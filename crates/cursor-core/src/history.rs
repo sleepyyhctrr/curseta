@@ -83,6 +83,13 @@ impl History {
             let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
                 continue;
             };
+            if name.ends_with(LEFT) {
+                let original = name.trim_end_matches(LEFT).trim_end_matches(ASIDE);
+                if let Some(id) = record_id(original.trim_end_matches(UNFINISHED)) {
+                    report.last_id = report.last_id.max(id);
+                }
+                continue;
+            }
             if name.ends_with(ASIDE) {
                 report.quarantined.push(path);
                 continue;
@@ -122,7 +129,7 @@ impl History {
         report.changes.sort_by_key(|c| std::cmp::Reverse(c.id));
         report.quarantined.sort();
         let latest = report.changes.first().map_or(0, |c| c.id);
-        report.last_id = latest;
+        report.last_id = report.last_id.max(latest);
         let marker = self.root.join(".active");
         if marker.symlink_metadata().is_ok() {
             let active = read_record(&marker, 32)
