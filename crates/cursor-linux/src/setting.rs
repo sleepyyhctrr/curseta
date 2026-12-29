@@ -368,7 +368,7 @@ fn xfce_value(around: &Surroundings, property: &str) -> Result<Value> {
     if !properties.lines().any(|name| name == property) {
         return Ok(Value::Missing);
     }
-    if property == XFCE_SIZE {
+    if property == XFCE_SIZE && program::find(around, "gdbus").is_some() {
         let said = xfce_dbus(around, "org.xfce.Xfconf.GetProperty", property)?;
         let size = said
             .strip_prefix("(<")
@@ -378,11 +378,16 @@ fn xfce_value(around: &Surroundings, property: &str) -> Result<Value> {
         Ok(Value::Text(size.to_string()))
     } else {
         let args = ["--channel", "xsettings", "--property", property];
-        let theme = Value::Text(program::run(around, XFCE_QUERY, &args, &[])?);
-        if !Setting::Xfce.accepts(&theme) {
-            return Err(refused("Xfce did not return a cursor theme name"));
+        let value = Value::Text(program::run(around, XFCE_QUERY, &args, &[])?);
+        let setting = if property == XFCE_SIZE {
+            Setting::XfceSize
+        } else {
+            Setting::Xfce
+        };
+        if !setting.accepts(&value) {
+            return Err(refused("Xfce did not return a cursor theme or size"));
         }
-        Ok(theme)
+        Ok(value)
     }
 }
 
@@ -407,6 +412,10 @@ fn xfce_dbus(around: &Surroundings, method: &str, property: &str) -> Result<Stri
 }
 
 fn xfce_unlocked(around: &Surroundings, property: &str) -> Result<()> {
+    // Some systems have Xfce without this tool. A locked setting then refuses the write itself.
+    if program::find(around, "gdbus").is_none() {
+        return Ok(());
+    }
     if xfce_dbus(around, "org.xfce.Xfconf.IsPropertyLocked", property)? == "(false,)" {
         Ok(())
     } else {

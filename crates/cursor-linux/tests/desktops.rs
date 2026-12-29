@@ -738,3 +738,16 @@ fn a_program_that_hangs_is_not_waited_for() {
     assert!(refusal.contains("in time"), "{refusal}");
     assert!(began.elapsed() < Duration::from_secs(5));
 }
+
+#[test]
+fn xfce_works_without_gdbus() {
+    let computer = Computer::with(&[("xfconf-query", XFCONF)]);
+    let mut system = LinuxPointers::new(computer.around("XFCE")).unwrap();
+    let (key, _) = system.cursor_size().unwrap();
+    let history = History::open(computer.path("history")).unwrap();
+    let size = State::from([(key.clone(), Value::Text("48".into()))]);
+    let change = history.apply(&mut system, "size", size, 0).unwrap();
+    assert_eq!(system.cursor_size(), Some((key, Some("48".into()))));
+    history.undo(&mut system, change.id).unwrap();
+    assert!(!computer.home().join("fake/xfce-size").exists());
+}
