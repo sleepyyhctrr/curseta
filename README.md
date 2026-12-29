@@ -16,6 +16,8 @@ Curseta puts the pointer packs you already like in one place: bring the download
 
 ![Trying the pointers inside of the window](docs/images/try-en.png)
 
+![37 open packs to discover](docs/images/discover-en.png)
+
 The pointers in these pictures are our own concepts. **Curseta does not include packs made by others**: it links to their authors and shows their licence.
 
 ## What works

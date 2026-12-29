@@ -16,6 +16,8 @@ Curseta reúne en un sitio los packs de cursores que ya te gustan: trae la desca
 
 ![Probar los cursores dentro de la ventana](docs/images/try-es.png)
 
+![37 packs abiertos por descubrir](docs/images/discover-es.png)
+
 Los cursores de estas imágenes son conceptos propios. **Curseta no incluye packs de otras personas**: enlaza a sus autores y muestra su licencia.
 
 ## Qué funciona
