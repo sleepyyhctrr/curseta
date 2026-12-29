@@ -3,10 +3,12 @@
 
 use std::path::Path;
 
+use cursor_core::catalogue::Style;
 use cursor_core::concept::Concept;
 use cursor_core::system::MemorySystem;
-use cursor_core::{Role, write};
-use cursor_ui::{App, Backdrop, Lang, Message, Page, Surface, art, view};
+use cursor_core::{Pack, PackInfo, Role, write};
+use cursor_ui::{Accent, App, Backdrop, Lang, Message, Page, Surface, art, view};
+use iced::keyboard::{Key, Modifiers, key::Named};
 use iced::{Point, Settings, Size, mouse};
 use iced_test::Simulator;
 
@@ -21,7 +23,9 @@ fn look(app: &App, size: (f32, f32)) -> Simulator<'_, Message> {
     };
     Simulator::with_size(settings, Size::new(size.0, size.1), view(app))
 }
-fn shot(app: &App, size: (f32, f32), name: &str) {
+fn shot(app: &mut App, size: (f32, f32), name: &str) {
+    // The window tells its width, and here there is no window.
+    let _ = app.update(Message::Wide(size.0));
     if let Some(folder) = std::env::var_os("CURSETA_SHOTS") {
         assert!(
             look(app, size)
@@ -40,6 +44,11 @@ fn press(app: &mut App, words: &str) {
     for m in messages {
         let _ = app.update(m);
     }
+}
+fn keep(app: &mut App, name: &str) {
+    shot(app, WIDE, name);
+    shot(app, NARROW, &format!("{name}-narrow"));
+    let _ = app.update(Message::Wide(WIDE.0));
 }
 fn sees(app: &App, words: &str) -> bool {
     look(app, WIDE).find(words).is_ok()
@@ -66,7 +75,14 @@ fn from_an_empty_window_to_wearing_a_pack_and_back() {
     )
     .unwrap();
     assert!(sees(&app, "Trae tu primer pack"));
-    shot(&app, WIDE, "empty");
+    keep(&mut app, "empty");
+    let _ = app.update(Message::Hover(true));
+    assert!(sees(&app, "Suéltalo donde quieras"));
+    keep(&mut app, "drop");
+    let _ = app.update(Message::Hover(false));
+    press(&mut app, "Historial");
+    assert!(sees(&app, "Aquí no ha pasado nada"));
+    shot(&mut app, WIDE, "history-empty");
 
     let from = temp.path().join("Conceptos ñ");
     std::fs::create_dir(&from).unwrap();
@@ -91,31 +107,35 @@ fn from_an_empty_window_to_wearing_a_pack_and_back() {
     bring(&mut app, temp.path(), &from);
     assert!(
         sees(&app, "Pack añadido.")
-            && sees(&app, "5 de 17 · 1 animado")
-            && sees(&app, "12 seguirán siendo los de Windows.")
+            && sees(
+                &app,
+                "5 cursores, 1 animado. Los otros 12 seguirán siendo los de Windows."
+            )
     );
     let _ = app.update(Message::Hotspot(true));
-    shot(&app, WIDE, "pack");
+    shot(&mut app, WIDE, "pack");
 
     press(&mut app, "Usar este pack");
     assert!(sees(&app, "Ahora llevas Conceptos ñ") && !sees(&app, "Usar este pack"));
+    assert!(sees(&app, "Volver a los de antes"));
     press(&mut app, "Historial");
     assert!(sees(&app, "Volver a antes de esto"));
-    shot(&app, WIDE, "history");
+    shot(&mut app, WIDE, "history");
     press(&mut app, "Volver a antes de esto");
     assert!(sees(&app, "Los cursores vuelven a estar como antes."));
     assert!(look(&app, WIDE).find("Volver a antes de esto").is_err());
 
     press(&mut app, "Ajustes");
     press(&mut app, "English");
-    press(&mut app, "Where to get them");
+    press(&mut app, "Discover");
     assert!(sees(&app, "Bibata"));
-    shot(&app, WIDE, "catalogue");
+    keep(&mut app, "catalogue");
+    press(&mut app, "Settings");
     press(&mut app, "Concepts");
     let _ = app.update(Message::ConceptRole(Role::Hand));
     let _ = app.update(Message::Side(96));
-    shot(&app, WIDE, "concept");
-    shot(&app, NARROW, "concept-narrow");
+    shot(&mut app, WIDE, "concept");
+    shot(&mut app, NARROW, "concept-narrow");
 
     // Saving never writes over what there was.
     let out = tempfile::tempdir().unwrap();
@@ -193,7 +213,7 @@ fn the_pointers_can_be_tried_without_touching_windows() {
     for m in said {
         let _ = app.update(m);
     }
-    shot(&app, WIDE, "try");
+    shot(&mut app, WIDE, "try");
 }
 
 #[test]
@@ -212,13 +232,163 @@ fn the_theme_and_the_language_are_remembered() {
     press(&mut app, "Ajustes");
     for surface in Surface::ALL {
         let _ = app.update(Message::Theme(surface));
-        shot(&app, WIDE, &format!("theme-{surface:?}"));
+        keep(&mut app, &format!("theme-{surface:?}"));
     }
     press(&mut app, "Arena Nirela");
     press(&mut app, "English");
     let app = open();
     assert!(sees(&app, "Bring your first pack"));
     assert_eq!(app.theme().palette().text, iced::color!(0x241F18));
+}
+
+/// Our own concepts in six colours, each one a whole pack.
+fn colours(app: &mut App, root: &Path, lang: Lang) {
+    let packs = [
+        ("Cian", "Teal", "#8AF5E6", "#12A594"),
+        ("Ámbar", "Amber", "#FFD9A0", "#F08C1E"),
+        ("Hielo", "Ice", "#C3E4FF", "#3E9BE8"),
+        ("Coral", "Coral", "#FFB9B9", "#E8505B"),
+        ("Violeta", "Violet", "#DCCBFF", "#7E57E0"),
+        ("Nieve", "Snow", "#FFFFFF", "#C9CDD6"),
+    ];
+    let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
+    for (es, en, top, bottom) in packs {
+        let pointers = Role::ALL.into_iter().map(|role| {
+            let concept = Concept {
+                fill: [top.into(), bottom.into()],
+                ..Concept::sample(role)
+            };
+            (role, concept.draw(&[32, 48, 96]).unwrap())
+        });
+        let info = PackInfo {
+            name: format!("{} {}", lang.t("Concepto", "Concept"), lang.t(es, en)),
+            author: Some("Nirela".into()),
+            license: Some("MIT".into()),
+            ..PackInfo::default()
+        };
+        library
+            .add(&Pack {
+                info,
+                pointers: pointers.collect(),
+                ..Pack::default()
+            })
+            .unwrap();
+    }
+    let _ = app.update(Message::Brought(Ok(Vec::new())));
+    let _ = app.update(Message::Quiet);
+}
+fn keys(app: &mut App, all: &[Named]) {
+    for named in all {
+        let message = cursor_ui::press(&Key::Named(*named), Modifiers::empty()).unwrap();
+        let _ = app.update(message);
+    }
+}
+
+#[test]
+fn packs_are_searched_mixed_and_taken_out_and_everything_can_be_taken_back() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap();
+    colours(&mut app, temp.path(), Lang::Es);
+    let _ = app.update(Message::Search("coral".into()));
+    assert!(sees(&app, "Concepto Coral") && look(&app, WIDE).find("Concepto Hielo").is_err());
+    let _ = app.update(Message::Search("nadie".into()));
+    assert!(sees(&app, "Ningún pack se llama así"));
+    keep(&mut app, "nothing");
+    let _ = app.update(Message::Escape);
+
+    // By name: Ámbar, Cian, Coral.
+    let _ = app.update(Message::Select(2));
+    keys(&mut app, &[Named::Enter]);
+    press(&mut app, "Enlace");
+    assert!(sees(
+        &app,
+        "Cambiarlo por el de otro pack. El original no se toca."
+    ));
+    shot(&mut app, WIDE, "mix-choose");
+    press(&mut app, "Concepto Violeta");
+    assert!(sees(&app, "Enlace de Concepto Violeta en tu mezcla."));
+    let _ = app.update(Message::Quiet);
+    keys(&mut app, &[Named::ArrowLeft]);
+    press(&mut app, "Concepto Hielo");
+    let _ = app.update(Message::Escape);
+    keys(&mut app, &[Named::Escape]);
+    assert!(
+        sees(&app, "Mezcla tuya") && sees(&app, "Con cursores de") && sees(&app, "Nirela · MIT")
+    );
+    shot(&mut app, WIDE, "mix");
+
+    press(&mut app, "\u{E74D}");
+    assert!(sees(&app, "Has quitado Mi mezcla") && look(&app, WIDE).find("Mezcla tuya").is_err());
+    press(&mut app, "Deshacer");
+    assert!(sees(&app, "Mezcla tuya"));
+
+    // The one in use cannot be taken out, not even with a message.
+    press(&mut app, "Usar este pack");
+    let _ = app.update(Message::Remove);
+    assert!(sees(&app, "Mezcla tuya"));
+    press(&mut app, "Deshacer");
+    assert!(sees(&app, "Usar este pack"));
+}
+
+#[test]
+fn undoing_a_mixture_gives_back_the_one_that_there_was() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap();
+    colours(&mut app, temp.path(), Lang::Es);
+    let count = |root: &Path| {
+        cursor_core::library::Library::open(root.join("packs"))
+            .unwrap()
+            .list()
+            .unwrap()
+    };
+    let _ = app.update(Message::Select(1));
+    let _ = app.update(Message::Go(Page::Pack));
+    press(&mut app, "Enlace");
+    press(&mut app, "Concepto Hielo");
+    let first = count(temp.path());
+    assert_eq!(first.len(), 7);
+    press(&mut app, "Concepto Violeta");
+    assert_eq!(
+        count(temp.path()).len(),
+        7,
+        "a mixture that changes is still one"
+    );
+    press(&mut app, "Deshacer");
+    assert_eq!(count(temp.path()), first);
+}
+
+/// The pictures of the website and of the README, only with our own drawings.
+#[test]
+fn pictures_for_the_web() {
+    for (lang, code) in [(Lang::Es, "es"), (Lang::En, "en")] {
+        let temp = tempfile::tempdir().unwrap();
+        let mut app = App::new(temp.path(), Box::new(MemorySystem::default()), true, lang).unwrap();
+        colours(&mut app, temp.path(), lang);
+        let _ = app.update(Message::Select(0));
+        shot(&mut app, WIDE, &format!("web-library-{code}"));
+        shot(&mut app, NARROW, &format!("web-narrow-{code}"));
+        let _ = app.update(Message::Go(Page::Pack));
+        shot(&mut app, WIDE, &format!("web-pack-{code}"));
+        press(&mut app, lang.t("Probarlos", "Try them"));
+        let _ = app.update(Message::Side(64));
+        let _ = app.update(Message::Zone(Role::Hand));
+        let _ = app.update(Message::Moved(Some(Point::new(90.0, 96.0))));
+        shot(&mut app, WIDE, &format!("web-try-{code}"));
+        let _ = app.update(Message::Go(Page::Catalogue));
+        shot(&mut app, WIDE, &format!("web-discover-{code}"));
+    }
 }
 
 /// With packs of others, which are not in the repository.
@@ -243,16 +413,165 @@ fn real_packs_fit_in_the_window() {
     }
     let _ = app.update(Message::Quiet);
     let _ = app.update(Message::Select(3));
-    shot(&app, WIDE, "library");
-    shot(&app, NARROW, "library-narrow");
+    keep(&mut app, "library");
     let _ = app.update(Message::Theme(Surface::Sand));
-    shot(&app, WIDE, "library-sand");
-    let _ = app.update(Message::Theme(Surface::Carbon));
+    keep(&mut app, "library-sand");
     let _ = app.update(Message::Go(Page::Pack));
-    shot(&app, WIDE, "real");
-    let _ = app.update(Message::Quiet);
+    let _ = app.update(Message::Language(Lang::En));
+    let _ = app.update(Message::Accent(Accent::Violet));
+    keep(&mut app, "real-sand");
+    let _ = app.update(Message::Theme(Surface::Carbon));
+    let _ = app.update(Message::Language(Lang::Es));
+    let _ = app.update(Message::Role(Some(Role::Hand)));
     let _ = app.update(Message::Backdrop(Backdrop::Checker));
     let _ = app.update(Message::Hotspot(true));
     let _ = app.update(Message::Side(64));
-    shot(&app, NARROW, "real-narrow");
+    keep(&mut app, "real");
+    let _ = app.update(Message::Wear);
+    let _ = app.update(Message::Go(Page::Library));
+    keep(&mut app, "worn");
+    let _ = app.update(Message::Accent(Accent::Coral));
+    let _ = app.update(Message::Fold);
+    shot(&mut app, WIDE, "library-coral-folded");
+}
+
+fn fresh(root: &Path) -> App {
+    App::new(root, Box::new(MemorySystem::default()), true, Lang::Es).unwrap()
+}
+
+#[test]
+fn the_accent_and_the_folded_bar_are_remembered() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = fresh(temp.path());
+    for accent in Accent::ALL {
+        let _ = app.update(Message::Accent(accent));
+        assert_eq!(app.theme().palette().primary, accent.colour(true));
+    }
+    assert!(sees(&app, "Mis packs"));
+    let fold = cursor_ui::press(&Key::Character("b".into()), Modifiers::COMMAND).unwrap();
+    let _ = app.update(fold);
+    assert!(!sees(&app, "Mis packs"));
+    let mut app = fresh(temp.path());
+    assert!(!sees(&app, "Mis packs"));
+    assert_eq!(app.theme().palette().primary, Accent::Red.colour(true));
+    let _ = app.update(Message::Fold);
+    assert!(sees(&app, "Mis packs"));
+
+    // In a narrow window it folds alone. Unfolding it there is only for now.
+    let _ = app.update(Message::Wide(NARROW.0));
+    assert!(!sees(&app, "Mis packs"));
+    let _ = app.update(Message::Fold);
+    assert!(sees(&app, "Mis packs"));
+    let _ = app.update(Message::Wide(WIDE.0));
+    assert!(sees(&app, "Mis packs"));
+    let _ = app.update(Message::Wide(NARROW.0));
+    assert!(!sees(&app, "Mis packs"));
+}
+
+#[test]
+fn settings_of_an_older_version_are_still_read() {
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::write(
+        temp.path().join("settings.json"),
+        r#"{"lang":"En","surface":"Forest"}"#,
+    )
+    .unwrap();
+    let app = fresh(temp.path());
+    assert!(sees(&app, "My packs"));
+    assert_eq!(app.theme().palette().primary, Accent::Cyan.colour(true));
+}
+
+#[test]
+fn the_theme_of_the_system_follows_its_light() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = fresh(temp.path());
+    let _ = app.update(Message::Theme(Surface::System));
+    let _ = app.update(Message::Daylight(true));
+    assert_eq!(app.theme().palette().text, iced::color!(0x19191D));
+    assert_eq!(app.theme().palette().primary, Accent::Cyan.colour(false));
+    let _ = app.update(Message::Daylight(false));
+    assert_eq!(app.theme().palette().text, iced::color!(0xF6F6F8));
+    // The others do not listen.
+    let _ = app.update(Message::Theme(Surface::Forest));
+    let before = app.theme().palette().text;
+    let _ = app.update(Message::Daylight(true));
+    assert_eq!(app.theme().palette().text, before);
+}
+
+#[test]
+fn the_catalogue_is_searched_and_filtered() {
+    let all = cursor_core::catalogue::all().unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = fresh(temp.path());
+    press(&mut app, "Descubrir");
+    let count = |app: &App, n: usize| assert!(sees(app, &n.to_string()), "{n}");
+    count(&app, all.len());
+    let _ = app.update(Message::Ready(true));
+    count(&app, all.iter().filter(|k| k.windows).count());
+    press(&mut app, "Sencillos");
+    let left = all
+        .iter()
+        .filter(|k| k.windows && k.style == Style::Minimal)
+        .count();
+    count(&app, left);
+    let _ = app.update(Message::Ready(false));
+    press(&mut app, "Todos");
+    let _ = app.update(Message::Wanted("SCHAFF".into()));
+    assert!(sees(&app, "Phinger Cursors") && !sees(&app, "Bibata"));
+    let _ = app.update(Message::Wanted("nadie".into()));
+    assert!(sees(&app, "Nada por aquí"));
+    let _ = app.update(Message::Escape);
+    count(&app, all.len());
+    let _ = app.update(Message::Theme(Surface::Alabaster));
+    keep(&mut app, "catalogue-light");
+}
+
+/// Only one pointer moves at a time, and only if somebody looks at it.
+#[test]
+fn nothing_moves_until_it_is_pointed_at() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = fresh(temp.path());
+    colours(&mut app, temp.path(), Lang::Es);
+    let _ = app.update(Message::Select(0));
+    let _ = app.update(Message::Go(Page::Pack));
+    assert_eq!(app.beat(), None);
+    let _ = app.update(Message::Over(Role::Arrow, true));
+    assert_eq!(app.beat(), None, "it is not animated");
+    // The new one speaks before the old one.
+    let _ = app.update(Message::Over(Role::Wait, true));
+    let _ = app.update(Message::Over(Role::Arrow, false));
+    assert!(app.beat().is_some_and(|ms| ms >= 66));
+    let _ = app.update(Message::Front(false));
+    assert_eq!(app.beat(), None);
+    let _ = app.update(Message::Front(true));
+    let _ = app.update(Message::Over(Role::Wait, false));
+    assert_eq!(app.beat(), None);
+    // Trying them, the one under the hand.
+    let _ = app.update(Message::Trying(true));
+    let _ = app.update(Message::Zone(Role::Wait));
+    assert_eq!(app.beat(), None);
+    let _ = app.update(Message::Moved(Some(Point::new(9.0, 9.0))));
+    assert!(app.beat().is_some());
+    let _ = app.update(Message::Left(Role::Wait));
+    assert_eq!(app.beat(), None);
+}
+
+/// Iced draws the whole window again only when its background changes, and the eye must not notice.
+#[test]
+fn words_that_change_get_a_clean_window() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap();
+    let back = |app: &App| app.theme().palette().background;
+    let before = back(&app);
+    let _ = app.update(Message::Tick(33));
+    assert_eq!(back(&app), before, "a picture that moves is drawn alone");
+    let _ = app.update(Message::Go(Page::Settings));
+    assert_ne!(back(&app), before);
+    assert_eq!(back(&app).into_rgba8(), before.into_rgba8());
 }

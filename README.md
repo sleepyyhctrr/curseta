@@ -10,28 +10,34 @@
 
 Curseta puts the pointer packs you already like in one place: bring the download, see all 17 pointers moving, try them inside of the window and wear them with one click. Free, open source and native in Rust, with no WebView, no account, no telemetry and nothing left running.
 
-![A pack in Curseta](docs/images/library.png)
+![The library of Curseta](docs/images/library-en.png)
 
-![Trying the pointers inside of the window](docs/images/try.png)
+![The 17 pointers of a pack](docs/images/pack-en.png)
+
+![Trying the pointers inside of the window](docs/images/try-en.png)
+
+![37 open packs to discover](docs/images/discover-en.png)
 
 The pointers in these pictures are our own concepts. **Curseta does not include packs made by others**: it links to their authors and shows their licence.
 
 ## What works
 
 - Opens `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` and folders, with `.cur`, `.ani`, `install.inf` and Linux XCursor themes.
-- Shows the 17 pointers of Windows with their animation, on dark, light or checker, and where they click.
+- Shows the 17 pointers with their animation, on dark, light or checker, and where they click.
 - Tries them inside of the window before touching anything.
-- Applies a pack on Windows and gives back exactly what there was, with a history.
-- Spanish and English, and the five themes of the family.
+- Takes one pointer from another pack to make your own mixture, and every author keeps the credit.
+- Applies a pack on Windows, GNOME and KDE and gives back exactly what there was, with a history. Cinnamon and MATE are written but have only been tried with simulated programs.
+- Lists 37 packs with their authors and licences, by style, to get them from their pages.
+- Six themes, eight accents, Spanish and English, the keyboard, and no processor at rest.
 
 ## What is missing
 
 - Installer, signed downloads and updates.
-- Changing the pointers on Linux and macOS. There, the application is only a rehearsal.
-- Tests on a physical Windows 10, on several screens and with a screen reader.
-- Removing a pack from the library, searching, mixing pointers of several packs.
-- An editor. The *Concepts* page is only an idea.
-- A final name. **Curseta** is provisional.
+- Seeing it work on more computers. On Linux it has been tried with the real programs of GNOME and KDE, but not yet on a real desktop. On Windows, not on a physical Windows 10, on several screens or with a screen reader.
+- XFCE and macOS. There, the application is only a rehearsal.
+- Choosing the size of the pointers.
+- A real editor. *Concepts* is only an idea.
+- A final name and logo. **Curseta** is provisional.
 
 ## Build
 
@@ -46,6 +52,7 @@ On Linux, `cargo` needs a C linker. Nothing else has to be installed to build it
 |---|---|
 | `crates/cursor-core` | Formats, packs, library, history. No interface and no calls to the system |
 | `crates/cursor-windows` | The pointers of the current user in the registry |
+| `crates/cursor-linux` | The theme of the current user in GNOME, Cinnamon, MATE, KDE and plain sessions |
 | `crates/cursor-cli` | `curseta`: inspect, import, rehearse and measure |
 | `crates/cursor-ui` | The application, in [Iced](https://iced.rs) |
 

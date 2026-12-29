@@ -39,6 +39,8 @@ pub fn read(data: &[u8]) -> Result<Pointer> {
     let len = (b.u32(4)? as usize)
         .checked_sub(4)
         .ok_or(Error::Invalid("it ends too soon"))?;
+    // Some tools declare the size of the whole file, header included. The chunks still have to fit.
+    let len = len.min(data.len().saturating_sub(12));
     let (mut header, mut rate, mut order, mut frames) = (None, None, None, None);
     let mut budget = Budget::default();
     chunks(b.slice(12, len)?, |id, body| {

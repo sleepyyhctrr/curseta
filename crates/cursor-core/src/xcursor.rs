@@ -1,6 +1,6 @@
 //! `XCursor`, the format of Linux: every frame at every size, one after the other, with premultiplied colours.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::image::{Budget, Bytes};
 use crate::{Error, Frame, Image, Pointer, Result, Step, limits};
@@ -86,4 +86,75 @@ pub fn read(data: &[u8]) -> Result<Pointer> {
     });
     let steps = steps.collect();
     Pointer::animated(frames, steps)
+}
+
+/// Writes every size of every step, with the colours premultiplied and the times in milliseconds.
+pub fn write(pointer: &Pointer) -> Result<Vec<u8>> {
+    // There is no order of frames here, so each step is written again. Steps that stay on a frame are one.
+    let mut steps: Vec<(usize, u64)> = Vec::new();
+    for step in pointer.steps() {
+        match steps.last_mut() {
+            Some((frame, jiffies)) if *frame == step.frame => *jiffies += u64::from(step.jiffies),
+            _ => steps.push((step.frame, u64::from(step.jiffies))),
+        }
+    }
+    if steps.len() > limits::FRAMES {
+        return Err(Error::TooLarge("the animation"));
+    }
+    let nominal = |i: &Image| i.width().max(i.height());
+    let images = pointer.frames().iter().flat_map(Frame::images);
+    let sizes: BTreeSet<u32> = images.map(nominal).collect();
+    let mut chunks = Vec::new();
+    let mut length = 0;
+    // The times of a size go together. A frame without it lends its closest one, or the animation would skip.
+    for &size in &sizes {
+        for &(frame, jiffies) in &steps {
+            let images = pointer.frames().get(frame);
+            let image = images
+                .and_then(|f| {
+                    let own = f.images().iter().find(|i| nominal(i) == size);
+                    own.or_else(|| f.best(size))
+                })
+                .ok_or(Error::Invalid("a step shows a frame that does not exist"))?;
+            // Rounded up, so that reading it gives the same sixtieths.
+            let delay = if steps.len() == 1 {
+                0
+            } else {
+                (jiffies.min(3600) * 1000).div_ceil(60) as u32
+            };
+            let chunk = chunk(size, image, delay);
+            length += chunk.len();
+            if length > limits::FILE {
+                return Err(Error::TooLarge("the file"));
+            }
+            chunks.push((size, chunk));
+        }
+    }
+    let mut out = b"Xcur".to_vec();
+    push(&mut out, [16, 0x0001_0000, chunks.len() as u32]);
+    let mut at = 16 + chunks.len() * 12;
+    for (size, chunk) in &chunks {
+        push(&mut out, [IMAGE, *size, at as u32]);
+        at += chunk.len();
+    }
+    for (_, chunk) in chunks {
+        out.extend(chunk);
+    }
+    Ok(out)
+}
+
+fn chunk(size: u32, image: &Image, delay: u32) -> Vec<u8> {
+    let (x, y) = image.hotspot();
+    let mut out = Vec::with_capacity(36 + image.pixels().len());
+    push(&mut out, [36, IMAGE, size, 1]);
+    push(&mut out, [image.width(), image.height(), x, y, delay]);
+    for p in image.pixels().as_chunks::<4>().0 {
+        let with = |c: u8| ((u32::from(c) * u32::from(p[3]) + 127) / 255) as u8;
+        out.extend([with(p[2]), with(p[1]), with(p[0]), p[3]]);
+    }
+    out
+}
+
+fn push<const N: usize>(out: &mut Vec<u8>, numbers: [u32; N]) {
+    out.extend(numbers.into_iter().flat_map(u32::to_le_bytes));
 }

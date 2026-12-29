@@ -19,6 +19,8 @@ pub struct Installed {
 }
 
 const CARD: &str = "pack.json";
+/// The card of a pack that was taken out. Its files stay, because the history may lead back to them.
+const OUT: &str = "removed.json";
 
 pub struct Library {
     root: PathBuf,
@@ -61,6 +63,9 @@ impl Library {
         card.folder = self
             .root
             .join(format!("{}-{hash:016x}", slug(&pack.info.name)));
+        if card.folder.join(OUT).is_file() {
+            self.restore(&card.folder)?;
+        }
         // The card goes last: a folder without it is a pack that was left in the middle.
         if card.folder.join(CARD).is_file() {
             return Ok(card);
@@ -74,6 +79,50 @@ impl Library {
         }
         write_whole(&card.folder.join(CARD), &description)?;
         Ok(card)
+    }
+
+    /// Takes a pack out of the list. It can be put back, and going back in the history to it still works.
+    pub fn remove(&self, pack: &Installed) -> Result<()> {
+        self.rename(&pack.folder, CARD, OUT)
+    }
+    /// Puts back a pack that was taken out.
+    pub fn restore(&self, folder: &Path) -> Result<()> {
+        self.rename(folder, OUT, CARD)
+    }
+    fn rename(&self, folder: &Path, from: &str, to: &str) -> Result<()> {
+        if folder.parent() != Some(self.root.as_path()) {
+            return Err(Error::Pack("it is not in this library".into()));
+        }
+        std::fs::rename(folder.join(from), folder.join(to)).map_err(Error::io(folder.join(from)))
+    }
+
+    /// A pack like `base` with one pointer of another one. The two of them stay as they were.
+    pub fn mix(
+        &self,
+        base: &Installed,
+        role: Role,
+        from: &Installed,
+        name: &str,
+    ) -> Result<Installed> {
+        let pointer = from
+            .pointer(role)
+            .ok_or_else(|| Error::Pack(format!("it has no {}", role.name())))?;
+        let mut pointers = base.pointers()?;
+        let mut mixed: BTreeMap<_, _> = pointers
+            .keys()
+            .map(|r| (*r, base.info.credit(*r)))
+            .collect();
+        mixed.insert(role, from.info.credit(role));
+        pointers.insert(role, pointer);
+        self.add(&Pack {
+            info: PackInfo {
+                name: name.to_owned(),
+                mixed,
+                ..PackInfo::default()
+            },
+            pointers,
+            ..Pack::default()
+        })
     }
 
     /// The packs that there are, by name. A folder that cannot be understood is left alone and not shown.
@@ -96,13 +145,7 @@ impl Library {
                 }
             }
         }
-        packs.sort_by(|a, b| {
-            a.info
-                .name
-                .to_lowercase()
-                .cmp(&b.info.name.to_lowercase())
-                .then_with(|| a.folder.cmp(&b.folder))
-        });
+        packs.sort_by_cached_key(|p| (plain(&p.info.name), p.folder.clone()));
         Ok(packs)
     }
 }
@@ -152,6 +195,21 @@ impl Installed {
         state.insert("Scheme Source".to_owned(), Value::Number(0));
         Ok(state)
     }
+}
+
+/// To sort by name as people do, without minding capitals or the accents of the languages around here.
+fn plain(name: &str) -> String {
+    name.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ä' | 'ã' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            _ => c,
+        })
+        .collect()
 }
 
 /// A name for a folder that every system accepts.

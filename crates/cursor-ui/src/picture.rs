@@ -3,7 +3,9 @@
 use cursor_core::{Image, Pointer};
 use iced::widget::image::Handle;
 
-pub const SIDE: u32 = 120;
+pub const SIDE: u32 = 112;
+/// Fifteen times in a second are enough to see that something turns.
+const SHORTEST: u64 = 66;
 const CORNER: f32 = 9.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +16,27 @@ pub enum Backdrop {
 }
 
 impl Backdrop {
+    /// A small piece of it, to choose it by how it looks.
+    pub fn sample(self) -> Handle {
+        const SIDE: u32 = 36;
+        let mut out = Vec::with_capacity((SIDE * SIDE * 4) as usize);
+        for y in 0..SIDE {
+            for x in 0..SIDE {
+                let middle = |v: u32| v as f32 + 0.5 - SIDE as f32 / 2.0;
+                let far = middle(x).hypot(middle(y));
+                // A thin grey edge, so that the light one is seen on the light themes and the dark one on the dark ones.
+                let [r, g, b] = if far > SIDE as f32 / 2.0 - 2.5 {
+                    [128, 128, 138]
+                } else {
+                    self.at(x + 2, y + 2)
+                };
+                let cover = (SIDE as f32 / 2.0 - far).clamp(0.0, 1.0);
+                out.extend([r, g, b, (cover * 255.0) as u8]);
+            }
+        }
+        Handle::from_rgba(SIDE, SIDE, out)
+    }
+
     fn at(self, x: u32, y: u32) -> [u8; 3] {
         match self {
             Self::Dark => [32, 32, 36],
@@ -29,6 +52,7 @@ pub struct Picture {
     pointer: Pointer,
     frames: Vec<Handle>,
     loose: Vec<(Handle, (f32, f32))>,
+    snug: Vec<Handle>,
 }
 
 impl Picture {
@@ -37,7 +61,18 @@ impl Picture {
             pointer,
             frames: Vec::new(),
             loose: Vec::new(),
+            snug: Vec::new(),
         };
+        // Large and alone, for the inspector. It does not depend on how the others are looked at.
+        let large: Vec<&Image> = picture
+            .pointer
+            .frames()
+            .iter()
+            .filter_map(|f| f.best(96))
+            .collect();
+        if let Some(square) = bounds(&large) {
+            picture.snug = large.iter().map(|i| cut(i, square)).collect();
+        }
         picture.paint(side, backdrop, hotspot);
         picture
     }
@@ -68,14 +103,21 @@ impl Picture {
             .collect();
     }
 
-    /// The shortest time that one of its frames is seen, in milliseconds. Nothing if it does not move.
-    pub fn beat(&self) -> Option<u64> {
-        self.pointer
-            .steps()
-            .iter()
-            .map(|s| u64::from(s.jiffies) * 1000 / 60)
-            .min()
-            .filter(|_| self.pointer.is_animated())
+    pub fn moves(&self) -> bool {
+        self.pointer.is_animated()
+    }
+
+    /// How long until another frame is seen, in milliseconds. Nothing if it does not move.
+    pub fn rest(&self, clock: u64) -> Option<u64> {
+        if !self.moves() {
+            return None;
+        }
+        let now = self.index(clock)?;
+        // The steps are of whole sixtieths of a second, and none is worth more than a few seconds of waiting.
+        (1..=300)
+            .map(|n| n * 1000 / 60)
+            .find(|ms| self.index(clock + ms) != Some(now))
+            .map(|ms| ms.max(SHORTEST))
     }
 
     pub fn at(&self, milliseconds: u64) -> Option<Handle> {
@@ -87,6 +129,23 @@ impl Picture {
         self.loose.get(self.index(milliseconds)?).cloned()
     }
 
+    /// The pointer alone, large and in the middle.
+    pub fn snug(&self, milliseconds: u64) -> Option<Handle> {
+        self.snug.get(self.index(milliseconds)?).cloned()
+    }
+
+    /// Its sizes and where it clicks in the largest one.
+    pub fn sizes(&self) -> Vec<u32> {
+        let mut sizes: Vec<u32> = self
+            .pointer
+            .frames()
+            .first()
+            .map(|f| f.images().iter().map(Image::width).collect())
+            .unwrap_or_default();
+        sizes.sort_unstable();
+        sizes
+    }
+
     fn index(&self, milliseconds: u64) -> Option<usize> {
         let now = self.pointer.at(milliseconds)?;
         self.pointer
@@ -96,14 +155,52 @@ impl Picture {
     }
 }
 
-/// The first moment of a pointer, alone and not larger than needed.
+/// The first moment of a pointer, without the empty space around it.
 pub fn still(pointer: &Pointer, side: u32) -> Option<Handle> {
     let image = pointer.frames().first()?.best(side)?;
-    Some(Handle::from_rgba(
-        image.width(),
-        image.height(),
-        image.pixels().to_vec(),
+    Some(cut(image, bounds(&[image])?))
+}
+
+/// The square around what is seen in some images of the same size: its corner and its side.
+fn bounds(images: &[&Image]) -> Option<(i64, i64, i64)> {
+    let (mut left, mut top, mut right, mut bottom) = (i64::MAX, i64::MAX, -1, -1);
+    for image in images {
+        for (i, pixel) in image.pixels().as_chunks::<4>().0.iter().enumerate() {
+            if pixel[3] > 24 {
+                let (x, y) = (
+                    (i as u32 % image.width()) as i64,
+                    (i as u32 / image.width()) as i64,
+                );
+                (left, top, right, bottom) = (left.min(x), top.min(y), right.max(x), bottom.max(y));
+            }
+        }
+    }
+    if right < 0 {
+        return None;
+    }
+    let side = (right - left).max(bottom - top) + 1;
+    Some((
+        left - (side - 1 - (right - left)) / 2,
+        top - (side - 1 - (bottom - top)) / 2,
+        side,
     ))
+}
+
+fn cut(image: &Image, (left, top, side): (i64, i64, i64)) -> Handle {
+    let mut out = Vec::with_capacity((side * side * 4) as usize);
+    for y in top..top + side {
+        for x in left..left + side {
+            let inside = (0..i64::from(image.width())).contains(&x)
+                && (0..i64::from(image.height())).contains(&y);
+            let at = ((y * i64::from(image.width()) + x) * 4) as usize;
+            out.extend_from_slice(if inside {
+                image.pixels().get(at..at + 4).unwrap_or(&[0; 4])
+            } else {
+                &[0; 4]
+            });
+        }
+    }
+    Handle::from_rgba(side as u32, side as u32, out)
 }
 
 fn blend(image: &Image, side: u32, backdrop: Backdrop, hotspot: bool) -> Vec<u8> {

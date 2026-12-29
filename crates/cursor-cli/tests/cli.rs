@@ -26,7 +26,7 @@ fn from_the_preset_to_the_library_and_back() {
         said(&curseta(&["concept".as_ref(), &preset, &set]))
             .lines()
             .count(),
-        5
+        17
     );
     assert!(
         said(&curseta(&["inspect".as_ref(), &set.join("Arrow.cur")]))
@@ -36,7 +36,9 @@ fn from_the_preset_to_the_library_and_back() {
         said(&curseta(&["inspect".as_ref(), &set.join("Wait.ani")]))
             .contains("one round takes 1200 ms")
     );
-    assert!(said(&curseta(&["pack".as_ref(), &set])).contains("licence: unknown\n  5 of 17 roles"));
+    assert!(
+        said(&curseta(&["pack".as_ref(), &set])).contains("licence: unknown\n  17 of 17 roles")
+    );
     assert!(said(&curseta(&["rehearse".as_ref(), &set])).ends_with("exactly as it was\n"));
     let library = temp.path().join("library");
     let kept = said(&curseta(&["import".as_ref(), &set, &library]));

@@ -13,6 +13,7 @@ pub mod history;
 mod image;
 pub mod inf;
 pub mod library;
+pub mod linux_theme;
 pub mod pack;
 pub mod role;
 pub mod system;
@@ -20,7 +21,7 @@ pub mod xcursor;
 
 pub use error::{Error, Result};
 pub use image::{Frame, Image, Pointer, Step};
-pub use pack::{Pack, PackInfo};
+pub use pack::{Credit, Pack, PackInfo};
 pub use role::Role;
 
 /// What a file or a pack may hold. A pack comes from strangers.

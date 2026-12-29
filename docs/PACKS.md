@@ -1,236 +1,74 @@
-# Catálogo y auditoría de licencias de packs de cursores para Curseta
+# Catálogo de packs de Curseta
 
-Fecha de consulta: **2026-12-29**
+Curseta no reparte ningún pack: enlaza a su autor y abre lo que el usuario descarga. La lista está en `crates/cursor-core/src/catalogue.json`, ordenada por interés para quien usa Windows.
 
-> **Nota sobre verificación:** En este entorno no se pudo descargar ni abrir directamente el texto íntegro en crudo de los archivos `LICENSE` / `COPYING` (solo se verificaron metadatos, repositorios oficiales y páginas de licencia mediante búsqueda web). Por el criterio de aceptación, cualquier pack cuyo texto íntegro de licencia no haya sido leído directamente se marca como **«sin comprobar»** y **su recomendación no puede ser «incluir»** hasta completar la lectura directa del archivo.
+Comprobado el **2026-12-29**: se abrió el archivo de la columna «Texto leído» y todas las páginas respondieron 200. Se mira la licencia general; puede haber excepciones en archivos sueltos. «GPL-3.0», «GPL-2.0», «LGPL-3.0» sin sufijo: el archivo trae el texto y no se encontró dicho si vale «or later». No es asesoría legal.
 
-## Comprobación posterior del archivo de licencia (2026-12-29)
+37 packs, 11 con versión de Windows, 2 sin licencia determinada.
 
-Abierto el archivo de la rama principal de cada repositorio en `raw.githubusercontent.com`. Identifica la licencia general; no descarta excepciones en archivos concretos. Prevalece sobre los «sin comprobar» de abajo.
+| Pack | Licencia | Texto leído | Windows |
+| :--- | :--- | :--- | :--- |
+| [Bibata](https://github.com/ful1e5/Bibata_Cursor) | GPL-3.0 | [LICENSE](https://github.com/ful1e5/Bibata_Cursor/blob/main/LICENSE) | sí |
+| [Posy's Cursor](https://www.michieldb.nl/other/cursors/) | sin determinar | [página](https://www.michieldb.nl/other/cursors/) | sí |
+| [BreezeX](https://github.com/ful1e5/BreezeX_Cursor) | GPL-3.0 | [LICENSE](https://github.com/ful1e5/BreezeX_Cursor/blob/main/LICENSE) | sí |
+| [Rosé Pine](https://github.com/rose-pine/cursors) | GPL-3.0 | [LICENSE](https://github.com/rose-pine/cursors/blob/main/LICENSE) | sí |
+| [Vimix Cursors](https://github.com/vinceliuice/Vimix-cursors) | GPL-3.0 | [LICENSE](https://github.com/vinceliuice/Vimix-cursors/blob/master/LICENSE) | sí |
+| [Capitaine Cursors](https://github.com/keeferrourke/capitaine-cursors) | LGPL-3.0-or-later | [COPYING](https://github.com/keeferrourke/capitaine-cursors/blob/master/COPYING) | sí |
+| [XCursor Pro](https://github.com/ful1e5/XCursor-pro) | GPL-3.0 | [LICENSE](https://github.com/ful1e5/XCursor-pro/blob/main/LICENSE) | sí |
+| [Nordzy Cursors](https://github.com/guillaumeboehm/Nordzy-cursors) | GPL-3.0 | [COPYING](https://github.com/guillaumeboehm/Nordzy-cursors/blob/main/COPYING) | sí |
+| [Comix Cursors for Windows](https://github.com/hervad/comix-cursors-w11-hidpi) | GPL-3.0-or-later | [COPYING](https://github.com/hervad/comix-cursors-w11-hidpi/blob/main/COPYING), [COPYING](https://gitlab.com/limitland/comixcursors/-/blob/master/COPYING) | sí |
+| [Banana](https://github.com/ful1e5/banana-cursor) | GPL-3.0 | [LICENSE](https://github.com/ful1e5/banana-cursor/blob/main/LICENSE) | sí |
+| [Notwaita](https://github.com/ful1e5/notwaita-cursor) | LGPL-3.0-or-later OR CC-BY-SA-3.0-US | [package.json](https://github.com/ful1e5/notwaita-cursor/blob/main/package.json), [COPYING](https://github.com/ful1e5/notwaita-cursor/blob/main/COPYING) | sí |
+| [Phinger Cursors](https://github.com/phisch/phinger-cursors) | CC-BY-SA-4.0 | [LICENSE](https://github.com/phisch/phinger-cursors/blob/master/LICENSE) | no |
+| [Hackneyed](https://gitlab.com/Enthymeme/hackneyed-x11-cursors) | X11 | [LICENSE](https://gitlab.com/Enthymeme/hackneyed-x11-cursors/-/blob/master/LICENSE) | no |
+| [DMZ](https://tracker.debian.org/pkg/dmz-cursor-theme) | CC-BY-SA-3.0 | [copyright](https://sources.debian.org/data/main/d/dmz-cursor-theme/0.4.5/debian/copyright) | no |
+| [Adwaita](https://gitlab.gnome.org/GNOME/adwaita-icon-theme) | LGPL-3.0 OR CC-BY-SA-3.0-US | [COPYING](https://github.com/GNOME/adwaita-icon-theme/blob/master/COPYING) | no |
+| [Breeze](https://invent.kde.org/plasma/breeze) | sin determinar | [LICENSES](https://github.com/KDE/breeze/tree/master/LICENSES) | no |
+| [Catppuccin Cursors](https://github.com/catppuccin/cursors) | GPL-2.0 | [LICENSE](https://github.com/catppuccin/cursors/blob/main/LICENSE) | no |
+| [Dracula](https://github.com/dracula/gtk) | GPL-3.0 | [LICENSE](https://github.com/dracula/gtk/blob/master/LICENSE) | no |
+| [Everforest Cursors](https://github.com/talwat/everforest-cursors) | CC-BY-SA-4.0 | [LICENSE](https://github.com/talwat/everforest-cursors/blob/master/LICENSE) | no |
+| [Kanagawa Cursors](https://github.com/kanagawa-community/cursors) | GPL-3.0 | [LICENSE](https://github.com/kanagawa-community/cursors/blob/main/LICENSE) | no |
+| [Volantes Cursors](https://github.com/varlesh/volantes-cursors) | GPL-2.0 | [LICENSE](https://github.com/varlesh/volantes-cursors/blob/master/LICENSE) | no |
+| [Layan Cursors](https://github.com/vinceliuice/Layan-cursors) | GPL-3.0 | [LICENSE](https://github.com/vinceliuice/Layan-cursors/blob/master/LICENSE) | no |
+| [Graphite Cursors](https://github.com/vinceliuice/Graphite-cursors) | GPL-3.0 | [LICENSE](https://github.com/vinceliuice/Graphite-cursors/blob/main/LICENSE) | no |
+| [Colloid Cursors](https://github.com/vinceliuice/Colloid-icon-theme/tree/main/cursors) | GPL-3.0 | [LICENSE](https://github.com/vinceliuice/Colloid-icon-theme/blob/main/cursors/LICENSE) | no |
+| [Qogir Cursors](https://github.com/vinceliuice/Qogir-icon-theme/tree/master/src/cursors) | GPL-3.0 | [LICENSE](https://github.com/vinceliuice/Qogir-icon-theme/blob/master/src/cursors/LICENSE) | no |
+| [Oreo Cursors](https://github.com/varlesh/oreo-cursors) | GPL-2.0 | [LICENSE](https://github.com/varlesh/oreo-cursors/blob/master/LICENSE) | no |
+| [Sweet Cursors](https://github.com/EliverLara/Sweet/tree/nova/kde/cursors) | GPL-3.0 | [LICENSE](https://github.com/EliverLara/Sweet/blob/nova/LICENSE) | no |
+| [Nordic Cursors](https://github.com/EliverLara/Nordic/tree/master/kde/cursors) | GPL-3.0 | [LICENSE](https://github.com/EliverLara/Nordic/blob/master/LICENSE) | no |
+| [Yaru](https://github.com/ubuntu/yaru) | CC-BY-SA-4.0 | [README.md](https://github.com/ubuntu/yaru/blob/master/README.md), [página](https://github.com/ubuntu/yaru/blob/master/icons/LICENSE_CCBYSA) | no |
+| [Oxygen](https://invent.kde.org/plasma/oxygen) | LGPL-3.0 | [LICENSE](https://invent.kde.org/plasma/oxygen/-/blob/master/cursors/LICENSE) | no |
+| [OpenZone](https://github.com/ducakar/openzone-cursors) | MIT | [COPYING](https://github.com/ducakar/openzone-cursors/blob/master/COPYING) | no |
+| [Simp1e Cursors](https://gitlab.com/cursors/simp1e) | GPL-3.0 | [LICENSE](https://gitlab.com/cursors/simp1e/-/blob/master/LICENSE) | no |
+| [Mocu](https://github.com/sevmeyer/mocu-xcursor) | CC0-1.0 | [LICENSE.txt](https://github.com/sevmeyer/mocu-xcursor/blob/main/LICENSE.txt) | no |
+| [Numix Cursor](https://github.com/numixproject/numix-cursor-theme) | GPL-3.0-or-later | [README.md](https://github.com/numixproject/numix-cursor-theme/blob/master/README.md), [LICENSE](https://github.com/numixproject/numix-cursor-theme/blob/master/LICENSE) | no |
+| [Whiteglass and Redglass](https://gitlab.freedesktop.org/xorg/data/cursors) | X11 | [COPYING](https://gitlab.freedesktop.org/xorg/data/cursors/-/blob/master/COPYING) | no |
+| [Retrosmart](https://github.com/mdomlop/retrosmart-x11-cursors) | GPL-3.0 | [COPYING](https://github.com/mdomlop/retrosmart-x11-cursors/blob/master/COPYING) | no |
+| [Xcapy](https://github.com/skippyr/xcapy) | BSD-3-Clause | [LICENSE](https://github.com/skippyr/xcapy/blob/master/LICENSE) | no |
 
-| Repositorio | Archivo | Licencia leída |
-| :--- | :--- | :--- |
-| `ful1e5/Bibata_Cursor` | `LICENSE` | GPL 3 |
-| `vinceliuice/Vimix-cursors` | `LICENSE` | GPL 3 (su README dice basarse en Capitaine) |
-| `phisch/phinger-cursors` | `LICENSE` | CC BY-SA 4.0 (el README la extiende a todos los recursos) |
-| `keeferrourke/capitaine-cursors` | `COPYING` | Aviso propio: se basa en KDE Breeze y hereda su licencia. El README dice inspirarse en macOS |
-| `guillaumeboehm/Nordzy-cursors` | `COPYING` | GPL 3 |
-| `varlesh/volantes-cursors`, `varlesh/oreo-cursors`, `catppuccin/cursors` | `LICENSE` | GPL 2 |
-| `ful1e5/Google_Cursor`, `ful1e5/apple_cursor`, `vinceliuice/WhiteSur-cursors` | `LICENSE` | GPL 3, pero imitan diseños de Google o Apple |
+## Sin licencia determinada
 
-Siguen sin comprobar: Breeze, Adwaita, Oxygen, Simp1e y Posy's Cursor.
+- **Posy's Cursor:** la página del autor no declara licencia. Un port de terceros dice CC BY-NC, pero no es el autor.
+- **Breeze:** la carpeta `LICENSES` tiene varias (GPL, BSD, MIT, CC0) y no vimos cuál cubre los dibujos.
 
-**Propuesta para la primera versión:** no incluir ningún pack dentro de la app. El catálogo muestra autor, licencia y enlace oficial; el usuario descarga el pack y lo suelta en Curseta. Así funcionan todos por igual, sin repartir obras ajenas. Incluir Bibata o Phinger de serie es posible más adelante si se cumplen sus condiciones: texto de la licencia, atribución y, en la GPL, las fuentes.
+## Descartados
 
-## Orientación técnica sobre licencias (NO es asesoría legal)
+| Pack | Motivo |
+| :--- | :--- |
+| `ful1e5/apple_cursor`, `vinceliuice/WhiteSur-cursors`, `vinceliuice/McMojave-cursors` | Imitan macOS (Apple). |
+| `yeyushengfan258/Lyra-Cursors`, `Future-cursors`, `ArcStarry-Cursors` | Su README dice inspirarse en macOS. |
+| `ful1e5/Google_Cursor`, `ful1e5/fuchsia-cursor`, `Tech-Tac/aosp-cursors` | Imitan o copian diseños de Google (Google, Fuchsia, Android). |
+| `vinceliuice/Fluent-icon-theme`, We10X, `windows-cursors-modern`, `modern_inverted_mouse_cursors`, `Modern-Cursors-v2` | Siguen el diseño de Microsoft o redibujan los cursores de Windows. |
+| `BlueArchive-Cursors`, `NieR-Cursors`, Miku, WarCraft III, `hand-of-evil` | Personajes o juegos ajenos. |
+| `ful1e5/Bibata_Extra_Cursor`, `sainnhe/capitaine-cursors` | Variantes de Bibata y Capitaine; sus nombres chocan. |
+| `0x414c/OpenZone` (port de Windows) | Archivos numerados y sin `.inf`: no se sabe qué puntero es cada uno. |
 
-Esta nota es únicamente **orientación técnica, no asesoría legal**. Distribuir un pack **GPL** (v2/v3) o **LGPL** dentro del mismo instalador que una app **MIT** exige cumplir sus obligaciones (incluir el texto de la licencia, avisos de copyright y, en GPL, ofrecer acceso al código/fuentes SVG y scripts de compilación) manteniendo los packs como archivos/componentes separados (no enlazados ni fusionados como obra derivada del binario MIT). Distribuir packs **CC BY-SA** permite redistribuir y modificar con atribución y compartiendo cualquier modificación del pack bajo la misma licencia, mientras que **CC BY-NC** prohíbe cualquier uso comercial (incluida una futura monetización o distribución comercial de la app), por lo que en una app MIT se recomienda enlazar en lugar de empaquetar.
+La licencia de un repositorio no da derechos sobre marcas ni personajes. Capitaine, Hackneyed y Retrosmart se quedan aunque sus autores hablan de inspiración en macOS (Capitaine, Retrosmart) o de un leve parecido con Windows antiguos (Hackneyed, Retrosmart). Son de dibujo propio hasta donde se ha leído, pero no se han comparado imagen a imagen: decisión revisable. Vimix, Layan, Kanagawa y Everforest parten de Capitaine o de Phinger, que a su vez se inspira en él.
 
----
+## Prueba con archivos reales
 
-## Resumen de recomendaciones
+Descargados en memoria, leídos con `curseta pack` y borrados. Se leen: Bibata (Windows y Linux), BreezeX, Banana, XCursor Pro, Notwaita, Rosé Pine, Capitaine y Comix (ports de Windows), Nordzy (Windows y Linux), Vimix, Phinger, Catppuccin, Dracula, Posy, Mocu y Sweet. Los temas Linux y los packs de Windows de 15 punteros no traen Pin ni Person.
 
-| Pack | Recomendación | Motivo principal |
-| :--- | :--- | :--- |
-| Bibata Cursor | **Enlazar** (pendiente lectura directa para *incluir*) | GPL-3.0; muy activo y multiplataforma, pero falta abrir el texto íntegro de `LICENSE`. |
-| Capitaine Cursors | **Enlazar** (pendiente lectura directa) | LGPL-3.0 con excepción para arte GUI; inspirado en macOS/Breeze; foco en XCursor. |
-| Phinger Cursors | **Enlazar** (pendiente lectura directa) | CC-BY-SA-4.0; muy cuidado, requiere atribución y ShareAlike en derivados. |
-| Breeze (KDE) | **Enlazar** (pendiente lectura directa) | LGPL (principalmente LGPL-3.0-or-later / mixto en repo); sin paquete Windows oficial estándar. |
-| Adwaita (GNOME) | **Enlazar** (pendiente lectura directa) | Dual LGPL-3.0-or-later / CC-BY-SA-3.0; orientado a GTK/Linux. |
-| Volantes Cursors | **Enlazar** (pendiente lectura directa) | GPL-2.0; foco en XCursor; puertos a Windows hechos por terceros. |
-| Vimix Cursors | **Enlazar** (pendiente lectura directa) | GPL-3.0; incluye carpeta `.windows/` y `.inf`. |
-| Nordzy Cursors | **Enlazar** (pendiente lectura directa) | GPL-3.0; fork/mantenimiento repartido (`alvatip` / `guillaumeboehm`). |
-| Catppuccin Cursors | **Enlazar** (pendiente lectura directa) | GPL-2.0 (heredada de Volantes, no MIT como otros repos de Catppuccin). |
-| Simp1e Cursors | **Enlazar** (pendiente lectura directa) | GPL-3.0-only; sin confirmación directa del archivo `LICENSE` en GitLab. |
-| Google Dot (`Google_Cursor`) | **Enlazar / precaución de marca** | GPL-3.0, pero imita el diseño/marca **Google**; riesgo de marca registrada. |
-| Posy's Cursor | **Solo enlazar / importar copia del usuario** | Gratuito pero sin licencia estándar explícita en la página original; tratado habitualmente como CC BY-NC. |
-| Oxygen (KDE) | **Enlazar** (pendiente lectura directa) | LGPL-3.0; histórico de KDE, sin paquete Windows oficial estándar. |
-| Oreo Cursors | **Enlazar** (pendiente lectura directa) | GPL-2.0; similar a Volantes. |
-| Apple Cursor (`ful1e5/apple_cursor`) | **Evitar / solo importar copia del usuario** | Aunque el repo es GPL-3.0, imita los cursores de **macOS (Apple)**; la licencia del repo no cubre derechos del diseño original. |
-| WhiteSur Cursors (`vinceliuice/WhiteSur-cursors`) | **Evitar / solo importar copia del usuario** | Aunque el repo es GPL-3.0, imita **macOS (Apple)**; riesgo de marca y diseño original ajeno. |
+Fallo corregido: los `.ani` de Vimix (y del port de OpenZone) declaran un tamaño que incluye la cabecera y se rechazaban.
 
----
-
-## Ficha detallada por pack
-
-### 1. Bibata Cursor
-- **Autor:** Abdulkaiz Khatri (`ful1e5`).
-- **URL oficial:** https://github.com/ful1e5/Bibata_Cursor (web: https://bibata.live)
-- **Licencia:** GPL-3.0 (URL del archivo: https://github.com/ful1e5/Bibata_Cursor/blob/main/LICENSE) — **sin comprobar** texto íntegro (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo GPL-3.0 (conservando licencia, copyright y acceso a fuentes).
-- **Atribución exigida:** Aviso de copyright y texto de GPL-3.0.
-- **Formatos:** Windows (`.cur`, `.ani`, `.inf` en `.zip`), Linux (`XCursor` en `.tar.xz`/`.tar.gz`), fuentes `SVG`.
-- **Estado:** Activo.
-- **Riesgo de marca/diseño:** Bajo (diseño Material original de Bibata).
-- **Recomendación:** **Enlazar** (candidato principal a **incluir** si se lee y archiva el texto exacto de `LICENSE` y se cumple GPL-3.0).
-
-### 2. Capitaine Cursors
-- **Autor:** Keefer Rourke (`keeferrourke`).
-- **URL oficial:** https://github.com/keeferrourke/capitaine-cursors
-- **Licencia:** LGPL-3.0 con aclaración/excepción para arte GUI en `COPYING` (URL: https://github.com/keeferrourke/capitaine-cursors/blob/master/COPYING) — **sin comprobar** texto íntegro (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo LGPL-3.0.
-- **Atribución exigida:** Aviso de copyright y licencia LGPL-3.0.
-- **Formatos:** `SVG` (fuentes), `XCursor` (principal), carpeta `.windows/` con `.cur` heredados.
-- **Estado:** Maduro / poco activo (última release principal `r4`).
-- **Riesgo de marca/diseño:** Medio (inspirado en macOS y KDE Breeze).
-- **Recomendación:** **Enlazar**.
-
-### 3. Phinger Cursors
-- **Autor:** Philipp Schaffrath (`phisch`).
-- **URL oficial:** https://github.com/phisch/phinger-cursors
-- **Licencia:** CC-BY-SA-4.0 (incluye el documento Figma; URL: https://creativecommons.org/licenses/by-sa/4.0/) — **sin comprobar** texto íntegro del repo (2026-12-29).
-- **Redistribuir / modificar:** Sí, con atribución y ShareAlike (derivados bajo CC-BY-SA-4.0).
-- **Atribución exigida:** Atribución obligatoria al autor y licencia.
-- **Formatos:** Diseño en Figma / `SVG`, `XCursor`; existen puertos comunitarios a `.cur`.
-- **Estado:** Activo / mantenido.
-- **Riesgo de marca/diseño:** Bajo (diseño original).
-- **Recomendación:** **Enlazar**.
-
-### 4. Breeze (KDE)
-- **Autor:** Proyecto KDE.
-- **URL oficial:** https://invent.kde.org/plasma/breeze (espejo: https://github.com/KDE/breeze)
-- **Licencia:** Principalmente LGPL-3.0-or-later / LGPL-2.1-or-later (mixto con GPL-2.0-or-later, BSD-3-Clause, CC0-1.0 en archivos del repo; revisar `COPYING`/`LICENSES/`) — **sin comprobar** texto íntegro (2026-12-29).
-- **Redistribuir / modificar:** Sí, según el archivo concreto.
-- **Atribución exigida:** Aviso de copyright KDE y licencias aplicables.
-- **Formatos:** `SVG` y `XCursor` en Linux; sin paquete `.cur`/`.inf` oficial estándar.
-- **Estado:** Muy activo.
-- **Riesgo de marca/diseño:** Bajo (cursores oficiales de escritorio libre KDE).
-- **Recomendación:** **Enlazar**.
-
-### 5. Adwaita (GNOME)
-- **Autor:** Proyecto GNOME.
-- **URL oficial:** https://gitlab.gnome.org/GNOME/adwaita-icon-theme
-- **Licencia:** Dual LGPL-3.0-or-later **o** CC-BY-SA-3.0 (`COPYING`, `COPYING_CCBYSA3`, `COPYING_LGPL`) — **sin comprobar** texto íntegro (2026-12-29).
-- **Redistribuir / modificar:** Sí, eligiendo una de las dos licencias.
-- **Atribución exigida:** Mencionar a «GNOME Project» y enlace a `https://www.gnome.org` cuando sea posible.
-- **Formatos:** `SVG` / `XCursor` en Linux; sin paquete Windows oficial estándar.
-- **Estado:** Muy activo.
-- **Riesgo de marca/diseño:** Bajo (cursores oficiales de GNOME).
-- **Recomendación:** **Enlazar**.
-
-### 6. Volantes Cursors
-- **Autor:** `varlesh`.
-- **URL oficial:** https://github.com/varlesh/volantes-cursors
-- **Licencia:** GPL-2.0 (URL del repo: https://github.com/varlesh/volantes-cursors) — **sin comprobar** texto íntegro de `LICENSE` (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo GPL-2.0.
-- **Atribución exigida:** Aviso de copyright y licencia GPL-2.0.
-- **Formatos:** `SVG` (Inkscape), `XCursor`. Versiones Windows (`.cur`/`.ani`) mantenidas por terceros.
-- **Estado:** Poco activo / estable.
-- **Riesgo de marca/diseño:** Bajo.
-- **Recomendación:** **Enlazar**.
-
-### 7. Vimix Cursors
-- **Autor:** `vinceliuice`.
-- **URL oficial:** https://github.com/vinceliuice/Vimix-cursors
-- **Licencia:** GPL-3.0 (URL del repo: https://github.com/vinceliuice/Vimix-cursors) — **sin comprobar** texto íntegro de `LICENSE` (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo GPL-3.0.
-- **Atribución exigida:** Aviso de copyright y licencia GPL-3.0.
-- **Formatos:** `SVG` (`src/`), `XCursor`, Windows (`.cur` e `install.inf` en `.windows/`).
-- **Estado:** Estable / mantenido puntualmente.
-- **Riesgo de marca/diseño:** Bajo.
-- **Recomendación:** **Enlazar** (candidato a **incluir** tras lectura directa de `LICENSE`).
-
-### 8. Nordzy Cursors
-- **Autor:** `alvatip` (continuaciones/espejos en `guillaumeboehm/Nordzy-cursors`).
-- **URL oficial:** https://github.com/alvatip/Nordzy-cursors
-- **Licencia:** GPL-3.0 — **sin comprobar** texto íntegro de `LICENSE` (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo GPL-3.0.
-- **Atribución exigida:** Aviso de copyright y licencia GPL-3.0.
-- **Formatos:** `SVG`, `XCursor` (y variantes/puertos según rama).
-- **Estado:** Moderado (forks comunitarios activos).
-- **Riesgo de marca/diseño:** Bajo (paleta Nord).
-- **Recomendación:** **Enlazar**.
-
-### 9. Catppuccin Cursors
-- **Autor:** Organización Catppuccin (derivado de Volantes Cursors).
-- **URL oficial:** https://github.com/catppuccin/cursors
-- **Licencia:** **GPL-2.0** (heredada de Volantes, *no* MIT) — **sin comprobar** texto íntegro de `LICENSE` (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo GPL-2.0.
-- **Atribución exigida:** Aviso de copyright y licencia GPL-2.0.
-- **Formatos:** `SVG` / plantillas `whiskers`, `XCursor`, `Hyprcursor`. Puertos Windows (`.cur`/`.inf`) por la comunidad (p. ej., DeviantArt).
-- **Estado:** Activo.
-- **Riesgo de marca/diseño:** Bajo.
-- **Recomendación:** **Enlazar**.
-
-### 10. Simp1e Cursors
-- **Autor:** `zoli111` / grupo `cursors`.
-- **URL oficial:** https://gitlab.com/cursors/simp1e (también referenciado en `gitlab.com/zoli111/simp1e`)
-- **Licencia:** GPL-3.0-only (según empaquetados de Alpine, Arch AUR y NixOS) — **sin comprobar** texto íntegro en el repo (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo GPL-3.0-only.
-- **Atribución exigida:** Aviso de copyright y licencia GPL-3.0.
-- **Formatos:** `SVG` / `XCursor`.
-- **Estado:** Poco activo / estable.
-- **Riesgo de marca/diseño:** Bajo.
-- **Recomendación:** **Enlazar**.
-
-### 11. Google Dot (`Google_Cursor`)
-- **Autor:** Abdulkaiz Khatri (`ful1e5`).
-- **URL oficial:** https://github.com/ful1e5/Google_Cursor
-- **Licencia:** GPL-3.0 — **sin comprobar** texto íntegro de `LICENSE` (2026-12-29).
-- **Redistribuir / modificar:** El código/tema está bajo GPL-3.0, pero la marca/estilo **Google** es ajena.
-- **Atribución exigida:** Aviso de copyright y licencia GPL-3.0.
-- **Formatos:** `SVG`, `XCursor`, Windows (`.cur`, `.inf`).
-- **Estado:** Estable / mantenido.
-- **Riesgo de marca/diseño:** **Alto** (nombre y lenguaje de diseño inspirados en **Google**).
-- **Recomendación:** **Solo enlazar** (o dejar que el usuario importe su copia). No incluir dentro de la app.
-
-### 12. Posy's Cursor
-- **Autor:** Michiel de Boer (Posy).
-- **URL oficial:** https://www.michieldb.nl/other/cursors/
-- **Licencia:** Sin archivo de licencia open-source estándar en la página original; la comunidad y derivados lo tratan habitualmente como **CC BY-NC** (uso no comercial, copyright retenido por el autor) — **sin comprobar** autorización expresa para redistribución comercial/empaquetada (2026-12-29).
-- **Redistribuir / modificar:** Solo no comercial según se suele interpretar; no seguro para empaquetar en una app MIT sin permiso escrito.
-- **Atribución exigida:** Atribución a Michiel de Boer (Posy).
-- **Formatos:** Windows (`.cur`/`.ani`/`.inf`), fuentes de diseño según paquete.
-- **Estado:** Muy popular y de referencia en Windows.
-- **Riesgo de marca/diseño:** Bajo en marca, **alto en licencia** para redistribución integrada.
-- **Recomendación:** **Solo enlazar** (o que el usuario importe su copia).
-
-### 13. Oxygen (KDE)
-- **Autor:** Proyecto KDE.
-- **URL oficial:** https://invent.kde.org/plasma/oxygen/-/blob/master/cursors/LICENSE (espejo: https://github.com/KDE/oxygen)
-- **Licencia:** LGPL-3.0 — **sin comprobar** texto íntegro (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo LGPL-3.0.
-- **Atribución exigida:** Aviso de copyright KDE y licencia LGPL-3.0.
-- **Formatos:** `SVG` y `XCursor` en Linux; sin paquete Windows oficial estándar.
-- **Estado:** En mantenimiento (tema clásico de KDE).
-- **Riesgo de marca/diseño:** Bajo.
-- **Recomendación:** **Enlazar**.
-
-### 14. Oreo Cursors
-- **Autor:** `varlesh`.
-- **URL oficial:** https://github.com/varlesh/oreo-cursors
-- **Licencia:** GPL-2.0 — **sin comprobar** texto íntegro de `LICENSE` (2026-12-29).
-- **Redistribuir / modificar:** Sí, bajo GPL-2.0.
-- **Atribución exigida:** Aviso de copyright y licencia GPL-2.0.
-- **Formatos:** `SVG`, `XCursor`.
-- **Estado:** Poco activo / estable.
-- **Riesgo de marca/diseño:** Bajo.
-- **Recomendación:** **Enlazar**.
-
----
-
-## Packs a **evitar** (imitación de macOS, marcas o personajes ajenos)
-
-> La licencia de un repositorio en GitHub (p. ej. GPL-3.0) **no** otorga derechos sobre el diseño original, logotipos, marcas registradas o personajes de terceros.
-
-### 15. Apple Cursor (`ful1e5/apple_cursor`)
-- **Autor:** Abdulkaiz Khatri (`ful1e5`).
-- **URL oficial:** https://github.com/ful1e5/apple_cursor
-- **Licencia del repo:** GPL-3.0 (URL: https://github.com/ful1e5/apple_cursor/blob/main/LICENSE) — **sin comprobar** texto íntegro (2026-12-29).
-- **Riesgo de marca/diseño:** **Muy alto** (nombre «Apple» e imitación directa de los cursores de **macOS**).
-- **Recomendación:** **Evitar** incluir o destacar; si el usuario quiere usarlo, que **importe su propia copia**.
-
-### 16. WhiteSur Cursors (`vinceliuice/WhiteSur-cursors`)
-- **Autor:** `vinceliuice`.
-- **URL oficial:** https://github.com/vinceliuice/WhiteSur-cursors
-- **Licencia del repo:** GPL-3.0 (URL: https://github.com/vinceliuice/WhiteSur-cursors/blob/master/LICENSE) — **sin comprobar** texto íntegro (2026-12-29).
-- **Riesgo de marca/diseño:** **Muy alto** (imitación de **macOS**).
-- **Recomendación:** **Evitar** incluir; solo importación local por el usuario si lo desea.
-
----
-
-## Lo que queda sin comprobar
-
-- No se pudo descargar ni abrir directamente el texto íntegro en crudo de ninguno de los archivos `LICENSE` / `COPYING` (por limitación de herramientas en este entorno, solo búsqueda web).
-- Antes de pasar cualquier candidato (**Bibata**, **Vimix**, **Phinger**, **Capitaine**, **Breeze**, **Adwaita**, **Oxygen**) a **«incluir»**, es necesario leer el archivo `LICENSE` / `COPYING` exacto de su repositorio, comprobar la versión/excepciones y guardar el aviso correspondiente en `THIRD_PARTY.md`.
-- Tampoco se pudo confirmar una licencia abierta explícita de **Posy's Cursor** en su página oficial, por lo que no debe redistribuirse sin permiso del autor.
+No sirven tal cual: la descarga de publicación de Nordic (es el tema GTK, sin cursores) y el repositorio de Xcapy (solo fuentes).

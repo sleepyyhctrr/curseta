@@ -1,11 +1,11 @@
 //! The look of the Nirela family. Cromaleta has the same surfaces, shapes and rules in `Appearance.cs` and `App.xaml`,
-//! and `brand/SUITE.md` tells them. Each application only has its own accent, and only the main action wears it.
+//! and `brand/SUITE.md` tells them. Each application only has its own accent, which the user can change.
 
-use iced::widget::{button, container, rule, slider, toggler};
+use iced::widget::{button, container, rule, scrollable, slider, text_input, toggler};
 use iced::{Background, Border, Color, Shadow, Theme, border, color, theme};
 use serde::{Deserialize, Serialize};
 
-/// The five themes of the family, with the names that they have in Cromaleta.
+/// The themes of the family, with the names that they have in Cromaleta.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Surface {
     #[default]
@@ -14,16 +14,70 @@ pub enum Surface {
     Sand,
     Indigo,
     Forest,
+    /// Light or dark, as the desktop is.
+    System,
 }
 
 impl Surface {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
+        Self::System,
         Self::Carbon,
         Self::Alabaster,
         Self::Sand,
         Self::Indigo,
         Self::Forest,
     ];
+
+    /// The theme that is really seen.
+    pub fn seen(self, daylight: bool) -> Self {
+        match self {
+            Self::System if daylight => Self::Alabaster,
+            Self::System => Self::Carbon,
+            other => other,
+        }
+    }
+}
+
+/// The seven accents of Cromaleta, and before them the one of Curseta.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Accent {
+    #[default]
+    Cyan,
+    Monochrome,
+    Blue,
+    Emerald,
+    Amber,
+    Coral,
+    Violet,
+    Red,
+}
+
+impl Accent {
+    pub const ALL: [Self; 8] = [
+        Self::Cyan,
+        Self::Monochrome,
+        Self::Blue,
+        Self::Emerald,
+        Self::Amber,
+        Self::Coral,
+        Self::Violet,
+        Self::Red,
+    ];
+
+    /// Bright on the dark themes and deep on the light ones, so that it can be read on both.
+    pub fn colour(self, dark: bool) -> Color {
+        let (on_dark, on_light) = match self {
+            Self::Cyan => (color!(0x2AD9C5), color!(0x006E65)),
+            Self::Monochrome => (color!(0xF4F4F6), color!(0x202024)),
+            Self::Blue => (color!(0x62B1FF), color!(0x0057BA)),
+            Self::Emerald => (color!(0x48DBA3), color!(0x00684A)),
+            Self::Amber => (color!(0xFFBB44), color!(0x8B4900)),
+            Self::Coral => (color!(0xFF7889), color!(0xB01943)),
+            Self::Violet => (color!(0xB7A0FF), color!(0x6334BC)),
+            Self::Red => (color!(0xFF6961), color!(0xB9211B)),
+        };
+        if dark { on_dark } else { on_light }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -40,13 +94,17 @@ pub struct Look {
     pub accent: Color,
     pub ink: Color,
     pub danger: Color,
+    /// Behind the pointers of a pack. They may be black or white, so it is in between.
+    pub stage: Color,
+    dark: bool,
 }
 
 impl Look {
-    pub fn of(surface: Surface) -> Self {
+    pub fn of(surface: Surface, accent: Accent, daylight: bool) -> Self {
+        let surface = surface.seen(daylight);
         // The order of SurfaceFor: canvas, panel, rail, card, field, line, text, muted, quiet.
         let [canvas, panel, rail, card, field, line, text, muted, quiet] = match surface {
-            Surface::Carbon => [
+            Surface::Carbon | Surface::System => [
                 color!(0x09090B),
                 color!(0x101012),
                 color!(0x000000),
@@ -102,11 +160,18 @@ impl Look {
                 color!(0x90AC9D),
             ],
         };
-        let light = matches!(surface, Surface::Alabaster | Surface::Sand);
-        let (accent, ink, danger) = if light {
-            (color!(0x006E65), Color::WHITE, color!(0xB3261E))
+        let dark = !matches!(surface, Surface::Alabaster | Surface::Sand);
+        let (ink, danger) = if dark {
+            (color!(0x101012), color!(0xFF9A9E))
         } else {
-            (color!(0x2AD9C5), color!(0x04201C), color!(0xFF9A9E))
+            (Color::WHITE, color!(0xB82944))
+        };
+        let stage = match surface {
+            Surface::Carbon | Surface::System => color!(0x6C6F79),
+            Surface::Alabaster => color!(0x898C97),
+            Surface::Sand => color!(0x968C7D),
+            Surface::Indigo => color!(0x656D91),
+            Surface::Forest => color!(0x607869),
         };
         Self {
             canvas,
@@ -118,17 +183,23 @@ impl Look {
             text,
             muted,
             quiet,
-            accent,
+            accent: accent.colour(dark),
             ink,
             danger,
+            stage,
+            dark,
         }
     }
 
-    pub fn theme(self) -> Theme {
+    pub fn theme(self, fresh: bool) -> Theme {
+        let mut background = self.rail;
+        if fresh {
+            background.b += 1e-4;
+        }
         Theme::custom(
             "Nirela",
             theme::Palette {
-                background: self.rail,
+                background,
                 text: self.text,
                 primary: self.accent,
                 success: self.accent,
@@ -138,9 +209,20 @@ impl Look {
         )
     }
 
-    /// What is chosen, always neutral: the colour is of the pictures and of the main action.
+    pub fn dark(self) -> bool {
+        self.dark
+    }
+
+    /// What is chosen, with a breath of the accent: `ActivePill` in Cromaleta. The monochrome one leaves it neutral.
     fn chosen(self) -> Color {
-        mix(self.field, self.text, 0.14)
+        mix(self.field, self.accent, if self.dark { 0.13 } else { 0.08 })
+    }
+    fn tint(self) -> Color {
+        mix(
+            self.canvas,
+            self.accent,
+            if self.dark { 0.13 } else { 0.09 },
+        )
     }
 
     /// The rounded panels that float on the rail.
@@ -157,6 +239,24 @@ impl Look {
                 round(Some(if bad { self.danger } else { self.line }), 10.0),
             )
         }
+    }
+    /// Where a file is about to fall.
+    pub fn landing(self) -> impl Fn(&Theme) -> container::Style {
+        move |_| {
+            let mut style = boxed(self.tint(), round(Some(self.accent), 20.0));
+            style.border.width = 2.0;
+            style
+        }
+    }
+    /// What is under the landing, further away.
+    pub fn veil(self) -> impl Fn(&Theme) -> container::Style {
+        move |_| boxed(self.rail.scale_alpha(0.8), round(None, 0.0))
+    }
+    pub fn stage(self, radius: f32) -> impl Fn(&Theme) -> container::Style {
+        move |_| boxed(self.stage, round(None, radius))
+    }
+    pub fn block(self, back: Color, radius: f32) -> impl Fn(&Theme) -> container::Style {
+        move |_| boxed(back, round(None, radius))
     }
     /// The groove of a segmented control.
     pub fn groove(self) -> impl Fn(&Theme) -> container::Style {
@@ -202,7 +302,7 @@ impl Look {
     /// A page of the side bar, or one of the options of a segmented control.
     pub fn choice(self, on: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
         move |_, status| match (on, over(status)) {
-            (true, _) => face(Some(self.chosen()), self.text, round(None, 8.0)),
+            (true, _) => face(Some(self.chosen()), self.accent, round(None, 8.0)),
             (false, true) => face(
                 Some(mix(self.rail, self.text, 0.07)),
                 self.text,
@@ -214,13 +314,20 @@ impl Look {
     /// A piece of the library: nothing around it until it is pointed at or chosen.
     pub fn tile(self, on: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
         move |_, status| match (on, over(status)) {
-            (true, _) => face(
-                Some(mix(self.canvas, self.text, 0.1)),
-                self.text,
-                round(Some(self.text), 10.0),
-            ),
+            (true, _) => face(Some(self.tint()), self.text, round(Some(self.accent), 10.0)),
             (false, true) => face(Some(self.card), self.text, round(Some(self.line), 10.0)),
             (false, false) => face(None, self.text, round(Some(Color::TRANSPARENT), 10.0)),
+        }
+    }
+    /// A line of a list that is a button all of it.
+    pub fn row(self) -> impl Fn(&Theme, button::Status) -> button::Style {
+        move |_, status| {
+            let back = if over(status) {
+                mix(self.card, self.text, 0.07)
+            } else {
+                self.card
+            };
+            face(Some(back), self.text, round(None, 10.0))
         }
     }
     pub fn link(self) -> impl Fn(&Theme, button::Status) -> button::Style {
@@ -232,12 +339,64 @@ impl Look {
             )
         }
     }
+    /// A colour to choose: the ring says which one it is.
+    pub fn ring(self, on: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+        move |_, status| {
+            let line = match (on, over(status)) {
+                (true, _) => self.text,
+                (false, true) => self.quiet,
+                (false, false) => Color::TRANSPARENT,
+            };
+            let mut style = face(None, self.text, round(Some(line), 99.0));
+            style.border.width = 2.0;
+            style
+        }
+    }
+    /// Thin, and without a groove.
+    pub fn scroll(self) -> impl Fn(&Theme, scrollable::Status) -> scrollable::Style {
+        move |theme, status| {
+            let mut style = scrollable::default(theme, status);
+            let held = match status {
+                scrollable::Status::Active { .. } => false,
+                scrollable::Status::Hovered {
+                    is_vertical_scrollbar_hovered: held,
+                    ..
+                }
+                | scrollable::Status::Dragged {
+                    is_vertical_scrollbar_dragged: held,
+                    ..
+                } => held,
+            };
+            style.vertical_rail.background = None;
+            style.vertical_rail.scroller.background =
+                mix(self.line, self.text, if held { 0.45 } else { 0.18 }).into();
+            style.vertical_rail.scroller.border = round(None, 3.0);
+            style
+        }
+    }
     pub fn rule(self) -> impl Fn(&Theme) -> rule::Style {
         move |_| rule::Style {
             color: self.line,
             radius: 0.0.into(),
             fill_mode: rule::FillMode::Full,
             snap: true,
+        }
+    }
+    pub fn input(self) -> impl Fn(&Theme, text_input::Status) -> text_input::Style {
+        move |_, status| text_input::Style {
+            background: self.field.into(),
+            border: round(
+                Some(if matches!(status, text_input::Status::Focused { .. }) {
+                    self.accent
+                } else {
+                    self.line
+                }),
+                9.0,
+            ),
+            icon: self.quiet,
+            placeholder: self.quiet,
+            value: self.text,
+            selection: mix(self.field, self.accent, 0.45),
         }
     }
     pub fn slider(self) -> impl Fn(&Theme, slider::Status) -> slider::Style {
@@ -259,8 +418,8 @@ impl Look {
                     | toggler::Status::Hovered { is_toggled: true }
             );
             let mut style = toggler::default(theme, status);
-            style.background = if on { self.text } else { self.line }.into();
-            style.foreground = if on { self.canvas } else { self.muted }.into();
+            style.background = if on { self.accent } else { self.line }.into();
+            style.foreground = if on { self.ink } else { self.muted }.into();
             style
         }
     }
@@ -290,10 +449,54 @@ fn face(back: Option<Color>, text: Color, border: Border) -> button::Style {
 fn over(status: button::Status) -> bool {
     matches!(status, button::Status::Hovered | button::Status::Pressed)
 }
-fn mix(a: Color, b: Color, much: f32) -> Color {
+pub fn mix(a: Color, b: Color, much: f32) -> Color {
     Color::from_rgb(
         a.r + (b.r - a.r) * much,
         a.g + (b.g - a.g) * much,
         a.b + (b.b - a.b) * much,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn light(c: Color) -> f32 {
+        let [r, g, b, _] = c.into_linear();
+        0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    fn contrast(a: Color, b: Color) -> f32 {
+        let (a, b) = (light(a), light(b));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    #[test]
+    fn every_accent_can_be_read_in_every_theme() {
+        for surface in Surface::ALL {
+            for daylight in [false, true] {
+                for accent in Accent::ALL {
+                    let look = Look::of(surface, accent, daylight);
+                    for (what, ink, back) in [
+                        ("the main action", look.ink, look.accent),
+                        ("a link", look.accent, look.canvas),
+                        ("a link of the inspector", look.accent, look.panel),
+                        ("what is chosen", look.accent, look.chosen()),
+                        ("a chosen piece", look.quiet, look.tint()),
+                    ] {
+                        let much = contrast(ink, back);
+                        assert!(much >= 4.5, "{what}: {surface:?} {accent:?} {much:.2}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn black_and_white_pointers_are_seen_on_the_stage() {
+        for surface in Surface::ALL {
+            let stage = Look::of(surface, Accent::Cyan, false).stage;
+            assert!(contrast(stage, Color::WHITE) >= 3.0, "{surface:?}");
+            assert!(contrast(stage, Color::BLACK) >= 3.0, "{surface:?}");
+        }
+    }
 }

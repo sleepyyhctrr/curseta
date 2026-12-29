@@ -4,7 +4,7 @@ use cursor_core::history::{History, Phase};
 use cursor_core::library::Library;
 use cursor_core::pack::Files;
 use cursor_core::system::{MemorySystem, PointerSystem, State, Value};
-use cursor_core::{Error, Pack, Role, inf, write};
+use cursor_core::{Error, Pack, PackInfo, Role, inf, write};
 
 fn pointer(role: Role) -> Vec<u8> {
     write(&Concept::sample(role).draw(&[32]).unwrap()).unwrap()
@@ -232,6 +232,69 @@ fn links_are_followed_only_inside_of_the_pack() {
         packs[0].pointers.keys().copied().collect::<Vec<_>>(),
         [Role::Arrow, Role::Hand]
     );
+}
+
+#[test]
+fn packs_can_be_taken_out_put_back_and_mixed_without_losing_their_authors() {
+    let temp = tempfile::tempdir().unwrap();
+    let library = Library::open(temp.path()).unwrap();
+    let bring = |name: &str, author: &str, roles: &[Role]| {
+        let info = PackInfo {
+            name: name.into(),
+            author: Some(author.into()),
+            license: Some("MIT".into()),
+            ..PackInfo::default()
+        };
+        let pointers = roles
+            .iter()
+            .map(|r| (*r, Concept::sample(*r).draw(&[32]).unwrap()))
+            .collect();
+        library
+            .add(&Pack {
+                info,
+                pointers,
+                ..Pack::default()
+            })
+            .unwrap()
+    };
+    let (ana, ben) = (
+        bring("Ana", "Ana", &[Role::Arrow, Role::Hand]),
+        bring("Ben", "Ben", &[Role::Hand, Role::Wait]),
+    );
+    let mixture = library.mix(&ana, Role::Wait, &ben, "Mi mezcla").unwrap();
+    assert_eq!(mixture.files.len(), 3);
+    assert_eq!(
+        (
+            mixture.info.credit(Role::Arrow).pack,
+            mixture.info.credit(Role::Wait).author
+        ),
+        ("Ana".into(), Some("Ben".into()))
+    );
+    // A mixture of a mixture still says who made each one.
+    let again = library
+        .mix(&mixture, Role::Hand, &ben, "Mi mezcla")
+        .unwrap();
+    assert_eq!(again.info.credit(Role::Hand).pack, "Ben");
+    assert_eq!(again.info.credit(Role::Arrow).pack, "Ana");
+    assert!(library.mix(&ana, Role::Person, &ben, "x").is_err());
+
+    library.remove(&ana).unwrap();
+    assert!(!library.list().unwrap().contains(&ana));
+    assert!(
+        ana.folder.join("Arrow.cur").is_file(),
+        "the history may lead back to it"
+    );
+    library.restore(&ana.folder).unwrap();
+    assert!(library.list().unwrap().contains(&ana));
+    library.remove(&ana).unwrap();
+    assert_eq!(
+        bring("Ana", "Ana", &[Role::Arrow, Role::Hand]),
+        ana,
+        "bringing it again puts it back"
+    );
+    assert!(library.list().unwrap().contains(&ana));
+    let other = tempfile::tempdir().unwrap();
+    assert!(Library::open(other.path()).unwrap().remove(&ana).is_err());
 }
 
 #[test]

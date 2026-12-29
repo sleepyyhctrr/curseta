@@ -1,0 +1,317 @@
+//! On the right: the chosen pack or, inside of it, the chosen pointer.
+
+use cursor_core::library::Installed;
+use cursor_core::{Credit, Role};
+use iced::widget::{
+    Column, button, column, container, image, row, rule, scrollable, text, tooltip,
+};
+use iced::{Center, Fill, color};
+
+use super::{INSPECTOR, Piece, hint, labelled, sign, title};
+use crate::{App, Message, Page};
+
+fn quiet<'a>(app: &App, words: impl text::IntoFragment<'a>) -> text::Text<'a> {
+    text(words).size(12).color(app.look.quiet)
+}
+fn stage<'a>(app: &App, role: Role) -> Piece<'a> {
+    let look = app.look;
+    let picture: Piece = match app.shown.get(&role).and_then(|p| p.snug(app.time(role))) {
+        Some(handle) => image(handle).width(84).height(84).into(),
+        None => text(app.lang.t("El de Windows", "From Windows"))
+            .size(12)
+            .color(color!(0x14181A))
+            .into(),
+    };
+    container(picture)
+        .center_x(Fill)
+        .center_y(150)
+        .style(look.stage(12.0))
+        .into()
+}
+
+pub fn panel(app: &App) -> Option<Piece<'_>> {
+    let pack = app.chosen()?;
+    let body = match app.role.filter(|_| app.page == Page::Pack && !app.trying) {
+        Some(role) => one(app, pack, role),
+        None => about(app, pack),
+    };
+    let body = column![
+        container(
+            // The bar runs along the margin, and not over what there is to see.
+            scrollable(container(body).padding(iced::padding::right(18)))
+                .direction(scrollable::Direction::Vertical(
+                    scrollable::Scrollbar::new()
+                        .width(5)
+                        .scroller_width(5)
+                        .margin(4)
+                ))
+                .height(Fill)
+                .style(app.look.scroll())
+        )
+        .padding(iced::padding::all(18).right(0))
+        .height(Fill),
+        rule::horizontal(1).style(app.look.rule()),
+        foot(app, pack)
+    ];
+    Some(
+        container(body)
+            .width(INSPECTOR)
+            .height(Fill)
+            .style(app.look.island(app.look.panel))
+            .into(),
+    )
+}
+
+/// What is known of a pack, and nothing about what is not.
+fn about<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
+    let (l, look) = (app.lang, app.look);
+    let info = &pack.info;
+    let mixture = !info.mixed.is_empty();
+    let below = if mixture {
+        Some(l.t("Mezcla tuya", "A mixture of yours").to_owned())
+    } else {
+        let known: Vec<&str> = [&info.author, &info.license]
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
+            .collect();
+        (!known.is_empty()).then(|| known.join(" · "))
+    };
+    let head = column![title(&info.name, 16)]
+        .push(below.map(|b| quiet(app, b)))
+        .spacing(3);
+    let mut body = column![head, stage(app, Role::Arrow)].spacing(14);
+    if app.page == Page::Library {
+        body = body.push(
+            button(
+                container(labelled(
+                    '\u{E7B3}',
+                    l.t("Ver y probar", "See and try them"),
+                ))
+                .center_x(Fill),
+            )
+            .width(Fill)
+            .padding(9)
+            .style(look.plain())
+            .on_press(Message::Go(Page::Pack)),
+        );
+    }
+
+    let count = pack.files.len();
+    let mut words = format!("{count} {}", l.t("cursores", "pointers"));
+    match app.shown.values().filter(|p| p.moves()).count() {
+        0 => {}
+        1 => words += l.t(", 1 animado", ", 1 animated"),
+        n => words += &format!(", {n} {}", l.t("animados", "animated")),
+    }
+    words.push('.');
+    let missing = Role::ALL.len().saturating_sub(count);
+    if missing > 0 {
+        words += &match l {
+            crate::Lang::Es => format!(" Los otros {missing} seguirán siendo los de Windows."),
+            crate::Lang::En => format!(" The other {missing} stay as in Windows."),
+        };
+    }
+    body = body.push(quiet(app, words));
+
+    if mixture {
+        // Every author keeps the credit, once each.
+        let mut sources: Vec<_> = info.mixed.values().collect();
+        sources.sort_by(|a, b| a.pack.cmp(&b.pack));
+        sources.dedup();
+        let mut list = column![quiet(app, l.t("Con cursores de", "With pointers from"))].spacing(8);
+        for credit in sources {
+            list = list.push(
+                column![
+                    text(&credit.pack).size(13),
+                    text(credited(app, credit)).size(12).color(look.muted)
+                ]
+                .spacing(1),
+            );
+        }
+        body = body.push(list);
+    }
+    let link = |words: &'static str, page: String| {
+        button(text(words).size(12))
+            .padding(0)
+            .style(look.link())
+            .on_press(Message::Open(page))
+    };
+    if let Some(page) = info.source.as_ref().filter(|s| s.starts_with("https://")) {
+        body = body.push(link(
+            l.t("Página del autor", "Page of the author"),
+            page.clone(),
+        ));
+    }
+    if !mixture
+        && info.license.is_none()
+        && let Some(known) = app.resembles(&info.name)
+    {
+        let licence = known
+            .license
+            .as_deref()
+            .unwrap_or_else(|| l.t("licencia sin comprobar", "licence not checked"));
+        let words = format!(
+            "{} {} ({}, {licence}).",
+            l.t("Por el nombre, parece", "By its name, it seems to be"),
+            known.name,
+            known.author,
+        );
+        body = body.push(
+            column![
+                quiet(app, words),
+                link(
+                    l.t("Comprobar en su página", "Check it on its page"),
+                    known.page.clone()
+                ),
+            ]
+            .spacing(4),
+        );
+    }
+    body.into()
+}
+
+fn credited(app: &App, credit: &Credit) -> String {
+    let known = |v: &Option<String>, or: &'static str| v.clone().unwrap_or_else(|| or.to_owned());
+    format!(
+        "{} · {}",
+        known(
+            &credit.author,
+            app.lang.t("autor sin indicar", "author not given")
+        ),
+        known(
+            &credit.license,
+            app.lang.t("licencia sin indicar", "licence not given")
+        )
+    )
+}
+
+/// One pointer, and the same one in the other packs.
+fn one<'a>(app: &'a App, pack: &'a Installed, role: Role) -> Piece<'a> {
+    let (l, look) = (app.lang, app.look);
+    let head = column![
+        title(l.role(role), 16),
+        text(pack.info.credit(role).pack).size(12).color(look.quiet)
+    ]
+    .spacing(2);
+    let mut body = column![head, stage(app, role)].spacing(14);
+    if let Some(picture) = app.shown.get(&role) {
+        let words = match picture.sizes().as_slice() {
+            [only] => format!("{only} px"),
+            [first, .., last] => {
+                format!("{} {first} {} {last} px", l.t("De", "From"), l.t("a", "to"))
+            }
+            [] => String::new(),
+        };
+        body = body.push(quiet(app, words));
+    }
+    let others: Vec<Piece> = app
+        .packs
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.folder != pack.folder && p.info.mixed.is_empty())
+        .filter_map(|(i, other)| {
+            let handle = app.alike.get(&(i, role))?.clone();
+            let small = container(image(handle).width(26).height(26))
+                .center(38)
+                .style(look.stage(8.0));
+            Some(
+                button(
+                    row![small, text(&other.info.name).size(13)]
+                        .spacing(10)
+                        .align_y(Center),
+                )
+                .padding(5)
+                .width(Fill)
+                .style(look.choice(false))
+                .on_press(Message::Swap(i))
+                .into(),
+            )
+        })
+        .collect();
+    let words = if others.is_empty() {
+        l.t(
+            "Cuando tengas otro pack con este cursor, podrás ponerlo aquí.",
+            "When you have another pack with this pointer, you will be able to put it here.",
+        )
+    } else {
+        l.t(
+            "Cambiarlo por el de otro pack. El original no se toca.",
+            "Take the one of another pack. The original stays as it is.",
+        )
+    };
+    body.push(text(words).size(12).color(look.muted))
+        .push(Column::with_children(others).spacing(2))
+        .into()
+}
+
+/// The button that wears the pack. For the one in use, the way back takes its place.
+fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
+    let (l, look) = (app.lang, app.look);
+    let wide = |code: char, words: &'static str| {
+        button(
+            container(
+                row![sign(code, 15), title(words, 13)]
+                    .spacing(9)
+                    .align_y(Center),
+            )
+            .center_x(Fill),
+        )
+        .width(Fill)
+        .padding(11)
+    };
+    let mut foot = Column::new().spacing(10);
+    if Some(&pack.folder) == app.worn.as_ref() {
+        let status = row![
+            sign('\u{E73E}', 13),
+            text(l.t("Lo llevas puesto", "You are wearing it")).size(13)
+        ]
+        .spacing(8)
+        .align_y(Center);
+        foot = foot
+            .push(container(status).style(move |_| container::Style {
+                text_color: Some(look.accent),
+                ..container::Style::default()
+            }))
+            .push(app.last().map(|change| {
+                wide(
+                    '\u{E7A7}',
+                    l.t("Volver a los de antes", "Go back to the previous ones"),
+                )
+                .style(look.plain())
+                .on_press(Message::Undo(change.id))
+            }));
+    } else {
+        let wear = wide('\u{E73E}', l.t("Usar este pack", "Use this pack"))
+            .style(look.main())
+            .on_press(Message::Wear);
+        let remove = button(sign('\u{E74D}', 15))
+            .padding(12)
+            .style(look.plain())
+            .on_press(Message::Remove);
+        let words = l.t("Quitar de la biblioteca", "Take out of the library");
+        let remove = hint(app, remove, words, tooltip::Position::Top);
+        foot = foot.push(row![wear, remove].spacing(8));
+    }
+    // The promise is only needed before the first time. Afterwards the way back is in sight.
+    let words = if !app.real {
+        Some(l.t(
+            "Ensayo: en este sistema todavía no se cambian los cursores.",
+            "Rehearsal: on this system the pointers are not changed yet.",
+        ))
+    } else if app.later {
+        Some(l.t(
+            "Se verá en los programas que abras a partir de ahora.",
+            "You will see it in the programs that you open from now on.",
+        ))
+    } else if app.changes.is_empty() {
+        Some(l.t(
+            "Podrás volver a los de ahora.",
+            "You can always come back to yours.",
+        ))
+    } else {
+        None
+    };
+    foot = foot.push(words.map(|w| quiet(app, w)));
+    container(foot).padding(18).into()
+}

@@ -16,6 +16,29 @@ pub struct PackInfo {
     pub license: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// In a mixture, where each pointer comes from. The credit of an author is not lost by putting two packs together.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mixed: BTreeMap<Role, Credit>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Credit {
+    pub pack: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<String>,
+}
+
+impl PackInfo {
+    /// Whose is one of its pointers.
+    pub fn credit(&self, role: Role) -> Credit {
+        self.mixed.get(&role).cloned().unwrap_or_else(|| Credit {
+            pack: self.name.clone(),
+            author: self.author.clone(),
+            license: self.license.clone(),
+        })
+    }
 }
 
 /// The pointers of a pack that can be used, and the files that could not be read.
