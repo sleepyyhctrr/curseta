@@ -264,6 +264,31 @@ impl Library {
 }
 
 impl Installed {
+    /// Reads the card of an existing pack, including a card kept for history.
+    pub fn read_saved(folder: &Path) -> Result<Self> {
+        if !folder
+            .symlink_metadata()
+            .is_ok_and(|meta| files::directory(&meta))
+        {
+            return Err(Error::MissingResource(folder.to_path_buf()));
+        }
+        let visible = folder.join(CARD);
+        let card = match files::read_limited(&visible, crate::limits::FILE as u64) {
+            Err(Error::Io { source, .. }) if source.kind() == std::io::ErrorKind::NotFound => {
+                files::read_limited(&folder.join(OUT), crate::limits::FILE as u64)?
+            }
+            result => result?,
+        };
+        let mut saved: Self = serde_json::from_slice(&card)?;
+        if saved.files.is_empty() || !saved.files.values().all(|name| normal_name(name)) {
+            return Err(Error::Pack(
+                "invalid cursor file names in the saved card".into(),
+            ));
+        }
+        saved.folder = folder.to_path_buf();
+        Ok(saved)
+    }
+
     fn file(&self, name: &str) -> Result<PathBuf> {
         let path = self.file_path(name)?;
         if !self

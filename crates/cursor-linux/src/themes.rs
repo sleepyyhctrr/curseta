@@ -146,7 +146,14 @@ impl Wardrobe {
     fn install(&self, pack: &Installed, pack_name: &str, folder: &Path) -> Result<()> {
         if is_ours(folder, pack_name) {
             pack.pointers()?;
-            return check_managed(folder, pack.files.keys().copied());
+            check_managed(folder, pack.files.keys().copied())?;
+            if marker(folder).is_some_and(|mark| mark.lines().count() == 1) {
+                cursor_core::history::write_whole(
+                    &folder.join(MARK),
+                    manifest(pack, pack_name).as_bytes(),
+                )?;
+            }
+            return Ok(());
         }
         let folders = search_path(&self.around);
         let own = (self.desktop == Desktop::Kde).then_some("breeze_cursors");
@@ -162,14 +169,7 @@ impl Wardrobe {
         let staging = cursor_core::Staging::new(&parent_folder)?;
         Theme::of(pack, parent)?.write_staged(&staging)?;
         let mark = staging.path().join(MARK);
-        let roles = pack
-            .files
-            .keys()
-            .filter(|r| !cursor_core::linux_theme::names(**r).is_empty())
-            .map(|r| r.name())
-            .collect::<Vec<_>>()
-            .join("\n");
-        std::fs::write(&mark, format!("{pack_name}\n{roles}"))
+        std::fs::write(&mark, manifest(pack, pack_name))
             .map_err(|source| Error::Io { path: mark, source })?;
         match staging.publish(folder) {
             Err(_) if is_ours(folder, pack_name) => {
@@ -178,6 +178,17 @@ impl Wardrobe {
             result => result,
         }
     }
+}
+
+fn manifest(pack: &Installed, pack_name: &str) -> String {
+    let roles = pack
+        .files
+        .keys()
+        .filter(|r| !cursor_core::linux_theme::names(**r).is_empty())
+        .map(|r| r.name())
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("{pack_name}\n{roles}")
 }
 
 fn is_ours(theme: &Path, pack_name: &str) -> bool {
@@ -229,7 +240,7 @@ pub(crate) fn check_setting(
         setting::Setting::Default => inherited(text).unwrap_or_default(),
         _ => text,
     };
-    check_themes(&search_path(around), names, 0)
+    check_themes(around, &search_path(around), names, 0)
 }
 
 fn inherited(index: &str) -> Option<&str> {
@@ -239,7 +250,12 @@ fn inherited(index: &str) -> Option<&str> {
     })
 }
 
-fn check_themes(folders: &[PathBuf], names: &str, depth: usize) -> Result<()> {
+fn check_themes(
+    around: &Surroundings,
+    folders: &[PathBuf],
+    names: &str,
+    depth: usize,
+) -> Result<()> {
     if names.trim().is_empty() {
         return Ok(());
     }
@@ -261,7 +277,7 @@ fn check_themes(folders: &[PathBuf], names: &str, depth: usize) -> Result<()> {
             .map(|folder| folder.join(name))
             .find(|path| path.is_dir());
         if let Some(theme) = theme {
-            match check_theme(folders, &theme, name, depth) {
+            match check_theme(around, folders, &theme, name, depth) {
                 Ok(()) => return Ok(()),
                 Err(problem) => error = problem,
             }
@@ -270,33 +286,40 @@ fn check_themes(folders: &[PathBuf], names: &str, depth: usize) -> Result<()> {
     Err(error)
 }
 
-fn check_theme(folders: &[PathBuf], theme: &Path, name: &str, depth: usize) -> Result<()> {
+fn check_theme(
+    around: &Surroundings,
+    folders: &[PathBuf],
+    theme: &Path,
+    name: &str,
+    depth: usize,
+) -> Result<()> {
     let cursors = theme.join("cursors");
     let index = theme.join("index.theme");
     if name.starts_with("curseta-") {
         let mark = marker(theme).ok_or_else(|| Error::MissingResource(theme.join(MARK)))?;
-        let roles = mark
-            .lines()
-            .skip(1)
+        let mut lines = mark.lines();
+        let pack_name = lines
+            .next()
+            .filter(|name| Path::new(name).file_name() == Some(std::ffi::OsStr::new(name)))
+            .ok_or_else(|| Error::MissingResource(theme.join(MARK)))?;
+        let roles = lines
             .map(Role::from_name)
             .collect::<Option<Vec<_>>>()
             .ok_or_else(|| Error::MissingResource(theme.join(MARK)))?;
         if roles.is_empty() {
-            // Old markers did not list roles. Surviving names still say which roles were present.
-            check_managed(
-                theme,
-                Role::ALL.into_iter().filter(|role| {
-                    cursor_core::linux_theme::names(*role)
-                        .iter()
-                        .any(|name| cursors.join(name).symlink_metadata().is_ok())
-                }),
-            )?;
+            // Older themes recorded only the folder name. The library still keeps removed cards.
+            let data = around
+                .data_home
+                .clone()
+                .unwrap_or_else(|| around.home.join(".local/share"));
+            let pack = Installed::read_saved(&data.join("Curseta/packs").join(pack_name))?;
+            check_managed(theme, pack.files.keys().copied())?;
         } else {
             check_managed(theme, roles.into_iter())?;
         }
         let bytes = cursor_core::read_limited(&index, 64 * 1024)?;
         return match inherited(&String::from_utf8_lossy(&bytes)) {
-            Some(parent) => check_themes(folders, parent, depth + 1),
+            Some(parent) => check_themes(around, folders, parent, depth + 1),
             None => Ok(()),
         };
     }
@@ -310,7 +333,7 @@ fn check_theme(folders: &[PathBuf], theme: &Path, name: &str, depth: usize) -> R
         .and_then(inherited)
         .filter(|parent| !parent.is_empty())
     {
-        return check_themes(folders, parent, depth + 1);
+        return check_themes(around, folders, parent, depth + 1);
     }
     Err(Error::MissingResource(cursors))
 }
