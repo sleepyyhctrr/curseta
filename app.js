@@ -48,8 +48,8 @@
       switchToLight: 'Claro',
       switchToDark: 'Oscuro',
       switchThemeAria: (next) => `Cambiar a tema ${next}`,
-      shotAltDark: 'Galería real de Punterola en tema oscuro con las 18 familias de cursores incluidas',
-      shotAltLight: 'Galería real de Punterola en tema claro con las 18 familias de cursores incluidas',
+      shotAltDark: 'Galería real de Punterola en tema oscuro con las 32 familias de cursores incluidas',
+      shotAltLight: 'Galería real de Punterola en tema claro con las 32 familias de cursores incluidas',
       shotAltTryon: 'Punterola mostrando cómo el cursor de la ventana se transforma al pasar la mano por un pack',
       variantLabel: (fam, v) => `Mostrar variante ${v} de ${fam}`,
       familiesShown: (n) => `${n} ${n === 1 ? 'familia' : 'familias'}`,
@@ -83,8 +83,8 @@
       switchToLight: 'Light',
       switchToDark: 'Dark',
       switchThemeAria: (next) => `Switch to ${next} theme`,
-      shotAltDark: 'Real Punterola gallery in dark theme showing the 18 included cursor families',
-      shotAltLight: 'Real Punterola gallery in light theme showing the 18 included cursor families',
+      shotAltDark: 'Real Punterola gallery in dark theme showing the 32 included cursor families',
+      shotAltLight: 'Real Punterola gallery in light theme showing the 32 included cursor families',
       shotAltTryon: 'Punterola showing the window pointer transforming on hover over a pack',
       variantLabel: (fam, v) => `Show ${v} variant of ${fam}`,
       familiesShown: (n) => `${n} ${n === 1 ? 'family' : 'families'}`,
@@ -426,7 +426,7 @@
     });
   }
 
-  /* Render all 18 families */
+  /* Render all 32 families */
   function renderPacksGrid() {
     if (!packsGrid) return;
     const shown =

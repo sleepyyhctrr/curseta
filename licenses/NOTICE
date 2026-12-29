@@ -334,3 +334,181 @@ Revision: v2.0.7 / 35ccfe209a808e40d6c2ca60a46cbe4faf68b690
 Sources: https://github.com/ful1e5/Bibata_Cursor/tree/35ccfe209a808e40d6c2ca60a46cbe4faf68b690
 Download: https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Original-Classic-Windows.zip
 
+Oreo Spark Blue
+Author: Alexey Varfolomeev (varlesh)
+Licence: GPL-2.0-only (licenses/oreo.txt)
+Project: https://github.com/varlesh/oreo-cursors
+Revision: 7483f2dec06ae0fce182f9e9fe96c7db23b312b5 (built release 2025.10.27)
+Sources: https://github.com/varlesh/oreo-cursors/tree/7483f2dec06ae0fce182f9e9fe96c7db23b312b5
+Download: https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz
+
+Oreo Spark Pink
+Author: Alexey Varfolomeev (varlesh)
+Licence: GPL-2.0-only (licenses/oreo.txt)
+Project: https://github.com/varlesh/oreo-cursors
+Revision: 7483f2dec06ae0fce182f9e9fe96c7db23b312b5 (built release 2025.10.27)
+Sources: https://github.com/varlesh/oreo-cursors/tree/7483f2dec06ae0fce182f9e9fe96c7db23b312b5
+Download: https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz
+
+Oreo Spark Lime
+Author: Alexey Varfolomeev (varlesh)
+Licence: GPL-2.0-only (licenses/oreo.txt)
+Project: https://github.com/varlesh/oreo-cursors
+Revision: 7483f2dec06ae0fce182f9e9fe96c7db23b312b5 (built release 2025.10.27)
+Sources: https://github.com/varlesh/oreo-cursors/tree/7483f2dec06ae0fce182f9e9fe96c7db23b312b5
+Download: https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz
+
+Oreo Spark Orange
+Author: Alexey Varfolomeev (varlesh)
+Licence: GPL-2.0-only (licenses/oreo.txt)
+Project: https://github.com/varlesh/oreo-cursors
+Revision: 7483f2dec06ae0fce182f9e9fe96c7db23b312b5 (built release 2025.10.27)
+Sources: https://github.com/varlesh/oreo-cursors/tree/7483f2dec06ae0fce182f9e9fe96c7db23b312b5
+Download: https://github.com/bonecountysheriff/oreo-cursors/releases/download/2025.10.27/install.tar.gz
+
+Notwaita Black
+Author: Abdulkaiz Khatri
+Licence: LGPL-3.0-or-later OR CC-BY-SA-3.0-US (licenses/notwaita.txt)
+Project: https://github.com/ful1e5/notwaita-cursor
+Revision: v1.0.0-alpha1 / db037306bbd731ae8d629d85a68269cc78ffd2b5
+Sources: https://github.com/ful1e5/notwaita-cursor/tree/db037306bbd731ae8d629d85a68269cc78ffd2b5
+Download: https://github.com/ful1e5/notwaita-cursor/releases/download/v1.0.0-alpha1/Notwaita-Black.tar.xz
+Upstream credits: GNOME Project, https://www.gnome.org
+
+Sweet
+Author: EliverLara
+Licence: GPL-3.0-only (licenses/sweet.txt)
+Project: https://github.com/EliverLara/Sweet/tree/nova/kde/cursors
+Revision: nova / 9d5c5e9001b1a00f717f228d1483171370002947
+Sources: https://github.com/EliverLara/Sweet/tree/9d5c5e9001b1a00f717f228d1483171370002947/kde/cursors
+Download: https://codeload.github.com/EliverLara/Sweet/tar.gz/9d5c5e9001b1a00f717f228d1483171370002947
+
+Simp1e
+Author: zoli111 and others
+Licence: GPL-3.0-only (licenses/simp1e.txt)
+Project: https://gitlab.com/cursors/simp1e
+Revision: 20250223 / f8f8f3c09dd0aa31cc9bc5499c683aad025984be (Alpine package 0_git20250312-r0)
+Sources: https://gitlab.com/cursors/simp1e/-/tree/f8f8f3c09dd0aa31cc9bc5499c683aad025984be
+Download: https://dl-cdn.alpinelinux.org/alpine/edge/testing/x86_64/simp1e-cursors-0_git20250312-r0.apk
+
+Hackneyed
+Author: Richard Ferreira
+Licence: X11 (licenses/hackneyed.txt)
+Project: https://gitlab.com/Enthymeme/hackneyed-x11-cursors
+Revision: 0.9.3 / 6cb96737d5566e36fadf4526fb374778cbb114c7
+Sources: https://gitlab.com/Enthymeme/hackneyed-x11-cursors/-/tree/6cb96737d5566e36fadf4526fb374778cbb114c7
+Download: https://gitlab.com/-/project/6703061/uploads/1947bc32837caa903cfabf16c80971d7/Hackneyed-0.9.3-right-handed.tar.bz2
+
+DMZ White
+Author: Novell
+Licence: CC-BY-SA-3.0 (licenses/dmz.txt)
+Project: https://tracker.debian.org/pkg/dmz-cursor-theme
+Revision: Debian package dmz-cursor-theme 0.4.5.3
+Sources: https://sources.debian.org/src/dmz-cursor-theme/0.4.5.3/
+Download: https://snapshot.debian.org/archive/debian/20250908T144407Z/pool/main/d/dmz-cursor-theme/dmz-cursor-theme_0.4.5.3_all.deb
+
+DMZ Black
+Author: Novell
+Licence: CC-BY-SA-3.0 (licenses/dmz.txt)
+Project: https://tracker.debian.org/pkg/dmz-cursor-theme
+Revision: Debian package dmz-cursor-theme 0.4.5.3
+Sources: https://sources.debian.org/src/dmz-cursor-theme/0.4.5.3/
+Download: https://snapshot.debian.org/archive/debian/20250908T144407Z/pool/main/d/dmz-cursor-theme/dmz-cursor-theme_0.4.5.3_all.deb
+
+Adwaita
+Author: GNOME Project
+Licence: LGPL-3.0-only OR CC-BY-SA-3.0-US (licenses/adwaita.txt)
+Project: https://gitlab.gnome.org/GNOME/adwaita-icon-theme
+Revision: 51.0 / 70ecd52fbe844304ed4f845a04a1757fa6284884 (Debian package 51.0-1)
+Sources: https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/70ecd52fbe844304ed4f845a04a1757fa6284884
+Download: https://snapshot.debian.org/archive/debian/20260917T202223Z/pool/main/a/adwaita-icon-theme/adwaita-icon-theme_51.0-1_all.deb
+
+Yaru
+Author: Ubuntu
+Licence: CC-BY-SA-4.0 (licenses/yaru.txt)
+Project: https://github.com/ubuntu/yaru
+Revision: Debian package yaru-theme-icon 25.10.3-3
+Sources: https://github.com/ubuntu/yaru/tree/8a124740511526233da6e53cae563ed686a9fee6
+Download: https://snapshot.debian.org/archive/debian/20251125T023458Z/pool/main/y/yaru-theme/yaru-theme-icon_25.10.3-3_all.deb
+
+Colloid Dark
+Author: Vince Liuice
+Licence: GPL-3.0-only (licenses/colloid.txt)
+Project: https://github.com/vinceliuice/Colloid-icon-theme/tree/main/cursors
+Revision: d8bfd7339e3ab97a0c08b3e373a895119cc78ca8
+Sources: https://github.com/vinceliuice/Colloid-icon-theme/tree/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8/cursors
+Download: https://codeload.github.com/vinceliuice/Colloid-icon-theme/tar.gz/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8
+
+Colloid White
+Author: Vince Liuice
+Licence: GPL-3.0-only (licenses/colloid.txt)
+Project: https://github.com/vinceliuice/Colloid-icon-theme/tree/main/cursors
+Revision: d8bfd7339e3ab97a0c08b3e373a895119cc78ca8
+Sources: https://github.com/vinceliuice/Colloid-icon-theme/tree/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8/cursors
+Download: https://codeload.github.com/vinceliuice/Colloid-icon-theme/tar.gz/d8bfd7339e3ab97a0c08b3e373a895119cc78ca8
+
+Qogir Dark
+Author: Vince Liuice
+Licence: GPL-3.0-only (licenses/qogir.txt)
+Project: https://github.com/vinceliuice/Qogir-icon-theme/tree/master/src/cursors
+Revision: 000f7fbe330fa83f30c08e4fe97521413b6a652a
+Sources: https://github.com/vinceliuice/Qogir-icon-theme/tree/000f7fbe330fa83f30c08e4fe97521413b6a652a/src/cursors
+Download: https://codeload.github.com/vinceliuice/Qogir-icon-theme/tar.gz/000f7fbe330fa83f30c08e4fe97521413b6a652a
+
+Qogir White
+Author: Vince Liuice
+Licence: GPL-3.0-only (licenses/qogir.txt)
+Project: https://github.com/vinceliuice/Qogir-icon-theme/tree/master/src/cursors
+Revision: 000f7fbe330fa83f30c08e4fe97521413b6a652a
+Sources: https://github.com/vinceliuice/Qogir-icon-theme/tree/000f7fbe330fa83f30c08e4fe97521413b6a652a/src/cursors
+Download: https://codeload.github.com/vinceliuice/Qogir-icon-theme/tar.gz/000f7fbe330fa83f30c08e4fe97521413b6a652a
+
+Numix White
+Author: Numix Project
+Licence: GPL-3.0-or-later (licenses/numix.txt)
+Project: https://github.com/numixproject/numix-cursor-theme
+Revision: v1.2 / c2e511d723a097b7a95fe7089cf898f95ab6c8ef
+Sources: https://github.com/numixproject/numix-cursor-theme/tree/c2e511d723a097b7a95fe7089cf898f95ab6c8ef
+Download: https://github.com/numixproject/numix-cursor-theme/releases/download/v1.2/numix-cursor-1.2.tar
+
+Numix Dark
+Author: Numix Project
+Licence: GPL-3.0-or-later (licenses/numix.txt)
+Project: https://github.com/numixproject/numix-cursor-theme
+Revision: v1.2 / c2e511d723a097b7a95fe7089cf898f95ab6c8ef
+Sources: https://github.com/numixproject/numix-cursor-theme/tree/c2e511d723a097b7a95fe7089cf898f95ab6c8ef
+Download: https://github.com/numixproject/numix-cursor-theme/releases/download/v1.2/numix-cursor-1.2.tar
+
+Oxygen White
+Author: KDE
+Licence: LGPL-3.0-only (licenses/oxygen.txt)
+Project: https://invent.kde.org/plasma/oxygen
+Revision: v5.23.2 / bf804b3a3226d00a2a60018e25f493742fccfcde (Arch Linux ARM package 5.23.2-1)
+Sources: https://invent.kde.org/plasma/oxygen/-/tree/bf804b3a3226d00a2a60018e25f493742fccfcde
+Download: https://distro.ibiblio.org/manjaro/pool/sync-arm/oxygen-5.23.2-1-aarch64.pkg.tar.xz
+
+Oxygen Black
+Author: KDE
+Licence: LGPL-3.0-only (licenses/oxygen.txt)
+Project: https://invent.kde.org/plasma/oxygen
+Revision: v5.23.2 / bf804b3a3226d00a2a60018e25f493742fccfcde (Arch Linux ARM package 5.23.2-1)
+Sources: https://invent.kde.org/plasma/oxygen/-/tree/bf804b3a3226d00a2a60018e25f493742fccfcde
+Download: https://distro.ibiblio.org/manjaro/pool/sync-arm/oxygen-5.23.2-1-aarch64.pkg.tar.xz
+
+Nordic
+Author: EliverLara
+Licence: GPL-3.0-only (licenses/nordic.txt)
+Project: https://github.com/EliverLara/Nordic/tree/master/kde/cursors
+Revision: acdd7e420d7758d00d4be1732259eb70457272ce
+Sources: https://github.com/EliverLara/Nordic/tree/acdd7e420d7758d00d4be1732259eb70457272ce/kde/cursors
+Download: https://codeload.github.com/EliverLara/Nordic/tar.gz/acdd7e420d7758d00d4be1732259eb70457272ce
+
+Comix Black
+Author: Jens Luetkens and others, packaged by hervad
+Licence: GPL-3.0-or-later (licenses/comix.txt)
+Project: https://github.com/hervad/comix-cursors-w11-hidpi
+Revision: v0.1.1 / 39cca043df9e6fc7e0fa4007d4c1ac57be747c16
+Sources: https://github.com/hervad/comix-cursors-w11-hidpi/tree/39cca043df9e6fc7e0fa4007d4c1ac57be747c16
+Download: https://github.com/hervad/comix-cursors-w11-hidpi/releases/download/v0.1.1/comix-black-w11-hidpi-v0.1.1.zip
+Upstream credits: ComixCursors by Jens Luetkens and contributors, https://gitlab.com/limitland/comixcursors
+
