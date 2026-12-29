@@ -5,7 +5,7 @@ use iced::widget::{Row, column, container, image, row, space, text, tooltip};
 use iced::{Center, Fill};
 
 use super::focus::button;
-use super::{Piece, action, dot, heading, help, hint, segments, sheet, title};
+use super::{Piece, action, dot, heading, help, hint, segments, segments_maybe, sheet, title};
 use crate::look::Look;
 use crate::{Accent, App, Lang, Message, Page, Surface, art};
 
@@ -107,15 +107,21 @@ pub fn page(app: &App) -> Piece<'_> {
                 Some(size) => format!("{size} px"),
                 None => l.t("Del sistema", "System default").to_owned(),
             };
-            let choices = segments(
+            let choices = segments_maybe(
                 app,
                 current,
                 [("24", 24), ("32", 32), ("48", 48), ("64", 64)],
-                Message::CursorSize,
+                |size| app.reach.can_wear().then_some(Message::CursorSize(size)),
             );
-            row![choices, text(value).size(12).color(app.look.muted)]
+            let muted = |words| text(words).size(12).color(app.look.muted);
+            let sizes = row![choices, text(value).size(12).color(app.look.muted)]
                 .align_y(Center)
-                .spacing(12)
+                .spacing(12);
+            let (reason, help) = app.reach.refusal(l).unzip();
+            column![sizes]
+                .push(reason.map(muted))
+                .push(help.map(muted))
+                .spacing(6)
                 .into()
         })
     };

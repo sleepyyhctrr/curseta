@@ -2049,8 +2049,14 @@ fn gallery_restores_values_of_files_deleted_after_application_and_says_which() {
         &app,
         "Se restauraron tus ajustes. Ya no están los archivos de: Flecha"
     ));
+    // Now the pack has lost one too, and the notice cannot say that everything is as before.
+    std::fs::remove_file(temp.path().join("hand.cur")).unwrap();
     press(&mut app, "Deshacer");
     assert_eq!(desktop.read(&["Arrow", "Hand"]).unwrap(), worn);
+    assert!(sees(
+        &app,
+        "Se restauraron tus ajustes. Ya no están los archivos de: Enlace"
+    ));
 }
 
 #[test]
@@ -2158,6 +2164,19 @@ fn leaving_the_gallery_drops_what_was_being_prepared() {
     end(&mut app, second);
     end(&mut app, first);
     assert!(sees(&app, "Albor Nieve") && !sees(&app, "Brisa Cian"));
+
+    // Looking for another one is no longer waiting for the first.
+    for change in [
+        Message::GalleryWanted("prisma".into()),
+        Message::Escape,
+        Message::GalleryStyle(Some(Style::Classic)),
+    ] {
+        let _ = app.update(Message::Go(Page::Gallery));
+        let eye = app.update(Message::GalleryPreview(0));
+        let _ = app.update(change);
+        end(&mut app, eye);
+        assert!(!sees(&app, "Probarlos"));
+    }
 }
 
 #[test]
@@ -2191,23 +2210,27 @@ fn a_pack_with_the_same_card_and_other_pointers_is_not_the_included_one() {
 
     // It is known again after opening, without reading its archive.
     let used = || {
-        let app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
+        let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
             .unwrap()
             .with_collection(collection.clone());
-        sees(&app, "En uso")
+        // What is not in the notes is looked at when the window is already there.
+        let at_once = sees(&app, "En uso");
+        say(&mut app, Message::Wide(WIDE.0));
+        (at_once, sees(&app, "En uso"))
     };
     let archive = temp.path().join("included/brisa-cian.tar.xz");
     let whole = std::fs::read(&archive).unwrap();
     std::fs::write(&archive, b"damaged").unwrap();
-    assert!(used());
+    assert_eq!(used(), (true, true));
     // A library saved before those notes, or with broken ones, is compared again.
     let notes = root.join("included.json");
     std::fs::remove_file(&notes).unwrap();
-    assert!(!used());
+    assert_eq!(used(), (false, false));
     std::fs::write(&archive, whole).unwrap();
-    assert!(used() && notes.is_file());
+    assert_eq!(used(), (false, true));
+    assert_eq!(used(), (true, true));
     std::fs::write(&notes, b"{").unwrap();
-    assert!(used());
+    assert_eq!(used(), (false, true));
     let included = packs.iter().find(|p| p.folder != other.folder).unwrap();
     library.remove(included).unwrap();
     let mut app = open();
@@ -2289,4 +2312,170 @@ fn an_interrupted_change_can_be_finished_without_the_file_of_before() {
         "Se restauraron tus ajustes. Ya no están los archivos de: Flecha"
     ));
     assert!(sees(&app, "Usar"));
+}
+
+/// A pack with the card of the first included one and another arrow.
+fn impostor(collection: &cursor_core::collection::Collection) -> Pack {
+    let mut pack = collection.pack(&collection.packs()[0]).unwrap();
+    let hand = pack.pointers[&Role::Hand].clone();
+    pack.pointers.insert(Role::Arrow, hand);
+    pack
+}
+
+#[test]
+fn what_the_eye_shows_is_what_is_used_even_with_wrong_notes() {
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    let first = &collection.packs()[0];
+    let good = collection.pack(first).unwrap();
+    for saved in [false, true] {
+        let root = temp.path().join(format!("app-{saved}"));
+        let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
+        let other = library.add(&impostor(&collection)).unwrap();
+        if saved {
+            library.add(&good).unwrap();
+        }
+        let notes = root.join("included.json");
+        let name = other.folder.file_name().unwrap().to_str().unwrap();
+        let wrong = serde_json::json!({ first.sha256.as_str(): name }).to_string();
+        std::fs::write(&notes, wrong).unwrap();
+
+        let desktop = Desktop::default();
+        let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
+            .unwrap()
+            .with_collection(collection.clone());
+        say(&mut app, Message::GalleryPreview(0));
+        assert!(sees(&app, "Brisa Cian"));
+        assert!(!std::fs::read_to_string(&notes).unwrap().contains(name));
+        say(&mut app, Message::Wear);
+        assert!(sees(&app, "Lo llevas puesto"));
+        let state = desktop.0.borrow().state.clone();
+        let used = library
+            .list()
+            .unwrap()
+            .into_iter()
+            .find(|pack| pack.windows_state().unwrap() == state)
+            .unwrap();
+        assert!(used.has_contents(&good) && used.folder != other.folder);
+        assert_eq!(library.list().unwrap().len(), 2);
+    }
+}
+
+#[test]
+fn two_windows_see_what_the_other_one_uses_and_keep_its_notes() {
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    let root = temp.path().join("app");
+    let desktop = Desktop::default();
+    let open = || {
+        App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
+            .unwrap()
+            .with_collection(collection.clone())
+    };
+    let (mut one, mut two) = (open(), open());
+    // What it looks for when it opens is over before the other one does anything.
+    say(&mut one, Message::Wide(WIDE.0));
+    say(&mut two, Message::GalleryWear(0));
+    let looking = one.update(Message::Front(true));
+    assert!(!sees(&one, "En uso"), "it is not compared in the window");
+    end(&mut one, looking);
+    assert!(sees(&one, "En uso"));
+
+    // The second one does not know of this, and writes after it.
+    say(&mut one, Message::GalleryWear(1));
+    say(&mut two, Message::GalleryWear(2));
+    let notes = std::fs::read(root.join("included.json")).unwrap();
+    let notes: std::collections::BTreeMap<String, String> = serde_json::from_slice(&notes).unwrap();
+    assert_eq!(notes.len(), 3);
+
+    // The same pack, brought by hand to a library that did not have it.
+    let root = temp.path().join("other");
+    let mut app = App::new(&root, Box::new(Desktop::default()), true, Lang::Es)
+        .unwrap()
+        .with_collection(collection.clone());
+    let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
+    let brought = library
+        .add(&collection.pack(&collection.packs()[0]).unwrap())
+        .unwrap();
+    say(&mut app, Message::Brought(Ok(vec![brought.folder])));
+    say(&mut app, Message::Wear);
+    say(&mut app, Message::Go(Page::Gallery));
+    assert!(sees(&app, "En uso"));
+}
+
+#[test]
+fn a_blocked_history_or_a_conflict_leads_to_the_history() {
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    for (scenario, conflict, blocked) in [
+        ("conflict", true, false),
+        ("both", true, true),
+        ("pending", false, true),
+        ("only-blocked", false, true),
+    ] {
+        let root = temp.path().join(scenario);
+        let journal = root.join("history");
+        let history = History::open(&journal).unwrap();
+        let mut desktop = Desktop::default();
+        let state = |name: &str| State::from([("Arrow".into(), Value::Text(name.into()))]);
+        let mut change = history.apply(&mut desktop, "A", state("a"), 1).unwrap();
+        if scenario != "only-blocked" {
+            change.phase = Phase::Pending;
+        }
+        if conflict {
+            change.phase = Phase::Conflict;
+            change.conflicts.insert("Arrow".into());
+        }
+        let record = serde_json::to_vec(&change).unwrap();
+        std::fs::write(journal.join("00000001.json"), record).unwrap();
+        if blocked {
+            std::fs::write(journal.join("00000002.json"), b"{").unwrap();
+        }
+        let mut app = App::new(&root, Box::new(desktop), true, Lang::Es)
+            .unwrap()
+            .with_collection(collection.clone());
+        assert!(!sees(&app, "Terminar de volver"), "{scenario}");
+        press(&mut app, "Revisar en Historial");
+        assert_eq!(sees(&app, "Seguir sin ese registro"), blocked, "{scenario}");
+        assert_eq!(
+            sees(&app, "Conservar cambios externos"),
+            conflict,
+            "{scenario}"
+        );
+    }
+}
+
+#[cfg(not(windows))]
+#[test]
+fn the_sizes_are_off_with_their_reason_when_the_session_fixes_the_theme() {
+    struct Sized(MemorySystem);
+    impl PointerSystem for Sized {
+        fn read(&self, names: &[&str]) -> cursor_core::Result<State> {
+            self.0.read(names)
+        }
+        fn cursor_size(&self) -> Option<(String, Option<String>)> {
+            Some(("kde:cursor-size".into(), Some("24".into())))
+        }
+        fn write(&mut self, state: &State) -> cursor_core::Result<()> {
+            self.0.write(state)
+        }
+        fn announce(&mut self) -> cursor_core::Result<()> {
+            self.0.announce()
+        }
+    }
+    use cursor_ui::{Reach, Why};
+    let reason = "Tu sesión fija los cursores con XCURSOR_THEME.";
+    for (reach, on) in [(Reach::Now, true), (Reach::Never(Why::Variable), false)] {
+        let temp = tempfile::tempdir().unwrap();
+        let system = Box::new(Sized(MemorySystem::default()));
+        let mut app = App::new(temp.path(), system, true, Lang::Es)
+            .unwrap()
+            .reaching(reach);
+        let _ = app.update(Message::Go(Page::Settings));
+        let mut ui = look(&app, WIDE);
+        ui.click("48").unwrap();
+        assert_eq!(ui.into_messages().next().is_some(), on);
+        assert_eq!(sees(&app, reason), !on);
+        gallery_shot(&mut app, NARROW, &format!("estado-tamanos-{on}-es-900x600"));
+    }
 }

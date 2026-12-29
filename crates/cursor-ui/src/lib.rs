@@ -65,6 +65,8 @@ pub(crate) struct IncludedPreview {
 #[derive(Debug)]
 pub struct PreparedPreview {
     card: Installed,
+    /// The pack of the library with these same pointers.
+    saved: Option<PathBuf>,
     pictures: BTreeMap<Role, Picture>,
     appearance: (u32, Backdrop, bool),
 }
@@ -167,6 +169,8 @@ pub enum Message {
     GalleryReady(u64, Prepared<PreparedWear>),
     GalleryPreview(usize),
     GalleryPreviewReady(u64, Prepared<PreparedPreview>),
+    /// Included packs that were found in the library, by their identifier and folder.
+    Recognised(Vec<(String, PathBuf)>),
     /// What is looked for in the catalogue.
     Wanted(String),
     Style(Option<Style>),
@@ -336,6 +340,9 @@ pub struct App {
     /// The included packs that are in the library, by their identifier, and the file that remembers them.
     included_folders: BTreeMap<String, PathBuf>,
     recognised: PathBuf,
+    /// The packs of the library already compared with an included one, and whether there may be others.
+    compared: BTreeSet<(String, PathBuf)>,
+    unsettled: bool,
     /// Read once: it does not change while the application is open.
     known: Vec<Known>,
     pub(crate) wanted: String,
@@ -435,6 +442,8 @@ impl App {
             preview_request: 0,
             included_folders: BTreeMap::new(),
             recognised: root.join("included.json"),
+            compared: BTreeSet::new(),
+            unsettled: false,
             known: catalogue::all().unwrap_or_default(),
             wanted: String::new(),
             style: None,
@@ -518,58 +527,99 @@ impl App {
         self
     }
 
-    /// Finds the included packs that are already in the library. A card can be the same with other pointers inside, so
-    /// they are compared once, which means opening the archive, and what was found is kept for the next time.
+    /// Finds the included packs that are already in the library by what was noted the last time. The others are compared
+    /// later, away from the window.
     fn recognise_included(&mut self) {
-        let kept: BTreeMap<String, String> = std::fs::read(&self.recognised)
-            .ok()
-            .and_then(|data| serde_json::from_slice(&data).ok())
-            .unwrap_or_default();
-        let mut news = false;
-        let mut found = BTreeMap::new();
-        for inc in self.collection.packs() {
-            let alike: Vec<&Installed> = self
-                .packs
-                .iter()
-                .filter(|pack| included_metadata(pack, inc))
-                .collect();
-            if alike.is_empty() {
-                continue;
-            }
-            let known = kept.get(&inc.sha256).and_then(|name| {
-                alike
-                    .iter()
-                    .find(|pack| pack.folder.file_name().is_some_and(|f| f == name.as_str()))
-            });
-            let same = known.or_else(|| {
-                let original = self.collection.pack(inc).ok()?;
-                let same = alike.iter().find(|pack| pack.has_contents(&original));
-                news |= same.is_some();
-                same
-            });
-            if let Some(pack) = same {
-                found.insert(inc.id.clone(), pack.folder.clone());
-            }
-        }
-        self.included_folders = found;
-        if news {
-            self.keep_recognised();
-        }
-    }
-
-    /// Without this file everything works the same, only slower to open, so a failure is not worth a word.
-    fn keep_recognised(&self) {
-        let kept: BTreeMap<&str, &str> = self
+        let kept = notes(&self.recognised);
+        self.included_folders = self
             .collection
             .packs()
             .iter()
             .filter_map(|inc| {
-                let folder = self.included_folders.get(&inc.id)?;
-                Some((inc.sha256.as_str(), folder.file_name()?.to_str()?))
+                let name = kept.get(&inc.sha256)?;
+                let pack = self.packs.iter().find(|pack| {
+                    pack.folder.file_name().is_some_and(|f| f == name.as_str())
+                        && included_metadata(pack, inc)
+                })?;
+                Some((inc.id.clone(), pack.folder.clone()))
             })
             .collect();
-        if let Ok(data) = serde_json::to_vec(&kept) {
-            let _ = cursor_core::history::write_whole(&self.recognised, &data);
+        self.unsettled = true;
+    }
+
+    fn alike(&self, inc: &Included) -> Vec<Installed> {
+        self.packs
+            .iter()
+            .filter(|pack| included_metadata(pack, inc))
+            .cloned()
+            .collect()
+    }
+
+    /// A card can be the same with other pointers inside, so the packs that are new in the library are compared with the
+    /// archive, once each.
+    fn compare_included(&mut self) -> Option<Task<Message>> {
+        if !std::mem::take(&mut self.unsettled) {
+            return None;
+        }
+        let mut wanted = Vec::new();
+        for inc in self.collection.packs() {
+            if self.included_installed_index(inc).is_some() {
+                continue;
+            }
+            let mut alike = self.alike(inc);
+            alike.retain(|pack| {
+                !self
+                    .compared
+                    .contains(&(inc.id.clone(), pack.folder.clone()))
+            });
+            if !alike.is_empty() {
+                wanted.push((inc.clone(), alike));
+            }
+        }
+        if wanted.is_empty() {
+            return None;
+        }
+        for (inc, alike) in &wanted {
+            let asked = alike.iter().map(|p| (inc.id.clone(), p.folder.clone()));
+            self.compared.extend(asked);
+        }
+        let (collection, root, path) = (
+            self.collection.clone(),
+            self.root.clone(),
+            self.recognised.clone(),
+        );
+        Some(Task::perform(
+            async move {
+                let found: Vec<(Included, PathBuf)> = wanted
+                    .into_iter()
+                    .filter_map(|(inc, alike)| {
+                        let folder = same_contents(&collection.pack(&inc).ok()?, &alike)?;
+                        Some((inc, folder))
+                    })
+                    .collect();
+                for (inc, folder) in &found {
+                    note(&root, &path, inc, Some(folder));
+                }
+                found.into_iter().map(|(inc, f)| (inc.id, f)).collect()
+            },
+            Message::Recognised,
+        ))
+    }
+
+    fn recognised(&mut self, found: Vec<(String, PathBuf)>) {
+        for (id, folder) in found {
+            let worn = Some(&folder) == self.worn.as_ref();
+            self.included_folders.insert(id.clone(), folder);
+            // The card shows the variant in use, as when the application opens.
+            let packs = self.collection.packs();
+            let place = self.families.iter().enumerate().find_map(|(at, family)| {
+                let variant = family.variants.iter().position(|&i| packs[i].id == id)?;
+                Some((at, variant))
+            });
+            if let Some((family, variant)) = place.filter(|_| worn) {
+                self.families[family].chosen = variant;
+                self.ensure_gallery_picture(self.families[family].variants[variant]);
+            }
         }
     }
 
@@ -749,6 +799,7 @@ impl App {
 
     fn reload_with_faces(&mut self, mut prepared: Option<(&Path, Vec<Handle>)>) {
         let chosen = self.chosen().map(|p| p.folder.clone());
+        self.unsettled = true;
         match self.library.list() {
             Ok(packs) => {
                 let old_packs = std::mem::replace(&mut self.packs, packs);
@@ -923,7 +974,10 @@ impl App {
                 self.reload();
             }
         }
-        task
+        match self.compare_included() {
+            Some(compare) => Task::batch([task, compare]),
+            None => task,
+        }
     }
 
     /// The only pointer that moves: the one under the hand, or else the chosen one. The rest stay still, which is calmer
@@ -1111,18 +1165,8 @@ impl App {
                 }
             }
             Message::Undo(id) => {
-                let interrupted = self.unfinished().is_some_and(|change| change.id == id);
                 let result = self.history.undo(self.system.as_mut(), id).map(|()| 1);
-                let done = result.is_ok();
                 self.went_back(result);
-                let lost = self
-                    .changes
-                    .iter()
-                    .find(|change| change.id == id)
-                    .map(|change| self.restored(&change.lost));
-                if let Some(words) = lost.filter(|_| done && interrupted) {
-                    self.tell(words, false, None);
-                }
             }
             Message::KeepConflicts(id, roles) => {
                 let result = self
@@ -1285,8 +1329,8 @@ impl App {
                     self.select(Some(*first));
                 }
             }
-            Message::GalleryWanted(words) => self.gallery_wanted = words,
-            Message::GalleryStyle(style) => self.gallery_style = style,
+            Message::GalleryWanted(words) => (self.gallery_wanted, self.opening) = (words, None),
+            Message::GalleryStyle(style) => (self.gallery_style, self.opening) = (style, None),
             Message::GalleryVariant(family_idx, variant_pos) => {
                 self.opening = None;
                 self.putting = None;
@@ -1312,6 +1356,7 @@ impl App {
             Message::GalleryReady(request, result) => self.finish_wearing(request, result),
             Message::GalleryPreview(family_idx) => return self.preview_included(family_idx),
             Message::GalleryPreviewReady(request, result) => self.finish_preview(request, result),
+            Message::Recognised(found) => self.recognised(found),
             Message::Wanted(words) => self.wanted = words,
             Message::Style(style) => self.style = style,
             Message::Ready(on) => self.ready = on,
@@ -1343,7 +1388,7 @@ impl App {
                     self.page = back;
                 }
                 (Page::Gallery, _) if !self.gallery_wanted.is_empty() => {
-                    self.gallery_wanted.clear()
+                    (self.gallery_wanted, self.opening) = (String::new(), None)
                 }
                 (Page::Library, _) => self.search.clear(),
                 (Page::Catalogue, _) if !self.wanted.is_empty() => self.wanted.clear(),
@@ -1560,7 +1605,7 @@ impl App {
         if let Some(folder) = &saved {
             let before = self.included_folders.insert(inc.id.clone(), folder.clone());
             if before.as_ref() != Some(folder) {
-                self.keep_recognised();
+                note(&self.root, &self.recognised, &inc, Some(folder));
             }
         }
         self.reload_with_faces(saved.as_deref().map(|folder| (folder, faces)));
@@ -1615,10 +1660,18 @@ impl App {
         let collection = self.collection.clone();
         let lang = self.lang;
         let appearance = (self.side, self.backdrop, self.hotspot);
+        let alike = self.alike(&inc);
+        let known = self.included_folders.get(&inc.id).cloned();
+        let (root, path) = (self.root.clone(), self.recognised.clone());
         Task::perform(
             async move {
                 let prepare = || -> Result<_> {
                     let pack = collection.pack(&inc)?;
+                    // What is seen has to be what is used, whatever the notes say.
+                    let saved = same_contents(&pack, &alike);
+                    if saved != known {
+                        note(&root, &path, &inc, saved.as_deref());
+                    }
                     let files: BTreeMap<Role, String> = pack
                         .pointers
                         .iter()
@@ -1641,6 +1694,7 @@ impl App {
                         .collect();
                     Ok(Arc::new(Mutex::new(Some(PreparedPreview {
                         card,
+                        saved,
                         pictures,
                         appearance,
                     }))))
@@ -1660,6 +1714,7 @@ impl App {
         };
         let Some(PreparedPreview {
             card,
+            saved,
             pictures,
             appearance,
         }) = self.take_prepared(prepared)
@@ -1668,6 +1723,10 @@ impl App {
         };
         self.details = None;
         self.shown = pictures;
+        match saved {
+            Some(folder) => self.included_folders.insert(included.id.clone(), folder),
+            None => self.included_folders.remove(&included.id),
+        };
         if let Some(index) = self.included_installed_index(&included) {
             self.selected = Some(index);
             self.preview = None;
@@ -1933,18 +1992,21 @@ impl App {
     }
 
     fn went_back(&mut self, result: Result<usize>) {
+        let undone = |change: &&Change| change.phase == Phase::Undone;
+        let before: BTreeSet<u64> = self.changes.iter().filter(undone).map(|c| c.id).collect();
         self.reload();
-        match result {
-            Ok(_) => self.tell(
-                self.lang.t(
-                    "Los cursores vuelven a estar como antes.",
-                    "The pointers are as they were before.",
-                ),
-                false,
-                None,
-            ),
-            Err(e) => self.fail(&e),
+        if let Err(e) = result {
+            return self.fail(&e);
         }
+        // From the newest to the oldest, so that the last word on each pointer is the one that stays.
+        let mut lost = BTreeSet::new();
+        for change in self.changes.iter().filter(undone) {
+            if !before.contains(&change.id) {
+                lost.retain(|role| !change.before.contains_key(role));
+                lost.extend(change.lost.iter().cloned());
+            }
+        }
+        self.tell(self.restored(&lost), false, None);
     }
 
     /// The pointer allowed to animate while the window has focus.
@@ -2068,6 +2130,39 @@ fn home_of(report: &HistoryReport, theme_setting: Option<&str>) -> Option<State>
         home = Some(change);
     }
     home.map(|change| change.before.clone())
+}
+
+/// Which included packs are in the library: the checksum of the archive and the name of the folder.
+fn notes(path: &Path) -> BTreeMap<String, String> {
+    cursor_core::read_limited(path, 1024 * 1024)
+        .ok()
+        .and_then(|data| serde_json::from_slice(&data).ok())
+        .unwrap_or_default()
+}
+
+/// Changes one of the notes and keeps those of the other windows. Without them everything works the same, only slower,
+/// so a failure is not worth a word.
+fn note(root: &Path, path: &Path, inc: &Included, folder: Option<&Path>) {
+    let _ = Library::open(root).and_then(|library| {
+        library.locked(|| {
+            let before = notes(path);
+            let mut kept = before.clone();
+            kept.retain(|_, name| root.join(name).is_dir());
+            match folder.and_then(Path::file_name).and_then(|f| f.to_str()) {
+                Some(name) => kept.insert(inc.sha256.clone(), name.to_owned()),
+                None => kept.remove(&inc.sha256),
+            };
+            if kept == before {
+                return Ok(());
+            }
+            cursor_core::history::write_whole(path, &serde_json::to_vec(&kept)?)
+        })
+    });
+}
+
+fn same_contents(pack: &Pack, among: &[Installed]) -> Option<PathBuf> {
+    let same = among.iter().find(|saved| saved.has_contents(pack))?;
+    Some(same.folder.clone())
 }
 
 fn included_metadata(installed: &Installed, included: &Included) -> bool {

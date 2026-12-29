@@ -32,6 +32,8 @@ pub struct PackDetails {
 const CARD: &str = "pack.json";
 /// The card of a pack that was taken out. Its files stay, because the history may lead back to them.
 const OUT: &str = "removed.json";
+/// Whoever prepares a pack holds this file, shared with the others. If nobody does, what is half made was abandoned.
+const PREPARING: &str = ".preparing";
 
 /// Where everything is kept. Who came when the application was called Curseta goes on with that folder: the desktop and the
 /// history have paths inside of it, and moving it would break them.
@@ -53,6 +55,7 @@ pub struct PreparedPack {
     card: Installed,
     bodies: Vec<(String, Vec<u8>)>,
     staging: Staging,
+    preparing: std::fs::File,
 }
 
 impl PreparedPack {
@@ -73,7 +76,53 @@ impl Library {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
         std::fs::create_dir_all(&root).map_err(Error::io(&root))?;
-        Ok(Self { root })
+        let library = Self { root };
+        library.sweep();
+        Ok(library)
+    }
+
+    /// Removes what was being prepared when a program died. It never waits: with another window at work, it is left
+    /// for the next time.
+    fn sweep(&self) {
+        let abandoned = || -> Vec<PathBuf> {
+            std::fs::read_dir(&self.root)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|entry| entry.file_name().to_string_lossy().starts_with(".staging-"))
+                .map(|entry| entry.path())
+                .filter(|path| {
+                    path.symlink_metadata()
+                        .is_ok_and(|meta| files::directory(&meta))
+                })
+                .collect()
+        };
+        if abandoned().is_empty() {
+            return;
+        }
+        if let Ok(alone) = self.preparing()
+            && alone.try_lock().is_ok()
+        {
+            for folder in abandoned() {
+                let _ = std::fs::remove_dir_all(folder);
+            }
+        }
+    }
+
+    fn preparing(&self) -> Result<std::fs::File> {
+        let path = self.root.join(PREPARING);
+        std::fs::File::options()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(&path)
+            .map_err(Error::io(&path))
+    }
+
+    /// Does something else that has to take turns with the other windows.
+    pub fn locked<T>(&self, edit: impl FnOnce() -> Result<T>) -> Result<T> {
+        let _lock = self.lock()?;
+        edit()
     }
 
     /// Check that the selected card is still visible and has the same contents.
@@ -190,6 +239,10 @@ impl Library {
         card.folder = self
             .root
             .join(format!("{}-{hash:016x}", slug(&pack.info.name)));
+        let preparing = self.preparing()?;
+        preparing
+            .lock_shared()
+            .map_err(Error::io(self.root.join(PREPARING)))?;
         let staging = Staging::new(&self.root)?;
         for (name, body) in &bodies {
             write_new(&staging.path().join(name), body)?;
@@ -202,6 +255,7 @@ impl Library {
             card,
             bodies,
             staging,
+            preparing,
         })
     }
 
@@ -210,6 +264,7 @@ impl Library {
             card,
             bodies,
             staging,
+            preparing: _preparing,
         } = prepared;
         if card.folder.parent() != Some(self.root.as_path()) {
             return Err(Error::Pack("it is not in this library".into()));

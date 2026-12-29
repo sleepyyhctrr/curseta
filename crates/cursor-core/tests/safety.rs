@@ -348,3 +348,46 @@ fn an_interrupted_change_ends_even_if_the_file_of_before_has_gone() {
     assert_eq!(change.phase, Phase::Undone);
     assert_eq!(change.lost.into_iter().collect::<Vec<_>>(), ["Arrow"]);
 }
+
+#[test]
+fn a_file_that_goes_while_an_interrupted_change_ends_does_not_stop_it() {
+    /// The file is there the first time that it is looked for, and no more.
+    struct Fleeting(MemorySystem, std::cell::Cell<usize>);
+    impl PointerSystem for Fleeting {
+        fn read(&self, names: &[&str]) -> Result<State> {
+            self.0.read(names)
+        }
+        fn check_resources(&self, _: &State) -> Result<()> {
+            self.1.set(self.1.get() + 1);
+            match self.1.get() {
+                1 => Ok(()),
+                _ => Err(Error::MissingResource("old.cur".into())),
+            }
+        }
+        fn write(&mut self, state: &State) -> Result<()> {
+            self.0.write(state)
+        }
+        fn announce(&mut self) -> Result<()> {
+            self.0.announce()
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let pending = r#"{
+        "id": 1, "time": 0, "title": "Sample", "phase": "pending",
+        "before": {"Arrow": {"text": "old.cur"}}, "after": {"Arrow": {"text": "new.cur"}}
+    }"#;
+    std::fs::write(dir.path().join("00000001.json"), pending).unwrap();
+    let mut system = Fleeting(
+        MemorySystem {
+            state: State::from([("Arrow".into(), text("new.cur"))]),
+            ..MemorySystem::default()
+        },
+        std::cell::Cell::new(0),
+    );
+    let history = History::open(dir.path()).unwrap();
+    history.undo(&mut system, 1).unwrap();
+    assert_eq!(system.0.state["Arrow"], text("old.cur"));
+    let change = history.list().unwrap().remove(0);
+    assert_eq!(change.phase, Phase::Undone);
+    assert_eq!(change.lost.into_iter().collect::<Vec<_>>(), ["Arrow"]);
+}

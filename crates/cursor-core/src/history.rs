@@ -468,8 +468,9 @@ impl History {
             .collect();
         if lenient {
             missing_resources(system, &target, &mut change.lost)?;
+        } else {
+            system.check_resources(&present(&target, &change.lost))?;
         }
-        system.check_resources(&present(&target, &change.lost))?;
 
         // Keep the conflict roles in the journal even if we only restore the rest.
         change.phase = Phase::Restoring;

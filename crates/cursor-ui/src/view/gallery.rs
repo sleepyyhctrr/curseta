@@ -112,19 +112,20 @@ fn status(app: &App) -> Piece<'_> {
         .push(second.map(|line| text(line).size(12).color(app.look.muted)))
         .spacing(2)
         .width(Fill);
-    let restore = if let Some(change) = unfinished {
-        let (words, message) = if change.conflicts.is_empty() {
-            (
+    let restore = if unfinished.is_some() || app.blocked {
+        let resumable = unfinished.filter(|change| !app.blocked && change.conflicts.is_empty());
+        // With a conflict, or a record that cannot be read, the way out is in there.
+        let (words, message) = match resumable {
+            Some(change) => (
                 l.t("Terminar de volver", "Finish going back"),
                 Message::Undo(change.id),
-            )
-        } else {
-            (
+            ),
+            None => (
                 l.t("Revisar en Historial", "Review in History"),
                 Message::Go(crate::Page::History),
-            )
+            ),
         };
-        Some(action(app, '\u{E7A7}', words).on_press_maybe((!app.blocked).then_some(message)))
+        Some(action(app, '\u{E7A7}', words).on_press(message))
     } else if app.can_go_home() || app.putting().is_some() {
         Some(
             action(

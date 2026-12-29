@@ -255,12 +255,23 @@ fn segments<'a, T: Copy + PartialEq>(
     all: impl IntoIterator<Item = (&'a str, T)>,
     say: impl Fn(T) -> Message,
 ) -> Piece<'a> {
+    segments_maybe(app, chosen, all, |value| Some(say(value)))
+}
+/// The same, but what says nothing cannot be pressed.
+fn segments_maybe<'a, T: Copy + PartialEq>(
+    app: &App,
+    chosen: T,
+    all: impl IntoIterator<Item = (&'a str, T)>,
+    say: impl Fn(T) -> Option<Message>,
+) -> Piece<'a> {
     let look = app.look;
     let all = all.into_iter().map(|(words, value)| {
-        button(text(words).size(12))
+        let message = say(value);
+        let quiet = message.is_none().then_some(look.quiet);
+        button(text(words).size(12).color_maybe(quiet))
             .padding([6, 12])
             .style(look.choice(value == chosen))
-            .on_press(say(value))
+            .on_press_maybe(message)
             .into()
     });
     container(Row::with_children(all).spacing(2))
