@@ -386,6 +386,8 @@ fn pictures_for_the_web() {
         let _ = app.update(Message::Zone(Role::Hand));
         let _ = app.update(Message::Moved(Some(Point::new(90.0, 96.0))));
         shot(&mut app, WIDE, &format!("web-try-{code}"));
+        let _ = app.update(Message::Go(Page::Catalogue));
+        shot(&app, WIDE, &format!("web-discover-{code}"));
     }
 }
 
