@@ -491,9 +491,9 @@ fn the_theme_of_the_system_follows_its_light() {
     assert_eq!(app.theme().palette().text, iced::color!(0xF6F6F8));
     // The others do not listen.
     let _ = app.update(Message::Theme(Surface::Forest));
-    let before = app.theme().palette();
+    let before = app.theme().palette().text;
     let _ = app.update(Message::Daylight(true));
-    assert_eq!(app.theme().palette(), before);
+    assert_eq!(app.theme().palette().text, before);
 }
 
 #[test]
@@ -552,4 +552,24 @@ fn nothing_moves_until_it_is_pointed_at() {
     assert!(app.beat().is_some());
     let _ = app.update(Message::Left(Role::Wait));
     assert_eq!(app.beat(), None);
+}
+
+/// Iced draws the whole window again only when its background changes, and the eye must not notice.
+#[test]
+fn words_that_change_get_a_clean_window() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = App::new(
+        temp.path(),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap();
+    let back = |app: &App| app.theme().palette().background;
+    let before = back(&app);
+    let _ = app.update(Message::Tick(33));
+    assert_eq!(back(&app), before, "a picture that moves is drawn alone");
+    let _ = app.update(Message::Go(Page::Settings));
+    assert_ne!(back(&app), before);
+    assert_eq!(back(&app).into_rgba8(), before.into_rgba8());
 }

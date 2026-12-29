@@ -10,28 +10,32 @@
 
 Curseta reúne en un sitio los packs de cursores que ya te gustan: trae la descarga, mira los 17 cursores en movimiento, pruébalos dentro de la ventana y póntelos con un clic. Gratis, de código abierto y nativa en Rust: sin WebView, sin cuenta, sin telemetría y sin nada en segundo plano.
 
-![Un pack en Curseta](docs/images/library.png)
+![La biblioteca de Curseta](docs/images/library-es.png)
 
-![Probar los cursores dentro de la ventana](docs/images/try.png)
+![Los 17 cursores de un pack](docs/images/pack-es.png)
+
+![Probar los cursores dentro de la ventana](docs/images/try-es.png)
 
 Los cursores de estas imágenes son conceptos propios. **Curseta no incluye packs de otras personas**: enlaza a sus autores y muestra su licencia.
 
 ## Qué funciona
 
 - Abre `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` y carpetas, con `.cur`, `.ani`, `install.inf` y temas XCursor de Linux.
-- Enseña los 17 cursores de Windows con su animación, sobre oscuro, claro o cuadrícula, y dónde hacen clic.
+- Enseña los 17 cursores con su animación, sobre oscuro, claro o cuadrícula, y dónde hacen clic.
 - Los prueba dentro de la ventana antes de tocar nada.
-- Aplica un pack en Windows y devuelve exactamente lo que había, con historial.
-- Español e inglés, y los cinco temas de la familia.
+- Toma un cursor de otro pack para hacer tu mezcla, y cada autor conserva su crédito.
+- Aplica un pack en Windows, GNOME y KDE y devuelve exactamente lo que había, con historial. Cinnamon y MATE están escritos, pero solo se han probado con programas simulados.
+- Reúne 37 packs con su autor y su licencia, por estilos, para conseguirlos en su página.
+- Seis temas, ocho acentos, español e inglés, teclado y nada de procesador en reposo.
 
 ## Qué falta
 
 - Instalador, descargas firmadas y actualizaciones.
-- Cambiar los cursores en Linux y macOS. Allí la aplicación es solo un ensayo.
-- Pruebas en un Windows 10 físico, con varias pantallas y con lector de pantalla.
-- Quitar packs de la biblioteca, buscar y mezclar cursores de varios packs.
-- Un editor. La página *Conceptos* es solo una idea.
-- El nombre definitivo. **Curseta** es provisional.
+- Verla funcionar en más equipos. En Linux se ha probado con los programas auténticos de GNOME y KDE, pero no en un escritorio real. En Windows, no en un Windows 10 físico, ni con varias pantallas, ni con lector de pantalla.
+- XFCE y macOS. Allí la aplicación es solo un ensayo.
+- Elegir el tamaño de los cursores.
+- Un editor de verdad. *Conceptos* es solo una idea.
+- El nombre y el logo definitivos. **Curseta** es provisional.
 
 ## Compilar
 

@@ -184,6 +184,8 @@ pub struct App {
     pub(crate) busy: bool,
     /// The time of the only pointer that moves. The others wait in their first frame.
     clock: u64,
+    /// Changes to have the whole window drawn again. See [`App::theme`].
+    fresh: bool,
     over: Option<Role>,
     /// Behind other windows nobody looks, and nothing moves.
     front: bool,
@@ -255,6 +257,7 @@ impl App {
             hover: false,
             busy: false,
             clock: 0,
+            fresh: false,
             over: None,
             front: true,
             notice: None,
@@ -288,8 +291,10 @@ impl App {
         self
     }
 
+    /// Iced only draws again what changed, and with the screen at 125 or 150 % it leaves the edges of the words that were there.
+    /// It draws everything when the background is another one, so it gets one that differs in less than what a pixel can tell.
     pub fn theme(&self) -> Theme {
-        self.look.theme()
+        self.look.theme(self.fresh)
     }
 
     /// The colours, and our drawings with them.
@@ -487,6 +492,11 @@ impl App {
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
+        // What only moves a picture is drawn alone. Anything else may change words, and they need a clean window.
+        self.fresh ^= !matches!(
+            message,
+            Message::Tick(_) | Message::Moved(_) | Message::Over(..)
+        );
         let was = self.moving();
         let task = self.act(message);
         // Whoever begins to move does it from the beginning.

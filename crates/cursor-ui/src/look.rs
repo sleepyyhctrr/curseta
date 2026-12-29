@@ -191,11 +191,15 @@ impl Look {
         }
     }
 
-    pub fn theme(self) -> Theme {
+    pub fn theme(self, fresh: bool) -> Theme {
+        let mut background = self.rail;
+        if fresh {
+            background.b += 1e-4;
+        }
         Theme::custom(
             "Nirela",
             theme::Palette {
-                background: self.rail,
+                background,
                 text: self.text,
                 primary: self.accent,
                 success: self.accent,

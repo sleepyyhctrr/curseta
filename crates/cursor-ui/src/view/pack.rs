@@ -54,7 +54,13 @@ pub fn page(app: &App) -> Piece<'_> {
             .into();
     }
     let tiles = Role::ALL.into_iter().map(|role| {
-        let picture: Piece = match app.shown.get(&role).and_then(|p| p.at(app.time(role))) {
+        // The chosen one moves in the inspector, and in one place only: with two, everything between them is drawn again.
+        let time = if app.role == Some(role) {
+            0
+        } else {
+            app.time(role)
+        };
+        let picture: Piece = match app.shown.get(&role).and_then(|p| p.at(time)) {
             Some(handle) => image(handle).width(SIDE as f32).height(SIDE as f32).into(),
             None => container(
                 text(l.t("El de Windows", "From Windows"))
