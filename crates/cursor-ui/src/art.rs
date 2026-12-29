@@ -46,9 +46,39 @@ pub fn text_font_for(lang: Lang) -> Font {
             Lang::ZhHant => Font::with_name("Noto Sans CJK TC"),
             Lang::Ja => Font::with_name("Noto Sans CJK JP"),
             Lang::Ko => Font::with_name("Noto Sans CJK KR"),
+            #[cfg(not(windows))]
+            Lang::Ru => cyrillic(),
             _ => Font::with_name("Cromaleta Sans"),
         }
     }
+}
+
+/// Cromaleta Sans has no Cyrillic, and what the system puts in its place may have serifs. Looked for once, in Russian only.
+#[cfg(not(windows))]
+fn cyrillic() -> Font {
+    static NAME: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
+    Font::with_name(NAME.get_or_init(|| {
+        let Ok(mut fonts) = iced::advanced::graphics::text::font_system().write() else {
+            return "Cromaleta Sans";
+        };
+        let faces = fonts.raw().db();
+        [
+            "Noto Sans",
+            "Adwaita Sans",
+            "Ubuntu",
+            "Cantarell",
+            "Open Sans",
+            "DejaVu Sans",
+            "Liberation Sans",
+        ]
+        .into_iter()
+        .find(|name| {
+            faces
+                .faces()
+                .any(|face| face.families.iter().any(|(family, _)| family == name))
+        })
+        .unwrap_or("Cromaleta Sans")
+    }))
 }
 
 /// Pixels of a PNG picture, or nothing if it were broken.
