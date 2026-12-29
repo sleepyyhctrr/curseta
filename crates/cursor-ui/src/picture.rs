@@ -3,7 +3,9 @@
 use cursor_core::{Image, Pointer};
 use iced::widget::image::Handle;
 
-pub const SIDE: u32 = 120;
+pub const SIDE: u32 = 112;
+/// Fifteen times in a second are enough to see that something turns.
+const SHORTEST: u64 = 66;
 const CORNER: f32 = 9.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +16,27 @@ pub enum Backdrop {
 }
 
 impl Backdrop {
+    /// A small piece of it, to choose it by how it looks.
+    pub fn sample(self) -> Handle {
+        const SIDE: u32 = 36;
+        let mut out = Vec::with_capacity((SIDE * SIDE * 4) as usize);
+        for y in 0..SIDE {
+            for x in 0..SIDE {
+                let middle = |v: u32| v as f32 + 0.5 - SIDE as f32 / 2.0;
+                let far = middle(x).hypot(middle(y));
+                // A thin grey edge, so that the light one is seen on the light themes and the dark one on the dark ones.
+                let [r, g, b] = if far > SIDE as f32 / 2.0 - 2.5 {
+                    [128, 128, 138]
+                } else {
+                    self.at(x + 2, y + 2)
+                };
+                let cover = (SIDE as f32 / 2.0 - far).clamp(0.0, 1.0);
+                out.extend([r, g, b, (cover * 255.0) as u8]);
+            }
+        }
+        Handle::from_rgba(SIDE, SIDE, out)
+    }
+
     fn at(self, x: u32, y: u32) -> [u8; 3] {
         match self {
             Self::Dark => [32, 32, 36],
@@ -80,14 +103,21 @@ impl Picture {
             .collect();
     }
 
-    /// The shortest time that one of its frames is seen, in milliseconds. Nothing if it does not move.
-    pub fn beat(&self) -> Option<u64> {
-        self.pointer
-            .steps()
-            .iter()
-            .map(|s| u64::from(s.jiffies) * 1000 / 60)
-            .min()
-            .filter(|_| self.pointer.is_animated())
+    pub fn moves(&self) -> bool {
+        self.pointer.is_animated()
+    }
+
+    /// How long until another frame is seen, in milliseconds. Nothing if it does not move.
+    pub fn rest(&self, clock: u64) -> Option<u64> {
+        if !self.moves() {
+            return None;
+        }
+        let now = self.index(clock)?;
+        // The steps are of whole sixtieths of a second, and none is worth more than a few seconds of waiting.
+        (1..=300)
+            .map(|n| n * 1000 / 60)
+            .find(|ms| self.index(clock + ms) != Some(now))
+            .map(|ms| ms.max(SHORTEST))
     }
 
     pub fn at(&self, milliseconds: u64) -> Option<Handle> {
