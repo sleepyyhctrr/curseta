@@ -1,0 +1,367 @@
+//! Every desktop with programs that are not real, in a home of its own. Nothing of the computer is touched.
+#![cfg(target_os = "linux")]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use cursor_core::history::History;
+use cursor_core::library::{Installed, Library};
+use cursor_core::system::{PointerSystem, State, Value};
+use cursor_core::{Error, Frame, Image, Pack, PackInfo, Pointer, Role};
+use cursor_linux::{Desktop, LinuxPointers, Surroundings};
+
+/// A program that was just written cannot be run while another test is starting one, so they take turns.
+static TURN: Mutex<()> = Mutex::new(());
+
+/// Keeps what is set in `$HOME/fake`. `broken` makes the next `set` or `reset` write and then fail.
+const GSETTINGS: &str = r#"
+kept="$HOME/fake/$2"
+case "$1" in
+writable) echo true;;
+get) if [ "$GSETTINGS_BACKEND" != memory ] && [ -f "$kept" ]; then cat "$kept"; else echo "'Adwaita'"; fi;;
+set) printf '%s\n' "$4" > "$kept";;
+reset) rm -f "$kept";;
+esac
+if [ "$1" = set ] || [ "$1" = reset ]; then
+  if [ -f "$HOME/fake/broken" ]; then rm "$HOME/fake/broken"; exit 1; fi
+fi
+"#;
+const DCONF: &str = r#"
+[ -f "$HOME/fake/org.gnome.desktop.interface" ] && cat "$HOME/fake/org.gnome.desktop.interface"
+exit 0
+"#;
+/// The only value of `kcminputrc` that matters, in a file of its own.
+const KREADCONFIG: &str = r#"
+[ "$XDG_CONFIG_DIRS" = /nonexistent ] || exit 3
+if [ -f "$XDG_CONFIG_HOME/kcminputrc" ]; then cat "$XDG_CONFIG_HOME/kcminputrc"; else echo "$8"; fi
+"#;
+const KWRITECONFIG: &str = r#"
+if [ "$7" = --delete ]; then rm -f "$XDG_CONFIG_HOME/kcminputrc"; else printf '%s\n' "$8" > "$XDG_CONFIG_HOME/kcminputrc"; fi
+if [ -f "$HOME/fake/broken" ]; then rm "$HOME/fake/broken"; exit 1; fi
+"#;
+const DBUS_SEND: &str = r#"
+echo "$4 $5" >> "$HOME/fake/signals"
+"#;
+
+struct Computer {
+    temp: tempfile::TempDir,
+    _turn: MutexGuard<'static, ()>,
+}
+
+impl Computer {
+    fn with(programs: &[(&str, &str)]) -> Self {
+        let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        let computer = Self {
+            temp: tempfile::tempdir().unwrap(),
+            _turn: turn,
+        };
+        for folder in ["fake", ".config"] {
+            fs::create_dir_all(computer.home().join(folder)).unwrap();
+        }
+        fs::create_dir_all(computer.path("system/Adwaita/cursors")).unwrap();
+        fs::create_dir_all(computer.path("bin")).unwrap();
+        for (name, body) in programs {
+            computer.program(name, body);
+        }
+        computer
+    }
+
+    fn gnome() -> Self {
+        Self::with(&[("gsettings", GSETTINGS), ("dconf", DCONF)])
+    }
+
+    fn kde() -> Self {
+        Self::with(&[
+            ("kreadconfig6", KREADCONFIG),
+            ("kwriteconfig6", KWRITECONFIG),
+            ("dbus-send", DBUS_SEND),
+        ])
+    }
+
+    fn path(&self, inside: &str) -> PathBuf {
+        self.temp.path().join(inside)
+    }
+
+    fn home(&self) -> PathBuf {
+        self.path("casa de Ñandú")
+    }
+
+    fn program(&self, name: &str, body: &str) {
+        let path = self.path("bin").join(name);
+        fs::write(&path, format!("#!/bin/sh\nPATH=/usr/bin:/bin\n{body}")).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    fn around(&self, desktop: &str) -> Surroundings {
+        Surroundings {
+            home: self.home(),
+            config_home: None,
+            data_home: None,
+            xcursor_path: None,
+            xcursor_theme: None,
+            desktop: desktop.into(),
+            kde_version: None,
+            graphical: true,
+            path: self.path("bin").into(),
+            system_icons: vec![self.path("system")],
+            patience: Duration::from_secs(5),
+        }
+    }
+
+    fn pack(&self, name: &str) -> Installed {
+        let image = Image::new(32, 32, (1, 1), vec![255; 32 * 32 * 4]).unwrap();
+        let pointer = Pointer::still(Frame::new(vec![image]).unwrap());
+        let pack = Pack {
+            info: PackInfo {
+                name: name.into(),
+                ..PackInfo::default()
+            },
+            pointers: BTreeMap::from([(Role::Arrow, pointer)]),
+            ..Pack::default()
+        };
+        let library = Library::open(self.path("Curseta packs")).unwrap();
+        library.add(&pack).unwrap()
+    }
+
+    /// Wears a pack as the application does.
+    fn wear(&self, system: &mut LinuxPointers, pack: &Installed) -> cursor_core::Result<u64> {
+        let state = system.wardrobe().dress(pack, true)?;
+        let history = History::open(self.path("history")).unwrap();
+        history
+            .apply(system, &pack.info.name, state, 0)
+            .map(|c| c.id)
+    }
+
+    fn undo(&self, system: &mut LinuxPointers, id: u64) -> cursor_core::Result<()> {
+        History::open(self.path("history"))
+            .unwrap()
+            .undo(system, id)
+    }
+
+    fn fake(&self, name: &str) -> Option<String> {
+        fs::read_to_string(self.home().join("fake").join(name)).ok()
+    }
+}
+
+fn now(system: &LinuxPointers, state: &State) -> State {
+    let names: Vec<&str> = state.keys().map(String::as_str).collect();
+    system.read(&names).unwrap()
+}
+
+fn value(state: &State) -> &Value {
+    state.values().next().unwrap()
+}
+
+const SCHEMA: &str = "org.gnome.desktop.interface";
+
+#[test]
+fn gnome_goes_back_to_the_default_or_to_what_the_user_had() {
+    // A value of the user that is the default one is still of the user, and `dconf` knows it.
+    for had in [None, Some("'Mi tema de Ñandú\\'s'\n"), Some("'Adwaita'\n")] {
+        let computer = Computer::gnome();
+        if let Some(had) = had {
+            fs::write(computer.home().join("fake").join(SCHEMA), had).unwrap();
+        }
+        let mut system = LinuxPointers::new(computer.around("ubuntu:GNOME")).unwrap();
+        let pack = computer.pack("Peña azul");
+        let id = computer.wear(&mut system, &pack).unwrap();
+
+        let worn = system.wardrobe().dress(&pack, false).unwrap();
+        assert_eq!(now(&system, &worn), worn);
+        let Value::Text(theme) = value(&worn) else {
+            panic!()
+        };
+        assert_eq!(computer.fake(SCHEMA), Some(format!("'{theme}'\n")));
+        let installed = computer.home().join(".local/share/icons").join(theme);
+        assert!(installed.join("cursors/left_ptr").exists());
+        let index = fs::read_to_string(installed.join("index.theme")).unwrap();
+        assert!(
+            index.contains("Name=Peña azul\nInherits=Adwaita\n"),
+            "{index}"
+        );
+
+        computer.undo(&mut system, id).unwrap();
+        assert_eq!(computer.fake(SCHEMA).as_deref(), had);
+    }
+}
+
+#[test]
+fn without_dconf_the_default_is_still_given_back_as_default() {
+    let computer = Computer::with(&[("gsettings", GSETTINGS)]);
+    let mut system = LinuxPointers::new(computer.around("GNOME")).unwrap();
+    let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
+    computer.undo(&mut system, id).unwrap();
+    assert_eq!(computer.fake(SCHEMA), None);
+}
+
+#[test]
+fn each_desktop_has_its_setting() {
+    let computer = Computer::gnome();
+    for (desktop, schema) in [
+        ("X-Cinnamon", "org.cinnamon.desktop.interface"),
+        ("MATE", "org.mate.peripherals-mouse"),
+        ("Budgie:GNOME", SCHEMA),
+    ] {
+        let system = LinuxPointers::new(computer.around(desktop)).unwrap();
+        assert_eq!(system.desktop(), Desktop::Gsettings(schema));
+    }
+}
+
+#[test]
+fn kde_is_told_and_goes_back() {
+    for had in [None, Some("Tema con espacios y tíldes\n")] {
+        let computer = Computer::kde();
+        let file = computer.home().join(".config/kcminputrc");
+        if let Some(had) = had {
+            fs::write(&file, had).unwrap();
+        }
+        let mut system = LinuxPointers::new(computer.around("KDE")).unwrap();
+        assert!(system.takes_effect_now());
+        let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
+        assert!(fs::read_to_string(&file).unwrap().starts_with("curseta-a-"));
+        computer.undo(&mut system, id).unwrap();
+        assert_eq!(fs::read_to_string(&file).ok().as_deref(), had);
+        let signal = "org.kde.KGlobalSettings.notifyChange int32:5\n";
+        assert_eq!(computer.fake("signals"), Some(signal.repeat(2)));
+    }
+}
+
+#[test]
+fn another_session_uses_the_default_theme_and_gets_its_bytes_back() {
+    // Not UTF-8 on purpose.
+    let old: &[u8] = b"[Icon Theme]\r\nName=Ma\xf1ana\nInherits=other";
+    for had in [None, Some(old)] {
+        let computer = Computer::with(&[]);
+        let file = computer.home().join(".icons/default/index.theme");
+        if let Some(had) = had {
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(&file, had).unwrap();
+        }
+        let mut system = LinuxPointers::new(computer.around("sway")).unwrap();
+        assert!(!system.takes_effect_now());
+        let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(text.contains("Inherits=curseta-a-"), "{text}");
+        computer.undo(&mut system, id).unwrap();
+        assert_eq!(fs::read(&file).ok().as_deref(), had);
+    }
+}
+
+#[test]
+fn what_somebody_else_changed_is_left() {
+    let computer = Computer::gnome();
+    let mut system = LinuxPointers::new(computer.around("GNOME")).unwrap();
+    let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
+    let kept = computer.home().join("fake").join(SCHEMA);
+    fs::write(&kept, "'other'\n").unwrap();
+    assert!(matches!(
+        computer.undo(&mut system, id),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(computer.fake(SCHEMA).as_deref(), Some("'other'\n"));
+}
+
+#[test]
+fn a_failure_in_the_middle_leaves_it_as_it_was() {
+    let computer = Computer::gnome();
+    let mut system = LinuxPointers::new(computer.around("GNOME")).unwrap();
+    fs::write(computer.home().join("fake/broken"), "").unwrap();
+    assert!(computer.wear(&mut system, &computer.pack("a")).is_err());
+    assert_eq!(computer.fake(SCHEMA), None);
+
+    drop(computer);
+    let computer = Computer::kde();
+    let file = computer.home().join(".config/kcminputrc");
+    fs::write(&file, "before\n").unwrap();
+    let mut system = LinuxPointers::new(computer.around("KDE")).unwrap();
+    fs::write(computer.home().join("fake/broken"), "").unwrap();
+    assert!(computer.wear(&mut system, &computer.pack("a")).is_err());
+    assert_eq!(fs::read_to_string(&file).unwrap(), "before\n");
+}
+
+#[test]
+fn a_theme_that_was_there_is_not_touched() {
+    let computer = Computer::gnome();
+    let system = LinuxPointers::new(computer.around("GNOME")).unwrap();
+    let pack = computer.pack("a");
+    let wanted = system.wardrobe().dress(&pack, false).unwrap();
+    let Value::Text(name) = value(&wanted) else {
+        panic!()
+    };
+    // Looking at what is worn writes nothing.
+    assert!(!computer.home().join(".local").exists());
+
+    let theirs = computer.home().join(".icons").join(name);
+    fs::create_dir_all(&theirs).unwrap();
+    fs::write(theirs.join("index.theme"), "theirs").unwrap();
+    let state = system.wardrobe().dress(&pack, true).unwrap();
+    assert_eq!(value(&state), &Value::Text(format!("{name}-2")));
+    assert_eq!(fs::read(theirs.join("index.theme")).unwrap(), b"theirs");
+    assert_eq!(fs::read_dir(&theirs).unwrap().count(), 1);
+    // Asking again gives the same one.
+    assert_eq!(system.wardrobe().dress(&pack, true).unwrap(), state);
+}
+
+#[test]
+fn themes_go_where_programs_look() {
+    let computer = Computer::gnome();
+    let pack = computer.pack("a");
+    let installed_in = |around: Surroundings, folder: PathBuf| {
+        let system = LinuxPointers::new(around).unwrap();
+        let state = system.wardrobe().dress(&pack, true).unwrap();
+        let Value::Text(name) = value(&state) else {
+            panic!()
+        };
+        assert!(folder.join(name).join("cursors").is_dir(), "{folder:?}");
+    };
+    let mut around = computer.around("GNOME");
+    around.data_home = Some(computer.home().join("data"));
+    installed_in(around, computer.home().join(".icons"));
+    let mut around = computer.around("GNOME");
+    around.xcursor_path = Some("/usr/share/icons:~/mine".into());
+    installed_in(around, computer.home().join("mine"));
+}
+
+#[test]
+fn without_a_desktop_that_can_be_changed_nothing_is_touched() {
+    let computer = Computer::with(&[]);
+    let refusal = |around: Surroundings| LinuxPointers::new(around).err().unwrap().to_string();
+    assert!(refusal(computer.around("XFCE")).contains("XFCE"));
+    assert!(refusal(computer.around("GNOME")).contains("gsettings"));
+    assert!(refusal(computer.around("KDE")).contains("kreadconfig"));
+    let mut around = computer.around("");
+    around.graphical = false;
+    assert!(refusal(around).contains("no graphical desktop"));
+    let mut around = computer.around("sway");
+    around.xcursor_theme = Some("Adwaita".into());
+    assert!(refusal(around).contains("XCURSOR_THEME"));
+    // A default theme that wins over the one that could be written.
+    fs::create_dir_all(computer.home().join(".local/share/icons/default/cursors")).unwrap();
+    assert!(refusal(computer.around("sway")).contains("comes before"));
+    assert!(!computer.home().join(".icons").exists());
+}
+
+#[test]
+fn a_link_is_not_replaced() {
+    let computer = Computer::with(&[]);
+    let folder = computer.home().join(".icons/default");
+    fs::create_dir_all(&folder).unwrap();
+    std::os::unix::fs::symlink("/nonexistent", folder.join("index.theme")).unwrap();
+    assert!(LinuxPointers::new(computer.around("sway")).is_err());
+}
+
+#[test]
+fn a_program_that_hangs_is_not_waited_for() {
+    let computer = Computer::with(&[("gsettings", "exec sleep 20\n")]);
+    let mut around = computer.around("GNOME");
+    around.patience = Duration::from_millis(200);
+    let began = std::time::Instant::now();
+    let refusal = LinuxPointers::new(around).err().unwrap().to_string();
+    assert!(refusal.contains("in time"), "{refusal}");
+    assert!(began.elapsed() < Duration::from_secs(5));
+}
