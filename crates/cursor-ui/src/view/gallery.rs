@@ -6,8 +6,8 @@ use iced::{Center, Color, ContentFit, Fill};
 
 use super::focus::button;
 use super::{
-    Piece, action, empty, heading, help, hint, labelled, search, sheet, short, sign,
-    style_segments, title,
+    Piece, action, empty, heading, hint, labelled, search, sheet, short, sign, style_segments,
+    title,
 };
 use crate::{App, Message};
 
@@ -25,42 +25,16 @@ pub fn page(app: &App) -> Piece<'_> {
         Message::GalleryWanted,
     );
     let styles = style_segments(app, app.gallery_style, Message::GalleryStyle);
-    let restore = app.first_applied().map(|change| {
-        action(
-            app,
-            '\u{E7A7}',
-            l.t("Volver a mis cursores", "Restore my cursors"),
-        )
-        .on_press(Message::GoBefore(change.id))
-    });
-    let mut head = column![
+    let head = column![
         heading(
             app,
             l.t("Cursores", "Cursors"),
             Some(found.len()),
             Some(find),
         ),
-        row![styles, space::horizontal()]
-            .push(restore)
-            .spacing(12)
-            .align_y(Center),
+        styles,
+        status(app),
     ];
-    if app.first_applied().is_none() {
-        head = head.push(help(
-            app,
-            if !app.real {
-                l.t(
-                    "Ensayo: en este sistema todavía no se cambian los cursores.",
-                    "Rehearsal: on this system the pointers are not changed yet.",
-                )
-            } else {
-                l.t(
-                    "Elige uno con un clic. Podrás volver a tus cursores cuando quieras.",
-                    "Pick one in one click. You can return to yours anytime.",
-                )
-            },
-        ));
-    }
     if found.is_empty() {
         let none = empty(
             app,
@@ -90,11 +64,76 @@ pub fn page(app: &App) -> Piece<'_> {
     sheet(app, head, column(rows).spacing(GAP))
 }
 
+fn status(app: &App) -> Piece<'_> {
+    let l = app.lang;
+    let (main, second) = if let Some((reason, help)) = app.reach.refusal(l) {
+        (reason.to_owned(), Some(help))
+    } else if let Some(pack) = app.putting() {
+        (
+            format!("{} {}…", l.t("Poniendo", "Putting on"), pack.name()),
+            None,
+        )
+    } else if let Some(pack) = app.worn_pack() {
+        (
+            format!(
+                "{} {}",
+                l.t("Ahora llevas", "You are wearing"),
+                pack.info.name
+            ),
+            app.reach.delay(l),
+        )
+    } else if app.can_go_home() {
+        (
+            l.t(
+                "Otro programa ha cambiado tus cursores.",
+                "Another program changed your pointers.",
+            )
+            .to_owned(),
+            None,
+        )
+    } else {
+        (
+            l.t(
+                "Elige uno con un clic. Podrás volver a tus cursores cuando quieras.",
+                "Pick one in one click. You can return to yours anytime.",
+            )
+            .to_owned(),
+            None,
+        )
+    };
+    let arrow = app
+        .worn_arrow
+        .clone()
+        .map(|handle| image(handle).width(24).height(24));
+    let words = column![text(main).size(13).color(app.look.text)]
+        .push(second.map(|line| text(line).size(12).color(app.look.muted)))
+        .spacing(2)
+        .width(Fill);
+    let restore = (app.can_go_home() || app.putting().is_some()).then(|| {
+        action(
+            app,
+            '\u{E7A7}',
+            l.t("Volver a mis cursores", "Restore my cursors"),
+        )
+        .on_press_maybe(app.can_wear_now().then_some(Message::Home))
+    });
+    row![]
+        .push(arrow)
+        .push(words)
+        .push(restore)
+        .width(Fill)
+        .height(38)
+        .spacing(10)
+        .align_y(Center)
+        .into()
+}
+
 fn card(app: &App, family_idx: usize, reserve_swatches: bool) -> Option<Piece<'_>> {
     let (l, look) = (app.lang, app.look);
     let family = app.families.get(family_idx)?;
     let inc = app.included(*family.variants.get(family.chosen)?)?;
-    let worn = app.is_included_worn(inc);
+    let putting = app.putting().is_some_and(|pack| pack.id == inc.id);
+    let worn = app.is_included_worn(inc) && !putting;
 
     let picture: Piece = match app.gallery_pictures.get(&inc.id) {
         Some(handle) => image(handle.clone())
@@ -185,14 +224,23 @@ fn card(app: &App, family_idx: usize, reserve_swatches: bool) -> Option<Piece<'_
 
     let primary: Piece = if worn {
         container(labelled('\u{E73E}', l.t("En uso", "In use")))
-            .padding([7, 13])
+            .center_x(84)
+            .center_y(32)
             .style(look.badge())
             .into()
     } else {
-        button(title(l.t("Usar", "Use"), 13))
-            .padding([7, 16])
+        let words = if putting {
+            l.t("Poniendo…", "Applying…")
+        } else {
+            l.t("Usar", "Use")
+        };
+        button(container(title(words, 13)).center_x(84).center_y(32))
+            .padding(0)
             .style(look.main())
-            .on_press(Message::GalleryWear(family_idx))
+            .on_press_maybe(
+                app.can_wear_now()
+                    .then_some(Message::GalleryWear(family_idx)),
+            )
             .into()
     };
     let preview = hint(

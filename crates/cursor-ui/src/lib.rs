@@ -8,12 +8,13 @@ mod words;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cursor_core::catalogue::{self, Known, Style};
 use cursor_core::collection::{Collection, Included};
 use cursor_core::concept::Concept;
-use cursor_core::history::{Change, History, Phase};
+use cursor_core::history::{Change, History, HistoryReport, Phase};
 use cursor_core::library::{Installed, Library, PackDetails};
 use cursor_core::system::{PointerSystem, State, Value};
 use cursor_core::{Pack, Result, Role, write};
@@ -130,6 +131,7 @@ pub enum Message {
     /// Goes on without the records that cannot be read.
     LeaveBlocked,
     GoBefore(u64),
+    Home,
     Quiet,
     /// Takes back what the notice tells.
     Back,
@@ -144,6 +146,7 @@ pub enum Message {
     GalleryStyle(Option<Style>),
     GalleryVariant(usize, usize),
     GalleryWear(usize),
+    GalleryReady(Box<Included>, std::result::Result<Arc<Pack>, String>),
     GalleryPreview(usize),
     /// What is looked for in the catalogue.
     Wanted(String),
@@ -189,10 +192,70 @@ const NARROW: f32 = 1080.0;
 /// How a desktop wears a pack: the state that it needs. The flag lets it install files first.
 pub type Outfit = Box<dyn Fn(&Installed, bool) -> Result<State>>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    Now,
+    Outside,
+    NextSession,
+    Never(Why),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    Variable,
+    Desktop,
+}
+
+impl Reach {
+    pub(crate) fn can_wear(self) -> bool {
+        !matches!(self, Self::Never(_))
+    }
+
+    pub(crate) fn refusal(self, l: Lang) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::Never(Why::Variable) => Some((
+                l.t(
+                    "Tu sesión fija los cursores con XCURSOR_THEME.",
+                    "Your session sets the pointers with XCURSOR_THEME.",
+                ),
+                l.t(
+                    "Quita esa línea de su configuración y vuelve a entrar.",
+                    "Remove that line from its settings and log in again.",
+                ),
+            )),
+            Self::Never(Why::Desktop) => Some((
+                l.t(
+                    "Este escritorio no deja cambiar los cursores desde aquí.",
+                    "This desktop does not let them be changed from here.",
+                ),
+                l.t(
+                    "Puedes mirarlos y probarlos.",
+                    "You can still look at them and try them.",
+                ),
+            )),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn delay(self, l: Lang) -> Option<&'static str> {
+        match self {
+            Self::Outside => Some(l.t(
+                "En esta ventana lo verás cuando vuelvas a abrirla.",
+                "You will see it in this window when you open it again.",
+            )),
+            Self::NextSession => Some(l.t(
+                "Lo verás en todo cuando cierres sesión y vuelvas a entrar.",
+                "You will see it everywhere after you log out and back in.",
+            )),
+            _ => None,
+        }
+    }
+}
+
 pub struct App {
     outfit: Outfit,
-    /// The programs that are already open keep their pointers.
-    pub(crate) later: bool,
+    theme_setting: Option<String>,
+    pub(crate) reach: Reach,
     pub(crate) lang: Lang,
     pub(crate) surface: Surface,
     pub(crate) accent: Accent,
@@ -211,14 +274,14 @@ pub struct App {
     root: PathBuf,
     history: History,
     system: Box<dyn PointerSystem>,
-    /// Whether the pointers are those of this computer or only a rehearsal.
-    pub(crate) real: bool,
     pub(crate) packs: Vec<Installed>,
     pub(crate) faces: Vec<Vec<Handle>>,
     pub(crate) selected: Option<usize>,
     pub(crate) details: Option<(Installed, [String; 3])>,
     pub(crate) shown: BTreeMap<Role, Picture>,
     pub(crate) worn: Option<PathBuf>,
+    pub(crate) worn_arrow: Option<Handle>,
+    home: Option<State>,
     pub(crate) changes: Vec<Change>,
     pub(crate) cursor_size: Option<(String, Option<String>)>,
     pub(crate) quarantined: Vec<PathBuf>,
@@ -246,6 +309,7 @@ pub struct App {
     pub(crate) gallery_style: Option<Style>,
     pub(crate) from_gallery: bool,
     preview: Option<IncludedPreview>,
+    putting: Option<(Included, bool)>,
     /// Read once: it does not change while the application is open.
     known: Vec<Known>,
     pub(crate) wanted: String,
@@ -284,7 +348,12 @@ impl App {
                     pack.windows_state_for_lookup()
                 }
             }),
-            later: false,
+            theme_setting: None,
+            reach: if real {
+                Reach::Now
+            } else {
+                Reach::Never(Why::Desktop)
+            },
             lang: kept.lang,
             surface: kept.surface,
             accent: kept.accent,
@@ -301,13 +370,14 @@ impl App {
             root: root.join("packs"),
             history: History::open(root.join("history"))?,
             system,
-            real,
             packs: Vec::new(),
             faces: Vec::new(),
             selected: None,
             details: None,
             shown: BTreeMap::new(),
             worn: None,
+            worn_arrow: None,
+            home: None,
             changes: Vec::new(),
             cursor_size: None,
             quarantined: Vec::new(),
@@ -332,6 +402,7 @@ impl App {
             gallery_style: None,
             from_gallery: false,
             preview: None,
+            putting: None,
             known: catalogue::all().unwrap_or_default(),
             wanted: String::new(),
             style: None,
@@ -350,9 +421,20 @@ impl App {
         Ok(app)
     }
 
-    /// For a desktop that is not Windows. `later` is for the ones that only show it in new programs.
-    pub fn dressed_by(mut self, outfit: Outfit, later: bool) -> Self {
-        (self.outfit, self.later) = (outfit, later);
+    pub fn reaching(mut self, reach: Reach) -> Self {
+        self.reach = reach;
+        self
+    }
+
+    /// Limits gallery restoration to the current desktop when other desktops share the journal.
+    pub fn with_theme_setting(mut self, setting: String) -> Self {
+        self.theme_setting = Some(setting);
+        self
+    }
+
+    /// How to wear a pack on desktops that use themes instead of individual pointers.
+    pub fn dressed_by(mut self, outfit: Outfit) -> Self {
+        self.outfit = outfit;
         self.reload();
         let worn = self.worn.clone();
         self.open_folder(worn.as_deref());
@@ -560,18 +642,20 @@ impl App {
         self.tell(self.lang.error(error), true, None);
     }
 
-    fn fail_included(&mut self, error: &cursor_core::Error) {
-        let words = match error {
-            cursor_core::Error::Pack(_) | cursor_core::Error::Io { .. } => self
-                .lang
+    fn included_error(lang: Lang, error: &cursor_core::Error) -> String {
+        match error {
+            cursor_core::Error::Pack(_) | cursor_core::Error::Io { .. } => lang
                 .t(
                     "Este pack incluido está dañado o falta. No se ha cambiado nada.",
                     "This included pack is damaged or missing. Nothing was changed.",
                 )
                 .to_owned(),
-            other => self.lang.error(other),
-        };
-        self.tell(words, true, None);
+            other => lang.error(other),
+        }
+    }
+
+    fn fail_included(&mut self, error: &cursor_core::Error) {
+        self.tell(Self::included_error(self.lang, error), true, None);
     }
 
     /// Looks again at the packs, the history and what the desktop has now.
@@ -593,8 +677,20 @@ impl App {
                     .collect()
             })
             .collect();
+        self.home = None;
+        if !self.reach.can_wear() {
+            self.worn = None;
+            self.worn_arrow = None;
+            self.selected = chosen.and_then(|f| self.packs.iter().position(|p| p.folder == f));
+            return;
+        }
         match self.history.inspect(self.system.as_ref()) {
             Ok(report) => {
+                self.home = home_of(&report, self.theme_setting.as_deref()).and_then(|state| {
+                    let keys: Vec<_> = state.keys().map(String::as_str).collect();
+                    self.system.read(&keys).ok().filter(|now| now != &state)?;
+                    Some(state)
+                });
                 self.changes = report.changes;
                 self.quarantined = report.quarantined;
                 self.blocked = report.blocked.is_some();
@@ -621,8 +717,18 @@ impl App {
                 })
             })
             .map(|p| p.folder.clone());
+        self.worn_arrow = self
+            .worn_pack()
+            .and_then(|pack| pack.pointer(Role::Arrow))
+            .and_then(|pointer| picture::still(&pointer, 24));
         // The list is by name, so the chosen one may have moved.
         self.selected = chosen.and_then(|f| self.packs.iter().position(|p| p.folder == f));
+    }
+
+    pub(crate) fn worn_pack(&self) -> Option<&Installed> {
+        self.packs
+            .iter()
+            .find(|pack| Some(&pack.folder) == self.worn.as_ref())
     }
 
     pub(crate) fn chosen(&self) -> Option<&Installed> {
@@ -718,6 +824,18 @@ impl App {
         }
     }
     fn act(&mut self, message: Message) -> Task<Message> {
+        if !self.reach.can_wear()
+            && matches!(
+                message,
+                Message::CursorSize(_)
+                    | Message::Undo(_)
+                    | Message::KeepConflicts(..)
+                    | Message::LeaveBlocked
+                    | Message::GoBefore(_)
+            )
+        {
+            return Task::none();
+        }
         match message {
             Message::PickFile => {
                 let dialog = rfd::AsyncFileDialog::new()
@@ -836,13 +954,16 @@ impl App {
             Message::Front(on) => {
                 self.front = on;
                 // Whoever changed the theme of Windows was in another window, so coming back is the time to look.
+                if on && self.page == Page::Gallery {
+                    self.reload();
+                }
                 if let Some(light) = daylight() {
                     self.dawn(light);
                 }
             }
             Message::Wear => {
                 if let Some(inc) = self.previewing().map(|p| p.included.clone()) {
-                    self.wear_included(&inc);
+                    return self.wear_included(inc, false);
                 } else {
                     self.wear();
                 }
@@ -876,6 +997,7 @@ impl App {
                 let result = self.history.go_before(self.system.as_mut(), id);
                 self.went_back(result);
             }
+            Message::Home => self.restore_home(),
             Message::Quiet => self.notice = None,
             Message::CopyLicences => {
                 if self.notice.is_none() {
@@ -1037,9 +1159,10 @@ impl App {
                     .and_then(|&idx| self.collection.packs().get(idx))
                     .cloned()
                 {
-                    self.wear_included(&inc);
+                    return self.wear_included(inc, true);
                 }
             }
+            Message::GalleryReady(inc, result) => self.finish_wearing(&inc, result),
             Message::GalleryPreview(family_idx) => self.preview_included(family_idx),
             Message::Wanted(words) => self.wanted = words,
             Message::Style(style) => self.style = style,
@@ -1228,11 +1351,41 @@ impl App {
         }
     }
 
-    fn wear_included(&mut self, inc: &Included) {
-        let pack = match self.collection.pack(inc) {
+    fn wear_included(&mut self, inc: Included, from_gallery: bool) -> Task<Message> {
+        if !self.can_wear_now() {
+            return Task::none();
+        }
+        self.putting = Some((inc.clone(), from_gallery));
+        let collection = self.collection.clone();
+        let lang = self.lang;
+        Task::perform(
+            async move {
+                let pack = collection
+                    .pack(&inc)
+                    .map(Arc::new)
+                    .map_err(|e| Self::included_error(lang, &e));
+                (inc, pack)
+            },
+            |(inc, pack)| Message::GalleryReady(Box::new(inc), pack),
+        )
+    }
+
+    fn finish_wearing(&mut self, inc: &Included, pack: std::result::Result<Arc<Pack>, String>) {
+        let Some((pending, from_gallery)) = self.putting.as_ref() else {
+            return;
+        };
+        if pending != inc {
+            return;
+        }
+        let from_gallery = *from_gallery;
+        self.putting = None;
+        if !self.reach.can_wear() {
+            return;
+        }
+        let pack = match pack {
             Ok(pack) => pack,
-            Err(e) => {
-                self.fail_included(&e);
+            Err(words) => {
+                self.tell(words, true, None);
                 return;
             }
         };
@@ -1253,20 +1406,26 @@ impl App {
         match done {
             Ok(change) => {
                 if let Some(installed) = saved {
-                    if self.page == Page::Pack && self.preview.is_some() {
+                    if self.previewing().is_some_and(|p| &p.included == inc) {
                         self.preview = None;
+                        self.open_folder(Some(&installed.folder));
+                    } else if self.page == Page::Gallery {
+                        self.open_folder(Some(&installed.folder));
                     }
-                    self.open_folder(Some(&installed.folder));
                 }
-                self.tell(
-                    format!(
-                        "{} {}",
-                        self.lang.t("Ahora llevas", "You are wearing"),
-                        change.title
-                    ),
-                    false,
-                    Some(Back::Change(change.id)),
-                );
+                if from_gallery {
+                    self.notice = None;
+                } else {
+                    self.tell(
+                        format!(
+                            "{} {}",
+                            self.lang.t("Ahora llevas", "You are wearing"),
+                            change.title
+                        ),
+                        false,
+                        Some(Back::Change(change.id)),
+                    );
+                }
             }
             Err(e) => self.fail(&e),
         }
@@ -1335,6 +1494,9 @@ impl App {
     }
 
     fn wear(&mut self) {
+        if !self.can_wear_now() {
+            return;
+        }
         let Some(pack) = self.selected.and_then(|i| self.packs.get(i)) else {
             return;
         };
@@ -1518,6 +1680,44 @@ impl App {
         }
     }
 
+    fn restore_home(&mut self) {
+        if !self.can_wear_now() {
+            return;
+        }
+        let Some(expected) = self.home.clone() else {
+            return;
+        };
+        let title = self
+            .lang
+            .t("Tus cursores de antes", "Your earlier pointers");
+        let time = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let done = self
+            .history
+            .apply_from_history(self.system.as_mut(), title, time, |report| {
+                let home = home_of(report, self.theme_setting.as_deref())
+                    .ok_or(cursor_core::Error::Conflict)?;
+                if home != expected {
+                    return Err(cursor_core::Error::Conflict);
+                }
+                Ok(home)
+            });
+        self.reload();
+        match done {
+            Ok(Some(change)) => self.tell(
+                self.lang.t(
+                    "Los cursores vuelven a estar como antes.",
+                    "The pointers are as they were before.",
+                ),
+                false,
+                Some(Back::Change(change.id)),
+            ),
+            Ok(None) => {}
+            Err(e) => self.fail(&e),
+        }
+    }
+
     fn went_back(&mut self, result: Result<usize>) {
         self.reload();
         match result {
@@ -1584,12 +1784,75 @@ impl App {
             })
     }
 
-    /// The earliest pointer change that is still applied, to go all the way back to the original cursors.
-    pub(crate) fn first_applied(&self) -> Option<&Change> {
-        self.changes.iter().rfind(|c| {
-            c.phase == Phase::Applied && !c.after.keys().any(|key| key.ends_with(":cursor-size"))
-        })
+    pub(crate) fn putting(&self) -> Option<&Included> {
+        self.putting.as_ref().map(|(pack, _)| pack)
     }
+
+    pub(crate) fn can_wear_now(&self) -> bool {
+        self.reach.can_wear() && self.putting.is_none()
+    }
+
+    pub(crate) fn can_go_home(&self) -> bool {
+        self.home.is_some()
+    }
+}
+
+/// Follow a continuous line of changes for these settings. A gap could hide a change
+/// to the same settings, even if the two visible states on either side happen to match.
+fn home_of(report: &HistoryReport, theme_setting: Option<&str>) -> Option<State> {
+    if report.blocked.is_some() || report.changes.iter().any(|c| c.phase.unfinished()) {
+        return None;
+    }
+    let mut previous = report.last_id();
+    let mut home: Option<&Change> = None;
+    for change in &report.changes {
+        if change.id != previous {
+            return None;
+        }
+        previous = change.id - 1;
+        if change.phase == Phase::Undone
+            || change.after.keys().all(|key| key.ends_with(":cursor-size"))
+        {
+            continue;
+        }
+        if let Some(setting) = theme_setting {
+            if !change.after.contains_key(setting) {
+                continue;
+            }
+            if change.after.len() != 1 {
+                return None;
+            }
+        }
+        if let Some(newer) = home {
+            if !change.after.keys().eq(newer.before.keys()) {
+                if change
+                    .after
+                    .keys()
+                    .any(|key| newer.before.contains_key(key))
+                {
+                    return None;
+                }
+                continue;
+            }
+            if newer.before != change.after {
+                return Some(newer.before.clone());
+            }
+        }
+        if change.phase != Phase::Applied {
+            return None;
+        }
+        if change.baseline {
+            return Some(change.after.clone());
+        }
+        if !change.lost.is_empty() {
+            return None;
+        }
+        home = Some(change);
+    }
+    if previous != 0 {
+        return None;
+    }
+    home.map(|change| change.before.clone())
 }
 
 fn matches_included(installed: &Installed, included: &Included) -> bool {

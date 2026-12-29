@@ -30,6 +30,9 @@ pub struct Change {
     pub time: u64,
     pub title: String,
     pub phase: Phase,
+    /// Whether this change deliberately returned to the original settings of a chain.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub baseline: bool,
     pub before: State,
     pub after: State,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -37,6 +40,10 @@ pub struct Change {
     /// Settings that already led to a missing file before the change. They go back as they were, missing file included.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub lost: BTreeSet<String>,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 const MAX_RECORD: u64 = 1024 * 1024;
@@ -51,6 +58,13 @@ pub struct HistoryReport {
     pub quarantined: Vec<PathBuf>,
     pub blocked: Option<PathBuf>,
     last_id: u64,
+}
+
+impl HistoryReport {
+    /// Includes records that have been set aside or explicitly left behind.
+    pub fn last_id(&self) -> u64 {
+        self.last_id
+    }
 }
 
 pub struct History {
@@ -245,39 +259,57 @@ impl History {
         self.recover(system)?;
         let after = prepare()?;
         let before = system.read(&names(&after))?;
-        system.check_resources(&after)?;
+        let id = self.usable(system)?.last_id;
+        self.apply_prepared(system, pending(title, time, before, after, id, false)?)
+    }
+
+    /// Derive a restoration from the journal while holding the same lock as the write.
+    /// An interrupted operation must be resolved separately so it cannot change the chosen baseline.
+    pub fn apply_from_history(
+        &self,
+        system: &mut dyn PointerSystem,
+        title: &str,
+        time: u64,
+        choose: impl FnOnce(&HistoryReport) -> Result<State>,
+    ) -> Result<Option<Change>> {
+        let _lock = self.lock()?;
+        let report = self.usable(system)?;
+        if report
+            .changes
+            .iter()
+            .any(|change| change.phase.unfinished())
+        {
+            return Err(Error::Conflict);
+        }
+        let after = choose(&report)?;
+        let before = system.read(&names(&after))?;
+        if before == after {
+            return Ok(None);
+        }
+        let change = pending(title, time, before, after, report.last_id, true)?;
+        self.apply_prepared(system, change).map(Some)
+    }
+
+    fn apply_prepared(&self, system: &mut dyn PointerSystem, mut change: Change) -> Result<Change> {
+        let (before, after) = (&change.before, &change.after);
+        system.check_resources(after)?;
         // A pointer whose file is gone is common, and no reason to refuse a new one.
-        let mut lost = BTreeSet::new();
-        for (role, value) in &before {
+        for (role, value) in before {
             match system.check_resources(&State::from([(role.clone(), value.clone())])) {
                 Err(Error::MissingResource(_)) => {
-                    lost.insert(role.clone());
+                    change.lost.insert(role.clone());
                 }
                 result => result?,
             }
         }
         if after.is_empty()
             || !before.keys().eq(after.keys())
-            || !system.valid_record_state(&before)
-            || !system.valid_record_state(&after)
+            || !system.valid_record_state(before)
+            || !system.valid_record_state(after)
         {
             return Err(Error::System("invalid settings for the history".into()));
         }
-        let id = self
-            .usable(system)?
-            .last_id
-            .checked_add(1)
-            .ok_or(Error::TooLarge("the history ID"))?;
-        let mut change = Change {
-            id,
-            time,
-            title: title.to_owned(),
-            phase: Phase::Pending,
-            before,
-            after,
-            conflicts: BTreeSet::new(),
-            lost,
-        };
+
         self.save(&change)?;
         self.mark_active(change.id)?;
         if let Err(cause) =
@@ -455,6 +487,30 @@ impl History {
         change.phase = Phase::Undone;
         self.finish(&change)
     }
+}
+
+fn pending(
+    title: &str,
+    time: u64,
+    before: State,
+    after: State,
+    last_id: u64,
+    baseline: bool,
+) -> Result<Change> {
+    let id = last_id
+        .checked_add(1)
+        .ok_or(Error::TooLarge("the history ID"))?;
+    Ok(Change {
+        id,
+        time,
+        title: title.to_owned(),
+        phase: Phase::Pending,
+        baseline,
+        before,
+        after,
+        conflicts: BTreeSet::new(),
+        lost: BTreeSet::new(),
+    })
 }
 
 impl Phase {

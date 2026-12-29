@@ -351,42 +351,32 @@ fn foot<'a>(app: &'a App, pack: &'a Installed) -> Piece<'a> {
                 .style(look.plain())
                 .on_press(Message::Undo(change.id))
             }));
-    } else if previewing.is_some() {
-        let wear = wide('\u{E73E}', l.t("Usar este pack", "Use this pack"))
-            .style(look.main())
-            .on_press(Message::Wear);
-        foot = foot.push(wear);
     } else {
-        let wear = wide('\u{E73E}', l.t("Usar este pack", "Use this pack"))
+        let putting = previewing.is_some_and(|p| app.putting() == Some(&p.included));
+        let words = if putting {
+            l.t("Poniendo…", "Applying…")
+        } else {
+            l.t("Usar este pack", "Use this pack")
+        };
+        let wear = wide('\u{E73E}', words)
             .style(look.main())
-            .on_press(Message::Wear);
-        let remove = button(sign('\u{E74D}', 15))
-            .padding(12)
-            .style(look.plain())
-            .on_press(Message::Remove);
-        let words = l.t("Quitar de la biblioteca", "Take out of the library");
-        let remove = hint(app, remove, words, tooltip::Position::Top);
-        foot = foot.push(row![wear, remove].spacing(8));
+            .on_press_maybe(app.can_wear_now().then_some(Message::Wear));
+        if previewing.is_some() {
+            foot = foot.push(wear);
+        } else {
+            let remove = button(sign('\u{E74D}', 15))
+                .padding(12)
+                .style(look.plain())
+                .on_press(Message::Remove);
+            let words = l.t("Quitar de la biblioteca", "Take out of the library");
+            let remove = hint(app, remove, words, tooltip::Position::Top);
+            foot = foot.push(row![wear, remove].spacing(8));
+        }
     }
-    // The promise is only needed before the first time. Afterwards the way back is in sight.
-    let words = if !app.real {
-        Some(l.t(
-            "Ensayo: en este sistema todavía no se cambian los cursores.",
-            "Rehearsal: on this system the pointers are not changed yet.",
-        ))
-    } else if app.later {
-        Some(l.t(
-            "Se verá en los programas que abras a partir de ahora.",
-            "You will see it in the programs that you open from now on.",
-        ))
-    } else if app.changes.is_empty() {
-        Some(l.t(
-            "Podrás volver a los de ahora.",
-            "You can always come back to yours.",
-        ))
-    } else {
-        None
-    };
-    foot = foot.push(words.map(|w| quiet(app, w)));
+    if let Some((reason, help)) = app.reach.refusal(l) {
+        foot = foot.push(quiet(app, reason)).push(quiet(app, help));
+    } else if is_worn {
+        foot = foot.push(app.reach.delay(l).map(|words| quiet(app, words)));
+    }
     container(foot).padding(18).into()
 }

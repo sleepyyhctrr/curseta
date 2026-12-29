@@ -1,35 +1,48 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 use cursor_core::system::PointerSystem;
-use cursor_ui::{App, Lang, Outfit, art, view};
+#[cfg(not(windows))]
+use cursor_ui::Why;
+use cursor_ui::{App, Lang, Outfit, Reach, art, view};
 use iced::Size;
 
-/// The pointers of this computer, whether they are real, and how a pack is worn when it is not as in Windows.
-type Desktop = (Box<dyn PointerSystem>, bool, Option<(Outfit, bool)>);
+/// The desktop, where changes are visible, and the optional theme installer.
+type Desktop = (Box<dyn PointerSystem>, Reach, Option<(Outfit, String)>);
 
 #[cfg(windows)]
 fn desktop() -> cursor_core::Result<Desktop> {
     let windows = cursor_windows::WindowsPointers::of_this_user()?;
-    Ok((Box::new(windows), true, None))
+    Ok((Box::new(windows), Reach::Now, None))
 }
 #[cfg(target_os = "linux")]
 fn desktop() -> cursor_core::Result<Desktop> {
+    if std::env::var_os("XCURSOR_THEME").is_some_and(|theme| theme != "default") {
+        return Ok(rehearsal(Why::Variable));
+    }
     let Ok(linux) = cursor_linux::of_this_user() else {
-        return Ok(rehearsal());
+        return Ok(rehearsal(Why::Desktop));
     };
-    let (wardrobe, later) = (linux.wardrobe(), !linux.takes_effect_now());
+    let reach = if !linux.takes_effect_now() {
+        Reach::NextSession
+    } else if std::env::var_os("WAYLAND_DISPLAY").is_none_or(|display| display.is_empty()) {
+        Reach::Outside
+    } else {
+        Reach::Now
+    };
+    let wardrobe = linux.wardrobe();
+    let theme_setting = wardrobe.theme_setting();
     let outfit: Outfit = Box::new(move |pack, install| wardrobe.dress(pack, install));
-    Ok((Box::new(linux), true, Some((outfit, later))))
+    Ok((Box::new(linux), reach, Some((outfit, theme_setting))))
 }
 #[cfg(not(any(windows, target_os = "linux")))]
 fn desktop() -> cursor_core::Result<Desktop> {
-    Ok(rehearsal())
+    Ok(rehearsal(Why::Desktop))
 }
 /// On a desktop that cannot be changed, everything happens in memory.
 #[cfg(not(windows))]
-fn rehearsal() -> Desktop {
+fn rehearsal(why: Why) -> Desktop {
     let memory = cursor_core::system::MemorySystem::default();
-    (Box::new(memory), false, None)
+    (Box::new(memory), Reach::Never(why), None)
 }
 
 fn start() -> Result<App, String> {
@@ -46,10 +59,17 @@ fn start() -> Result<App, String> {
     };
     let home = home.ok_or("there is no folder for the data of this user")?;
     let root = cursor_core::library::home(std::path::Path::new(&home));
-    let (system, real, outfit) = desktop().map_err(|e| e.to_string())?;
-    let app = App::new(&root, system, real, Lang::of_the_system()).map_err(|e| e.to_string())?;
+    let (system, reach, outfit) = desktop().map_err(|e| e.to_string())?;
+    let app = App::new(
+        &root,
+        system,
+        !matches!(reach, Reach::Never(_)),
+        Lang::of_the_system(),
+    )
+    .map_err(|e| e.to_string())?
+    .reaching(reach);
     let app = match outfit {
-        Some((outfit, later)) => app.dressed_by(outfit, later),
+        Some((outfit, theme_setting)) => app.with_theme_setting(theme_setting).dressed_by(outfit),
         None => app,
     };
     let collection = std::env::current_exe()

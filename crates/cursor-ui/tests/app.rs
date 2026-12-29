@@ -5,7 +5,23 @@ use std::path::Path;
 
 use cursor_core::catalogue::Style;
 use cursor_core::concept::Concept;
-use cursor_core::system::MemorySystem;
+use cursor_core::system::{MemorySystem, PointerSystem, State, Value};
+use std::{cell::RefCell, rc::Rc};
+
+#[derive(Clone, Default)]
+struct Desktop(Rc<RefCell<MemorySystem>>);
+
+impl PointerSystem for Desktop {
+    fn read(&self, names: &[&str]) -> cursor_core::Result<State> {
+        self.0.borrow().read(names)
+    }
+    fn write(&mut self, state: &State) -> cursor_core::Result<()> {
+        self.0.borrow_mut().write(state)
+    }
+    fn announce(&mut self) -> cursor_core::Result<()> {
+        self.0.borrow_mut().announce()
+    }
+}
 use cursor_core::{Pack, PackInfo, Role, write};
 use cursor_ui::{Accent, App, Backdrop, Lang, Message, Page, Surface, art, view};
 use iced::keyboard::{Key, Modifiers, key::Named};
@@ -1116,6 +1132,19 @@ fn build_collection(root: &Path) -> cursor_core::collection::Collection {
     cursor_core::collection::Collection::open(root).unwrap()
 }
 
+fn complete_wear(app: &mut App, collection: &cursor_core::collection::Collection, id: &str) {
+    let inc = collection
+        .packs()
+        .iter()
+        .find(|pack| pack.id == id)
+        .unwrap();
+    let pack = collection
+        .pack(inc)
+        .map(std::sync::Arc::new)
+        .map_err(|_| "Este pack incluido está dañado o falta. No se ha cambiado nada.".into());
+    let _ = app.update(Message::GalleryReady(Box::new(inc.clone()), pack));
+}
+
 fn gallery_shot(app: &mut App, size: (f32, f32), name: &str) {
     let _ = app.update(Message::Wide(size.0));
     if let Some(folder) = std::env::var_os("PUNTEROLA_GALLERY_SHOTS") {
@@ -1138,7 +1167,7 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
     let collection = build_collection(&col_dir);
     let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection);
+        .with_collection(collection.clone());
 
     // Starts on Gallery with Cursores in sidebar and Más packs replacing Descubrir.
     assert!(sees(&app, "Cursores") && sees(&app, "Más packs"));
@@ -1197,8 +1226,9 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
     let _ = app.update(Message::Escape);
     assert!(sees(&app, "Brisa") && sees(&app, "Prisma"));
 
-    // One-click wear applies Brisa Cian, adds to library, shows En uso and undo notice.
+    // One-click wear adds Brisa Cian to the library and shows it in the gallery status.
     let _ = app.update(Message::GalleryWear(0));
+    complete_wear(&mut app, &collection, "brisa-cian");
     assert!(sees(&app, "Ahora llevas Brisa Cian"));
     assert!(sees(&app, "En uso"));
     assert!(sees(&app, "Volver a mis cursores"));
@@ -1214,12 +1244,14 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
     let _ = app.update(Message::GalleryVariant(0, 1));
     assert!(sees(&app, "Ámbar") && sees(&app, "Usar"));
     let _ = app.update(Message::GalleryWear(0));
+    complete_wear(&mut app, &collection, "brisa-ambar");
     assert!(sees(&app, "Ahora llevas Brisa Ámbar"));
     assert_eq!(lib.list().unwrap().len(), 2);
 
     // Repeating Brisa Cian must NOT duplicate in library.
     let _ = app.update(Message::GalleryVariant(0, 0));
     let _ = app.update(Message::GalleryWear(0));
+    complete_wear(&mut app, &collection, "brisa-cian");
     assert_eq!(lib.list().unwrap().len(), 2);
 
     // Removing a pack from Mis packs and wearing it again brings it back without duplicating.
@@ -1230,6 +1262,7 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
     press(&mut app, "Cursores");
     let _ = app.update(Message::GalleryVariant(0, 1));
     let _ = app.update(Message::GalleryWear(0));
+    complete_wear(&mut app, &collection, "brisa-ambar");
     assert_eq!(lib.list().unwrap().len(), 2);
 
     // Restore my cursors goes all the way back to before the very first change!
@@ -1244,6 +1277,7 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
     let history_before = history.list().unwrap();
     std::fs::write(col_dir.join("trazo-bosque.tar.xz"), b"corrupt").unwrap();
     let _ = app.update(Message::GalleryWear(3));
+    complete_wear(&mut app, &collection, "trazo-bosque");
     assert!(sees(
         &app,
         "Este pack incluido está dañado o falta. No se ha cambiado nada."
@@ -1255,24 +1289,6 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
 
 #[test]
 fn gallery_preview_wear_moves_to_in_use_and_system_state_restores() {
-    use cursor_core::system::{PointerSystem, State};
-    use std::{cell::RefCell, rc::Rc};
-
-    #[derive(Clone, Default)]
-    struct Desktop(Rc<RefCell<MemorySystem>>);
-
-    impl PointerSystem for Desktop {
-        fn read(&self, names: &[&str]) -> cursor_core::Result<State> {
-            self.0.borrow().read(names)
-        }
-        fn write(&mut self, state: &State) -> cursor_core::Result<()> {
-            self.0.borrow_mut().write(state)
-        }
-        fn announce(&mut self) -> cursor_core::Result<()> {
-            self.0.borrow_mut().announce()
-        }
-    }
-
     let temp = tempfile::tempdir().unwrap();
     let col_dir = temp.path().join("included");
     let app_dir = temp.path().join("app");
@@ -1283,12 +1299,15 @@ fn gallery_preview_wear_moves_to_in_use_and_system_state_restores() {
 
     let mut app = App::new(&app_dir, Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection);
+        .with_collection(collection.clone());
 
     // Open preview and apply from inspector directly.
     let _ = app.update(Message::GalleryPreview(0));
     assert!(sees(&app, "Probarlos"));
     press(&mut app, "Usar este pack");
+    assert!(sees(&app, "Poniendo…"));
+    assert_eq!(desktop.read(&names).unwrap(), initial);
+    complete_wear(&mut app, &collection, "brisa-cian");
     assert!(sees(&app, "Lo llevas puesto"));
     assert_ne!(desktop.read(&names).unwrap(), initial);
 
@@ -1296,6 +1315,7 @@ fn gallery_preview_wear_moves_to_in_use_and_system_state_restores() {
     press(&mut app, "Cursores");
     let _ = app.update(Message::GalleryVariant(0, 1));
     let _ = app.update(Message::GalleryWear(0));
+    complete_wear(&mut app, &collection, "brisa-ambar");
     assert_ne!(desktop.read(&names).unwrap(), initial);
 
     press(&mut app, "Volver a mis cursores");
@@ -1317,4 +1337,271 @@ fn without_a_collection_the_app_starts_in_my_packs() {
     assert!(sees(&app, "Mis packs") && sees(&app, "Descubrir"));
     assert!(look(&app, WIDE).find("Cursores").is_err());
     assert!(look(&app, WIDE).find("Más packs").is_err());
+}
+
+#[test]
+fn gallery_state_is_fixed_and_applies_once_after_the_archive_is_ready() {
+    use cursor_core::history::History;
+    use cursor_ui::{Reach, Why};
+
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    for (reach, lang, label, words) in [
+        (Reach::Now, Lang::Es, "ahora-es", "Ahora llevas Brisa Cian"),
+        (
+            Reach::Now,
+            Lang::En,
+            "ahora-en",
+            "You are wearing Brisa Cian",
+        ),
+        (
+            Reach::Outside,
+            Lang::Es,
+            "x11-es",
+            "En esta ventana lo verás cuando vuelvas a abrirla.",
+        ),
+        (
+            Reach::NextSession,
+            Lang::En,
+            "sesion-en",
+            "You will see it everywhere after you log out and back in.",
+        ),
+        (
+            Reach::Never(Why::Variable),
+            Lang::Es,
+            "variable-es",
+            "Tu sesión fija los cursores con XCURSOR_THEME.",
+        ),
+        (
+            Reach::Never(Why::Desktop),
+            Lang::En,
+            "escritorio-en",
+            "This desktop does not let them be changed from here.",
+        ),
+    ] {
+        let root = temp.path().join(label);
+        let history = History::open(root.join("history")).unwrap();
+        let desktop = Desktop::default();
+        let available = !matches!(reach, Reach::Never(_));
+        let mut app = App::new(&root, Box::new(desktop.clone()), available, lang)
+            .unwrap()
+            .reaching(reach)
+            .with_collection(collection.clone());
+
+        gallery_shot(&mut app, WIDE, &format!("estado-{label}-inicio-1240x780"));
+        gallery_shot(&mut app, NARROW, &format!("estado-{label}-inicio-900x600"));
+        if !available {
+            assert!(look(&app, NARROW).find(words).is_ok());
+            let mut ui = look(&app, NARROW);
+            ui.click(lang.t("Usar", "Use")).unwrap();
+            assert!(ui.into_messages().next().is_none());
+            continue;
+        }
+        let card = |app: &App| look(app, NARROW).find("Brisa").unwrap().bounds();
+        let before = card(&app);
+        let _ = app.update(Message::GalleryWear(0));
+        assert!(
+            look(&app, NARROW)
+                .find(lang.t("Poniendo…", "Applying…"))
+                .is_ok()
+        );
+        assert_eq!(card(&app), before);
+        assert!(desktop.0.borrow().state.is_empty());
+        assert!(history.list().unwrap().is_empty());
+
+        let _ = app.update(Message::GalleryWear(1));
+        complete_wear(&mut app, &collection, "albor-nieve");
+        assert!(history.list().unwrap().is_empty());
+        assert!(desktop.0.borrow().state.is_empty());
+        if reach == Reach::Now {
+            gallery_shot(
+                &mut app,
+                NARROW,
+                &format!("estado-{label}-poniendo-900x600"),
+            );
+        }
+
+        complete_wear(&mut app, &collection, "brisa-cian");
+        let mut ui = look(&app, NARROW);
+        assert_eq!(card(&app), before);
+        assert!(ui.find(words).is_ok());
+        assert!(ui.find(lang.t("En uso", "In use")).is_ok());
+        assert!(ui.find(lang.t("Deshacer", "Undo")).is_err());
+        let restore = ui
+            .find(lang.t("Volver a mis cursores", "Restore my cursors"))
+            .unwrap();
+        let bounds = restore.bounds();
+        let visible = restore.visible_bounds().unwrap();
+        assert!((visible.width - bounds.width).abs() < 0.01);
+        assert!((visible.height - bounds.height).abs() < 0.01);
+        drop(ui);
+        assert_eq!(history.list().unwrap().len(), 1);
+        assert!(!desktop.0.borrow().state.is_empty());
+        gallery_shot(&mut app, WIDE, &format!("estado-{label}-puesto-1240x780"));
+        gallery_shot(&mut app, NARROW, &format!("estado-{label}-puesto-900x600"));
+    }
+}
+
+#[test]
+fn gallery_home_restores_the_start_of_the_chain_and_can_be_undone() {
+    use cursor_core::history::History;
+
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    let key = "Arrow";
+    let size = "kde:cursor-size";
+    let state = |value: &str| State::from([(key.to_owned(), Value::Text(value.to_owned()))]);
+    let size_state = State::from([(size.to_owned(), Value::Text("32".into()))]);
+    for (scenario, external, second, expected) in [
+        ("continuous", false, true, "original"),
+        ("external", true, false, "original"),
+        ("interrupted", true, true, "external"),
+    ] {
+        let root = temp.path().join(scenario);
+        let history = History::open(root.join("history")).unwrap();
+        let mut desktop = Desktop::default();
+        desktop.write(&state("original")).unwrap();
+        history.apply(&mut desktop, "A", state("a"), 1).unwrap();
+        history
+            .apply(&mut desktop, "Pointer size", size_state.clone(), 2)
+            .unwrap();
+        if external {
+            desktop.write(&state("external")).unwrap();
+        }
+        if second {
+            history.apply(&mut desktop, "B", state("b"), 3).unwrap();
+        }
+        let was = desktop.read(&[key]).unwrap();
+        let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
+            .unwrap()
+            .with_collection(collection.clone());
+
+        if scenario == "external" {
+            assert!(sees(&app, "Otro programa ha cambiado tus cursores."));
+            gallery_shot(&mut app, WIDE, "estado-externo-es-1240x780");
+            gallery_shot(&mut app, NARROW, "estado-externo-es-900x600");
+            let _ = app.update(Message::Wide(WIDE.0));
+        }
+        press(&mut app, "Volver a mis cursores");
+        assert_eq!(desktop.read(&[key]).unwrap(), state(expected), "{scenario}");
+        assert_eq!(desktop.read(&[size]).unwrap(), size_state);
+        assert!(!sees(&app, "Volver a mis cursores"));
+        let reopened = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
+            .unwrap()
+            .with_collection(collection.clone());
+        assert!(!sees(&reopened, "Volver a mis cursores"));
+        press(&mut app, "Deshacer");
+        assert_eq!(desktop.read(&[key]).unwrap(), was);
+        assert!(sees(&app, "Volver a mis cursores"));
+    }
+}
+
+#[test]
+fn gallery_home_leaves_an_uncertain_history_alone() {
+    use cursor_core::history::{History, Phase};
+
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    let key = "Arrow";
+    let state = |value: &str| State::from([(key.to_owned(), Value::Text(value.to_owned()))]);
+    for scenario in ["lost", "unfinished", "left", "newer", "other-desktop"] {
+        let root = temp.path().join(scenario);
+        let folder = root.join("history");
+        let history = History::open(&folder).unwrap();
+        let mut desktop = Desktop::default();
+        desktop.write(&state("original")).unwrap();
+        let mut record = history.apply(&mut desktop, "A", state("a"), 1).unwrap();
+        let json = folder.join("00000001.json");
+        match scenario {
+            "lost" => {
+                record.lost.insert(key.to_owned());
+            }
+            "unfinished" => record.phase = Phase::Pending,
+            _ => {}
+        }
+        std::fs::write(&json, serde_json::to_vec(&record).unwrap()).unwrap();
+        if scenario == "left" {
+            std::fs::rename(&json, folder.join("00000001.json.aside.left")).unwrap();
+            history.apply(&mut desktop, "B", state("b"), 2).unwrap();
+        }
+        let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
+            .unwrap()
+            .with_collection(collection.clone());
+        if scenario == "other-desktop" {
+            app = app
+                .with_theme_setting("kde:cursorTheme".into())
+                .dressed_by(Box::new(|pack, _| pack.windows_state_for_lookup()));
+        }
+        if scenario == "newer" {
+            assert!(sees(&app, "Volver a mis cursores"));
+            desktop.write(&state("external")).unwrap();
+            history.apply(&mut desktop, "B", state("b"), 2).unwrap();
+        } else {
+            assert!(!sees(&app, "Volver a mis cursores"), "{scenario}");
+        }
+        let was = desktop.read(&[key]).unwrap();
+        let changes = history.list().unwrap();
+        let _ = app.update(Message::Home);
+        assert_eq!(desktop.read(&[key]).unwrap(), was, "{scenario}");
+        assert_eq!(history.list().unwrap(), changes, "{scenario}");
+    }
+}
+
+#[test]
+fn unavailable_desktop_does_not_wear_or_poison_linux_history() {
+    use cursor_core::history::History;
+
+    // The following graphical session accepts Linux setting names, not Windows ones.
+    struct LinuxRecords;
+    impl PointerSystem for LinuxRecords {
+        fn valid_record_state(&self, state: &State) -> bool {
+            state.keys().all(|key| key == "xcursor:default")
+        }
+        fn read(&self, _: &[&str]) -> cursor_core::Result<State> {
+            unreachable!()
+        }
+        fn write(&mut self, _: &State) -> cursor_core::Result<()> {
+            unreachable!()
+        }
+        fn announce(&mut self) -> cursor_core::Result<()> {
+            unreachable!()
+        }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    let root = temp.path().join("app");
+    let mut app = App::new(&root, Box::new(MemorySystem::default()), false, Lang::Es)
+        .unwrap()
+        .with_collection(collection.clone());
+    let _ = app.update(Message::GalleryWear(0));
+    let falsely_worn = sees(&app, "Ahora llevas Brisa Cian");
+    let _ = app.update(Message::GalleryPreview(1));
+    let _ = app.update(Message::Wear);
+
+    let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
+    let history = History::open(root.join("history")).unwrap();
+    let count = history.list().unwrap().len();
+    let report = history.inspect(&LinuxRecords).unwrap();
+    assert_eq!(
+        (
+            library.list().unwrap().len(),
+            count,
+            falsely_worn,
+            report.blocked.is_some()
+        ),
+        (0, 0, false, false)
+    );
+    assert!(sees(
+        &app,
+        "Este escritorio no deja cambiar los cursores desde aquí."
+    ));
+
+    let local = collection.pack(&collection.packs()[0]).unwrap();
+    library.add(&local).unwrap();
+    let mut app = App::new(&root, Box::new(MemorySystem::default()), false, Lang::Es).unwrap();
+    let _ = app.update(Message::Wear);
+    assert_eq!(library.list().unwrap().len(), 1);
+    assert!(history.list().unwrap().is_empty());
+    assert!(!sees(&app, "Ahora llevas Brisa Cian"));
 }
