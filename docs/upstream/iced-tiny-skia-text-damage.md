@@ -2,11 +2,11 @@
 
 Iced 0.14.0 with `iced_tiny_skia` 0.14.1 on Windows 11 at 150% scaling. The app uses the software renderer and Segoe UI. This draft is for local review.
 
-When text in a retained window changes, parts of the old text can remain around its edges. A full-window repaint removes them immediately. In Curseta this was visible when navigating between views that change labels. A change to the theme background smaller than one 8-bit colour step forces a full repaint and avoids the artefact. The visible background stays the same.
+When text in a retained window changes, parts of the old text can remain around its edges. A full-window repaint removes them immediately. In Punterola this was visible when navigating between views that change labels. A change to the theme background smaller than one 8-bit colour step forces a full repaint and avoids the artefact. The visible background stays the same.
 
 ## How to investigate
 
-At 150%, open a Windows Iced app using the `tiny-skia` feature and a fixed theme. Put two texts of different lengths in the same position, preferably at a fractional physical origin, and switch between them with the keyboard. Include a text near a scrollable clip boundary. Inspect the result after a partial redraw and compare it pixel for pixel with a full repaint of the same view. A standalone reproducer still needs validation. Curseta currently masks the issue in normal use with the theme-background workaround.
+At 150%, open a Windows Iced app using the `tiny-skia` feature and a fixed theme. Put two texts of different lengths in the same position, preferably at a fractional physical origin, and switch between them with the keyboard. Include a text near a scrollable clip boundary. Inspect the result after a partial redraw and compare it pixel for pixel with a full repaint of the same view. A standalone reproducer still needs validation. Punterola currently masks the issue in normal use with the theme-background workaround.
 
 ## Code path
 

@@ -16,7 +16,7 @@ pub fn page(app: &App) -> Piece<'_> {
     let themes = Surface::ALL.map(|surface| theme(app, surface));
     let accents = Accent::ALL.map(|accent| {
         let name = match accent {
-            Accent::Cyan => l.t("Cian de Curseta", "Curseta Cyan"),
+            Accent::Cyan => l.t("Cian de Punterola", "Punterola Cyan"),
             Accent::Monochrome => l.t("Monocromo", "Monochrome"),
             Accent::Blue => l.t("Azul", "Blue"),
             Accent::Emerald => l.t("Esmeralda", "Emerald"),
@@ -96,7 +96,7 @@ pub fn page(app: &App) -> Piece<'_> {
     )
 }
 
-/// A theme as a very small window of Curseta, in its colours and with the accent of now.
+/// A theme as a very small window of Punterola, in its colours and with the accent of now.
 fn theme<'a>(app: &App, surface: Surface) -> Piece<'a> {
     let l = app.lang;
     let name = match surface {

@@ -1,4 +1,4 @@
-//! Curseta: the pointer packs of the user, how they look, and one click to wear them or to go back.
+//! Punterola: the pointer packs of the user, how they look, and one click to wear them or to go back.
 
 pub mod art;
 mod look;
@@ -210,7 +210,7 @@ pub struct App {
 }
 
 impl App {
-    /// `root` is the folder of Curseta. Everything that it keeps is there.
+    /// `root` is the folder of Punterola. Everything that it keeps is there.
     pub fn new(
         root: &Path,
         system: Box<dyn PointerSystem>,

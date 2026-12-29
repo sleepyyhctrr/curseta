@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The whole interface without a window. `CURSETA_SHOTS` keeps what is seen, to look at it.
+//! The whole interface without a window. `PUNTEROLA_SHOTS` keeps what is seen, to look at it.
 
 use std::path::Path;
 
@@ -26,7 +26,7 @@ fn look(app: &App, size: (f32, f32)) -> Simulator<'_, Message> {
 fn shot(app: &mut App, size: (f32, f32), name: &str) {
     // The window tells its width, and here there is no window.
     let _ = app.update(Message::Wide(size.0));
-    if let Some(folder) = std::env::var_os("CURSETA_SHOTS") {
+    if let Some(folder) = std::env::var_os("PUNTEROLA_SHOTS") {
         assert!(
             look(app, size)
                 .snapshot(&app.theme())
@@ -447,7 +447,7 @@ fn pictures_for_the_web() {
 /// External packs are rendered in memory so their artwork stays out of screenshots.
 #[test]
 fn real_packs_fit_in_the_window() {
-    let Some(folder) = std::env::var_os("CURSETA_PACKS") else {
+    let Some(folder) = std::env::var_os("PUNTEROLA_PACKS") else {
         return;
     };
     let temp = tempfile::tempdir().unwrap();

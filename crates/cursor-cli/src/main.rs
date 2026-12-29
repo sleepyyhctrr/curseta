@@ -1,4 +1,4 @@
-//! `curseta`: looks at pointers and packs, and rehearses the time machine. It never changes the pointers of this computer.
+//! `punterola`: looks at pointers and packs, and rehearses the time machine. It never changes the pointers of this computer.
 
 use std::path::Path;
 use std::time::Instant;
@@ -13,7 +13,7 @@ use cursor_core::{Pack, PackInfo, Pointer, Role, read, write};
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 
 const SIZES: [u32; 4] = [32, 48, 64, 96];
-const HELP: &str = "curseta <command>
+const HELP: &str = "punterola <command>
 
   inspect <file>            Format, sizes, hotspot and durations of a .cur, .ani or XCursor
   pack <pack>               What packs there are in a download or a folder
@@ -44,7 +44,7 @@ fn main() -> std::process::ExitCode {
     match outcome {
         Ok(()) => 0.into(),
         Err(error) => {
-            eprintln!("curseta: {error}");
+            eprintln!("punterola: {error}");
             1.into()
         }
     }
@@ -154,7 +154,7 @@ fn concept(json: &Path, folder: &Path) -> Outcome {
 
 fn rehearse(folder: &Path) -> Outcome {
     // Everything goes to a folder of its own, which is taken away at the end.
-    let place = std::env::temp_dir().join(format!("curseta-rehearsal-{}", std::process::id()));
+    let place = std::env::temp_dir().join(format!("punterola-rehearsal-{}", std::process::id()));
     std::fs::create_dir(&place)?;
     let result = rehearse_in(folder, &place);
     std::fs::remove_dir_all(&place)?;

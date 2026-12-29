@@ -284,7 +284,10 @@ impl Pack {
                     format!("{here}/{name}")
                 }
             };
-            if let Some(data) = all.get(&at("curseta.json")) {
+            if let Some(data) = all
+                .get(&at("punterola.json"))
+                .or_else(|| all.get(&at("curseta.json")))
+            {
                 budget.bytes(data.len() as u64)?;
                 if let Ok(own) = serde_json::from_slice::<PackInfo>(data) {
                     self.info = own;

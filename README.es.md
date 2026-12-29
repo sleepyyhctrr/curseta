@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="brand/assets/readme-banner.svg" width="100%" alt="Curseta — Tus cursores, al píxel.">
+  <img src="brand/assets/readme-banner.svg" width="100%" alt="Punterola — Tus cursores, al píxel.">
 </p>
 
-<p align="center"><a href="README.md">English</a> · <strong>Español</strong> · <a href="https://sleepyyhctrr.github.io/curseta/es/">Web</a></p>
+<p align="center"><a href="README.md">English</a> · <strong>Español</strong> · <a href="https://sleepyyhctrr.github.io/punterola/es/">Web</a></p>
 
 > [!WARNING]
-> **Prealfa.** Curseta es un prototipo muy temprano. Faltan muchas cosas, cualquier cosa puede cambiar (también el nombre) y todavía no hay descargas.
+> **Prealfa.** Punterola es un prototipo muy temprano. Faltan muchas cosas, cualquier cosa puede cambiar y todavía no hay descargas.
 > El botón **Usar este pack** cambia los cursores reales de Windows. Guarda los que tenías para poder volver, pero lo ha probado muy poca gente. No confíes aún en él.
 
-Curseta reúne en un sitio los packs de cursores que ya te gustan: trae la descarga, mira los 17 cursores en movimiento, pruébalos dentro de la ventana y póntelos con un clic. Gratis, de código abierto y nativa en Rust: sin WebView, sin cuenta, sin telemetría y sin nada en segundo plano.
+Punterola reúne en un sitio los packs de cursores que ya te gustan: trae la descarga, mira los 17 cursores en movimiento, pruébalos dentro de la ventana y póntelos con un clic. Gratis, de código abierto y nativa en Rust: sin WebView, sin cuenta, sin telemetría y sin nada en segundo plano.
 
-![La biblioteca de Curseta](docs/images/library-es.png)
+![La biblioteca de Punterola](docs/images/library-es.png)
 
 ![Los 17 cursores de un pack](docs/images/pack-es.png)
 
@@ -18,7 +18,7 @@ Curseta reúne en un sitio los packs de cursores que ya te gustan: trae la desca
 
 ![37 packs abiertos por descubrir](docs/images/discover-es.png)
 
-Los cursores de estas imágenes son conceptos propios. **Curseta no incluye packs de otras personas**: enlaza a sus autores y muestra su licencia.
+Los cursores de estas imágenes son conceptos propios. **Punterola no incluye packs de otras personas**: enlaza a sus autores y muestra su licencia.
 
 ## Qué funciona
 
@@ -37,7 +37,6 @@ Los cursores de estas imágenes son conceptos propios. **Curseta no incluye pack
 - XFCE y macOS. Allí la aplicación es solo un ensayo.
 - Elegir el tamaño de los cursores.
 - Un editor de verdad. *Conceptos* es solo una idea.
-- El nombre y el logo definitivos. **Curseta** es provisional.
 
 ## Compilar
 
@@ -50,6 +49,6 @@ En Linux, `cargo` necesita un enlazador de C. No hay que instalar nada más para
 
 ## Familia
 
-Curseta es hermana de [Cromaleta](https://github.com/sleepyyhctrr/cromaleta), el editor de iconos de carpetas. Las dos son de Nirela y [comparten su aspecto](brand/SUITE.md).
+Punterola es hermana de [Cromaleta](https://github.com/sleepyyhctrr/cromaleta), el editor de iconos de carpetas. Las dos son de Nirela y [comparten su aspecto](brand/SUITE.md).
 
 [MIT](LICENSE) · [Material de terceros](THIRD_PARTY.md) · [Licencias de los packs conocidos](docs/PACKS.md)

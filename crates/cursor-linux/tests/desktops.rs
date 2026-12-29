@@ -126,7 +126,7 @@ impl Computer {
     }
 
     fn library(&self) -> Library {
-        Library::open(self.home().join(".local/share/Curseta/packs")).unwrap()
+        Library::open(self.home().join(".local/share/Punterola/packs")).unwrap()
     }
 
     fn pack_with(&self, name: &str, roles: &[Role]) -> Installed {
@@ -238,7 +238,11 @@ fn kde_is_told_and_goes_back() {
         let mut system = LinuxPointers::new(computer.around("KDE")).unwrap();
         assert!(system.takes_effect_now());
         let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
-        assert!(fs::read_to_string(&file).unwrap().starts_with("curseta-a-"));
+        assert!(
+            fs::read_to_string(&file)
+                .unwrap()
+                .starts_with("punterola-a-")
+        );
         computer.undo(&mut system, id).unwrap();
         assert_eq!(fs::read_to_string(&file).ok().as_deref(), had);
         let signal = "org.kde.KGlobalSettings.notifyChange int32:5\n";
@@ -261,7 +265,7 @@ fn another_session_uses_the_default_theme_and_gets_its_bytes_back() {
         assert!(!system.takes_effect_now());
         let id = computer.wear(&mut system, &computer.pack("a")).unwrap();
         let text = fs::read_to_string(&file).unwrap();
-        assert!(text.contains("Inherits=curseta-a-"), "{text}");
+        assert!(text.contains("Inherits=punterola-a-"), "{text}");
         computer.undo(&mut system, id).unwrap();
         assert_eq!(fs::read(&file).ok().as_deref(), had);
     }
@@ -304,7 +308,7 @@ fn legacy_theme_uses_the_removed_card_to_detect_a_whole_missing_role() {
     };
     let theme = computer.home().join(".local/share/icons").join(name);
     fs::write(
-        theme.join(".curseta"),
+        theme.join(".punterola"),
         first.folder.file_name().unwrap().as_encoded_bytes(),
     )
     .unwrap();

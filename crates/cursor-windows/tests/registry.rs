@@ -18,7 +18,7 @@ struct Place(String);
 impl Place {
     fn new(name: &str) -> Self {
         Self(format!(
-            r"Software\Curseta-test-{}-{name}",
+            r"Software\Punterola-test-{}-{name}",
             std::process::id()
         ))
     }

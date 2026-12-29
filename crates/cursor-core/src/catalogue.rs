@@ -1,4 +1,4 @@
-//! Packs that many people know. Curseta does not carry them: it says whose they are, under which licence and where to get them.
+//! Packs that many people know. Punterola does not carry them: it says whose they are, under which licence and where to get them.
 //!
 //! The licences were read in each repository. See `docs/PACKS.md`.
 
@@ -33,7 +33,7 @@ pub struct Known {
     pub begins: Vec<String>,
     /// Something that the user should know before getting it.
     pub note: Option<Note>,
-    /// Whether its author gives it ready for Windows. The others come as Linux themes, which Curseta also opens.
+    /// Whether its author gives it ready for Windows. The others come as Linux themes, which Punterola also opens.
     pub windows: bool,
     pub style: Style,
 }

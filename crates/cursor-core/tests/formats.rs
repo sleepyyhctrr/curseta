@@ -200,10 +200,10 @@ fn xcursor_becomes_a_windows_pointer() {
     assert_eq!(read(&write(&pointer).unwrap()).unwrap(), pointer);
 }
 
-/// The pointers that come with Windows are the best sample of odd files. Set `CURSETA_CURSORS` to a folder to use them.
+/// The pointers that come with Windows are the best sample of odd files. Set `PUNTEROLA_CURSORS` to a folder to use them.
 #[test]
 fn real_pointers_can_be_read_and_written() {
-    let Some(folder) = std::env::var_os("CURSETA_CURSORS") else {
+    let Some(folder) = std::env::var_os("PUNTEROLA_CURSORS") else {
         return;
     };
     let (mut good, mut bad) = (0, Vec::new());

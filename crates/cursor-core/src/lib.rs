@@ -1,4 +1,4 @@
-//! The part of Curseta without windows: it reads, writes, describes and applies pointer packs.
+//! The part of Punterola without windows: it reads, writes, describes and applies pointer packs.
 //!
 //! Nothing here draws an interface or talks to a real desktop. A desktop is a [`system::PointerSystem`].
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]

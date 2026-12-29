@@ -38,7 +38,7 @@ impl Surface {
     }
 }
 
-/// The seven accents of Cromaleta, and before them the one of Curseta.
+/// The seven accents of Cromaleta, and before them the one of Punterola.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Accent {
     #[default]

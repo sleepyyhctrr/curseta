@@ -10,8 +10,10 @@ use cursor_core::{Error, Result, Role};
 use crate::setting::{self, DEFAULT_NAME, KDE_NAME};
 use crate::{Desktop, Surroundings, refused};
 
-/// Inside of each theme that Curseta made, with the folder of its pack: what is not ours is never written over.
-const MARK: &str = ".curseta";
+/// Inside of each theme that Punterola made, with the folder of its pack: what is not ours is never written over.
+const MARK: &str = ".punterola";
+/// The same, from when the application was called Curseta. The history may still lead to those themes.
+const OLD_MARK: &str = ".curseta";
 /// Themes to inherit from, for the pointers that a pack does not bring. KDE prefers its own.
 const PARENTS: [&str; 7] = [
     "Adwaita",
@@ -71,7 +73,7 @@ pub(crate) fn default_is_read(around: &Surroundings) -> Result<()> {
         // Pointers of its own win over what it inherits.
         if theme.join("cursors").exists() || folder != ours && theme.join("index.theme").exists() {
             return Err(refused(format!(
-                "{} comes before what Curseta can change",
+                "{} comes before what Punterola can change",
                 theme.display()
             )));
         }
@@ -113,7 +115,7 @@ impl Wardrobe {
             Desktop::Kde => (KDE_NAME.to_owned(), id),
             Desktop::Default => (
                 DEFAULT_NAME.to_owned(),
-                format!("[Icon Theme]\n# Written by Curseta.\nInherits={id}\n"),
+                format!("[Icon Theme]\n# Written by Punterola.\nInherits={id}\n"),
             ),
         };
         Ok(State::from([(name, Value::Text(value))]))
@@ -136,8 +138,8 @@ impl Wardrobe {
         };
         (1..10)
             .map(|n| match n {
-                1 => format!("curseta-{plain}"),
-                n => format!("curseta-{plain}-{n}"),
+                1 => format!("punterola-{plain}"),
+                n => format!("punterola-{plain}-{n}"),
             })
             .find(free)
             .ok_or_else(|| refused("there are other themes with all the names for this pack"))
@@ -199,7 +201,10 @@ fn marker(theme: &Path) -> Option<String> {
     if !theme.symlink_metadata().ok()?.is_dir() {
         return None;
     }
-    String::from_utf8(cursor_core::read_limited(&theme.join(MARK), 4096).ok()?).ok()
+    let mark = [MARK, OLD_MARK]
+        .iter()
+        .find_map(|name| cursor_core::read_limited(&theme.join(name), 4096).ok())?;
+    String::from_utf8(mark).ok()
 }
 
 fn check_managed(theme: &Path, roles: impl Iterator<Item = Role>) -> Result<()> {
@@ -295,7 +300,7 @@ fn check_theme(
 ) -> Result<()> {
     let cursors = theme.join("cursors");
     let index = theme.join("index.theme");
-    if name.starts_with("curseta-") {
+    if name.starts_with("punterola-") || name.starts_with("curseta-") {
         let mark = marker(theme).ok_or_else(|| Error::MissingResource(theme.join(MARK)))?;
         let mut lines = mark.lines();
         let pack_name = lines
@@ -312,7 +317,11 @@ fn check_theme(
                 .data_home
                 .clone()
                 .unwrap_or_else(|| around.home.join(".local/share"));
-            let pack = Installed::read_saved(&data.join("Curseta/packs").join(pack_name))?;
+            let pack = Installed::read_saved(
+                &cursor_core::library::home(&data)
+                    .join("packs")
+                    .join(pack_name),
+            )?;
             check_managed(theme, pack.files.keys().copied())?;
         } else {
             check_managed(theme, roles.into_iter())?;

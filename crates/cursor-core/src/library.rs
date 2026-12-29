@@ -22,6 +22,17 @@ const CARD: &str = "pack.json";
 /// The card of a pack that was taken out. Its files stay, because the history may lead back to them.
 const OUT: &str = "removed.json";
 
+/// Where everything is kept. Who came when the application was called Curseta goes on with that folder: the desktop and the
+/// history have paths inside of it, and moving it would break them.
+pub fn home(data: &Path) -> PathBuf {
+    let (now, before) = (data.join("Punterola"), data.join("Curseta"));
+    if !now.exists() && before.is_dir() {
+        before
+    } else {
+        now
+    }
+}
+
 pub struct Library {
     root: PathBuf,
 }

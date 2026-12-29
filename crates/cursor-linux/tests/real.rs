@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! With the programs of a real desktop, in a session of its own. It only runs when it is asked for, and it refuses the real home:
 //!
-//!     CURSETA_REAL=GNOME HOME=$(mktemp -d) dbus-run-session -- cargo test -p cursor-linux --test real
+//!     PUNTEROLA_REAL=GNOME HOME=$(mktemp -d) dbus-run-session -- cargo test -p cursor-linux --test real
 
 use cursor_core::concept::Concept;
 use cursor_core::history::History;
@@ -13,7 +13,7 @@ use cursor_linux::{LinuxPointers, Surroundings};
 
 #[test]
 fn a_real_desktop_wears_a_pack_and_gives_back_what_there_was() {
-    let Ok(desktop) = std::env::var("CURSETA_REAL") else {
+    let Ok(desktop) = std::env::var("PUNTEROLA_REAL") else {
         return;
     };
     let mut around = Surroundings::of_this_process().unwrap();
