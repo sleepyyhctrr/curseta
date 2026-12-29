@@ -155,6 +155,8 @@ pub fn present(
 ) -> Result<(), compositor::SurfaceError> {
     let physical_size = viewport.physical_size();
 
+    let window = lasting_window(surface.window.window().as_ref());
+
     let mut buffer = surface
         .window
         .buffer_mut()
@@ -186,6 +188,15 @@ pub fn present(
         })
         .unwrap_or_else(|| vec![Rectangle::with_size(viewport.logical_size())]);
 
+    let mut dirty = Vec::new();
+
+    // PUNTEROLA: the shadows are drawn outside of the damage too.
+    let spills = renderer
+        .layers()
+        .iter()
+        .flat_map(|layer| &layer.quads)
+        .any(|(quad, _)| quad.shadow.color.a > 0.0);
+
     if damage.is_empty() {
         if let Some(last_layers) = last_layers {
             surface.layer_stack.push_front(last_layers.clone());
@@ -198,6 +209,11 @@ pub fn present(
             damage,
             Rectangle::with_size(viewport.logical_size()),
         );
+
+        // PUNTEROLA: remember what changes, to present only that.
+        dirty.extend(damage.iter().filter_map(|region| {
+            physical_region(*region * viewport.scale_factor(), physical_size)
+        }));
 
         let mut pixels = tiny_skia::PixmapMut::from_bytes(
             bytemuck::cast_slice_mut(&mut buffer),
@@ -216,7 +232,76 @@ pub fn present(
     }
 
     on_pre_present();
-    buffer.present().map_err(|_| compositor::SurfaceError::Lost)
+
+    // PUNTEROLA: GDI keeps what was presented before, so only what changed has to be
+    // sent, unless the system has lost a part of the window and asks for it. Without
+    // changes everything is sent: winit may have answered to the system by itself and
+    // asked for this redraw later, when Windows no longer tells what was lost.
+    if dirty.is_empty() || spills || system_asks(window) {
+        buffer.present()
+    } else {
+        buffer.present_with_damage(&dirty)
+    }
+    .map_err(|_| compositor::SurfaceError::Lost)
+}
+
+/// PUNTEROLA: the window, where what was presented is known to stay in it.
+#[cfg(target_os = "windows")]
+fn lasting_window(window: &dyn compositor::Window) -> Option<isize> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    match window.window_handle().ok()?.as_raw() {
+        RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
+        _ => None,
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn lasting_window(_window: &dyn compositor::Window) -> Option<isize> {
+    None
+}
+
+/// PUNTEROLA: whether Windows has a region of the window waiting to be painted.
+/// A redraw that only the program asked for leaves none.
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code)]
+fn system_asks(window: Option<isize>) -> bool {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetUpdateRect(
+            window: isize,
+            rect: *mut core::ffi::c_void,
+            erase: i32,
+        ) -> i32;
+    }
+
+    // SAFETY: The window outlives its surface, and a null rectangle is allowed.
+    window.is_none_or(|window| unsafe {
+        GetUpdateRect(window, core::ptr::null_mut(), 0) != 0
+    })
+}
+
+#[cfg(not(target_os = "windows"))]
+fn system_asks(window: Option<isize>) -> bool {
+    window.is_none()
+}
+
+/// PUNTEROLA: the whole pixels that a region touches, inside of the window.
+fn physical_region(
+    region: Rectangle,
+    window: Size<u32>,
+) -> Option<softbuffer::Rect> {
+    let x = region.x.floor().max(0.0) as u32;
+    let y = region.y.floor().max(0.0) as u32;
+    let right = ((region.x + region.width).ceil() as u32).min(window.width);
+    let bottom = ((region.y + region.height).ceil() as u32).min(window.height);
+
+    Some(softbuffer::Rect {
+        x,
+        y,
+        width: NonZeroU32::new(right.checked_sub(x)?)?,
+        height: NonZeroU32::new(bottom.checked_sub(y)?)?,
+    })
 }
 
 pub fn screenshot(
@@ -265,4 +350,37 @@ pub fn screenshot(
             acc
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn region(x: f32, y: f32, width: f32, height: f32) -> Option<[u32; 4]> {
+        let region = Rectangle {
+            x,
+            y,
+            width,
+            height,
+        };
+
+        physical_region(region, Size::new(100, 50))
+            .map(|rect| [rect.x, rect.y, rect.width.get(), rect.height.get()])
+    }
+
+    #[test]
+    fn a_region_covers_every_pixel_that_it_touches() {
+        assert_eq!(region(10.0, 5.0, 20.0, 10.0), Some([10, 5, 20, 10]));
+        assert_eq!(region(10.9, 5.1, 20.2, 10.0), Some([10, 5, 22, 11]));
+        assert_eq!(region(0.2, 0.2, 0.1, 0.1), Some([0, 0, 1, 1]));
+    }
+
+    #[test]
+    fn a_region_never_leaves_the_window() {
+        assert_eq!(region(-5.5, -1.0, 20.0, 10.0), Some([0, 0, 15, 9]));
+        assert_eq!(region(90.5, 45.0, 90.0, 90.0), Some([90, 45, 10, 5]));
+        assert_eq!(region(0.0, 0.0, 100.1, 50.1), Some([0, 0, 100, 50]));
+        assert_eq!(region(200.0, 0.0, 10.0, 10.0), None);
+        assert_eq!(region(-20.0, 0.0, 10.0, 10.0), None);
+    }
 }

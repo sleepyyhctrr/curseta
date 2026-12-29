@@ -1,9 +1,13 @@
 //! Pointers as they are shown: each frame already mixed with what is behind it, so that moving them costs nothing.
 
+use std::cell::OnceCell;
+
 use cursor_core::{Image, Pointer};
 use iced::widget::image::Handle;
 
 pub const SIDE: u32 = 112;
+/// The one of the inspector.
+const LARGE: u32 = 96;
 /// Fifteen times in a second are enough to see that something turns.
 const SHORTEST: u64 = 66;
 const CORNER: f32 = 9.0;
@@ -47,14 +51,18 @@ impl Backdrop {
     }
 }
 
-/// A pointer ready to be shown. The clock says which of its frames is seen.
+/// A pointer ready to be shown. The clock says which of its frames is seen, and each one is prepared the first time.
 #[derive(Debug)]
 pub struct Picture {
     pointer: Pointer,
     round: u64,
-    frames: Vec<Handle>,
-    loose: Vec<(Handle, (f32, f32))>,
-    snug: Vec<Handle>,
+    side: u32,
+    backdrop: Backdrop,
+    hotspot: bool,
+    frames: Vec<OnceCell<Handle>>,
+    loose: Vec<OnceCell<(Handle, (f32, f32))>>,
+    snug: Vec<OnceCell<Handle>>,
+    square: OnceCell<Option<(i64, i64, i64)>>,
 }
 
 impl Picture {
@@ -64,51 +72,30 @@ impl Picture {
             .iter()
             .map(|step| u64::from(step.jiffies))
             .sum();
-        let mut picture = Self {
+        let count = pointer.frames().len();
+        Self {
             pointer,
             round,
-            frames: Vec::new(),
-            loose: Vec::new(),
-            snug: Vec::new(),
-        };
-        // Large and alone, for the inspector. It does not depend on how the others are looked at.
-        let large: Vec<&Image> = picture
-            .pointer
-            .frames()
-            .iter()
-            .filter_map(|f| f.best(96))
-            .collect();
-        if let Some(square) = bounds(&large) {
-            picture.snug = large.iter().map(|i| cut(i, square)).collect();
+            side,
+            backdrop,
+            hotspot,
+            frames: vec![OnceCell::new(); count],
+            loose: vec![OnceCell::new(); count],
+            snug: vec![OnceCell::new(); count],
+            square: OnceCell::new(),
         }
-        picture.paint(side, backdrop, hotspot);
-        picture
     }
 
     pub fn paint(&mut self, side: u32, backdrop: Backdrop, hotspot: bool) {
-        self.loose = self
-            .pointer
-            .frames()
-            .iter()
-            .filter_map(|f| f.best(side))
-            .map(|i| {
-                let aim = (
-                    i.hotspot().0 as f32 / i.width() as f32,
-                    i.hotspot().1 as f32 / i.height() as f32,
-                );
-                (
-                    Handle::from_rgba(i.width(), i.height(), i.pixels().to_vec()),
-                    aim,
-                )
-            })
-            .collect();
-        self.frames = self
-            .pointer
-            .frames()
-            .iter()
-            .filter_map(|f| f.best(side))
-            .map(|i| Handle::from_rgba(SIDE, SIDE, blend(i, side, backdrop, hotspot)))
-            .collect();
+        (self.side, self.backdrop, self.hotspot) = (side, backdrop, hotspot);
+        self.frames.fill(OnceCell::new());
+        self.loose.fill(OnceCell::new());
+    }
+
+    /// Makes what is seen when a pack opens. It is for the packs that are read away from the window.
+    pub fn prepare(&self) {
+        self.at(0);
+        self.snug(0);
     }
 
     pub fn moves(&self) -> bool {
@@ -132,17 +119,43 @@ impl Picture {
     }
 
     pub fn at(&self, milliseconds: u64) -> Option<Handle> {
-        self.frames.get(self.index(milliseconds)).cloned()
+        let (index, image) = self.image(milliseconds, self.side)?;
+        let blended = || {
+            let pixels = blend(image, self.side, self.backdrop, self.hotspot);
+            Handle::from_rgba(SIDE, SIDE, pixels)
+        };
+        Some(self.frames.get(index)?.get_or_init(blended).clone())
     }
 
     /// The pointer alone, to move it about, with the place where it clicks as a part of its side.
     pub fn loose(&self, milliseconds: u64) -> Option<(Handle, (f32, f32))> {
-        self.loose.get(self.index(milliseconds)).cloned()
+        let (index, i) = self.image(milliseconds, self.side)?;
+        let alone = || {
+            let aim = (
+                i.hotspot().0 as f32 / i.width() as f32,
+                i.hotspot().1 as f32 / i.height() as f32,
+            );
+            let pixels = i.pixels().to_vec();
+            (Handle::from_rgba(i.width(), i.height(), pixels), aim)
+        };
+        Some(self.loose.get(index)?.get_or_init(alone).clone())
     }
 
-    /// The pointer alone, large and in the middle.
+    /// The pointer alone, large and in the middle, for the inspector. It does not depend on how the others are looked at.
     pub fn snug(&self, milliseconds: u64) -> Option<Handle> {
-        self.snug.get(self.index(milliseconds)).cloned()
+        let square = *self.square.get_or_init(|| {
+            let frames = self.pointer.frames().iter();
+            bounds(&frames.filter_map(|f| f.best(LARGE)).collect::<Vec<_>>())
+        });
+        let square = square?;
+        let (index, image) = self.image(milliseconds, LARGE)?;
+        let large = || cut(image, square);
+        Some(self.snug.get(index)?.get_or_init(large).clone())
+    }
+
+    fn image(&self, milliseconds: u64, side: u32) -> Option<(usize, &Image)> {
+        let index = self.index(milliseconds);
+        Some((index, self.pointer.frames().get(index)?.best(side)?))
     }
 
     /// Its sizes and where it clicks in the largest one.
@@ -289,4 +302,25 @@ fn sample(image: &Image, x: f32, y: f32, scale: f32) -> [f32; 4] {
         }
     }
     sum.map(|v| v / (steps * steps) as f32)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use cursor_core::{Role, concept::Concept};
+
+    #[test]
+    fn what_is_seen_first_can_be_made_before() {
+        let pointer = Concept::sample(Role::Wait).draw(&[32, 96]).unwrap();
+        let mut picture = Picture::new(pointer, 48, Backdrop::Dark, false);
+        assert!(picture.frames[0].get().is_none() && picture.snug[0].get().is_none());
+        picture.prepare();
+        assert!(picture.frames[0].get().is_some() && picture.snug[0].get().is_some());
+        assert!(picture.frames[1].get().is_none(), "the rest wait");
+        let same = picture.at(0).unwrap().id() == picture.at(0).unwrap().id();
+        assert!(same, "and nothing is made twice");
+        picture.paint(32, Backdrop::Light, true);
+        assert!(picture.frames[0].get().is_none() && picture.snug[0].get().is_some());
+    }
 }

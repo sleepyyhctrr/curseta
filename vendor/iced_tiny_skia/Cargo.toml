@@ -96,6 +96,10 @@ features = [
 ]
 default-features = false
 
+# PUNTEROLA: to ask Windows what it has to paint. It was already in the tree, by softbuffer.
+[target.'cfg(target_os = "windows")'.dependencies.raw-window-handle]
+version = "0.6"
+
 [lints.clippy]
 default_trait_access = "deny"
 filter_map_next = "deny"

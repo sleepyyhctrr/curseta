@@ -1153,6 +1153,18 @@ fn end(app: &mut App, task: iced::Task<Message>) {
         let _ = app.update(message);
     }
 }
+trait Opening {
+    /// With the packs of the program and their pictures.
+    fn open_with(self, collection: cursor_core::collection::Collection) -> App;
+}
+impl Opening for App {
+    fn open_with(self, collection: cursor_core::collection::Collection) -> App {
+        let mut app = self.with_collection(collection);
+        let task = app.begin();
+        end(&mut app, task);
+        app
+    }
+}
 /// Says it and waits for all of it.
 fn say(app: &mut App, message: Message) {
     let task = app.update(message);
@@ -1188,7 +1200,7 @@ fn gallery_wears_switches_variant_deduplicates_restores_and_handles_damage() {
     let collection = build_collection(&col_dir);
     let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
 
     // Starts on Gallery with Cursores and Descubrir in sidebar.
     assert!(sees(&app, "Cursores") && sees(&app, "Descubrir"));
@@ -1317,7 +1329,7 @@ fn gallery_preview_wear_moves_to_in_use_and_system_state_restores() {
 
     let mut app = App::new(&app_dir, Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
 
     // Open preview and apply from inspector directly.
     say(&mut app, Message::GalleryPreview(0));
@@ -1348,7 +1360,7 @@ fn gallery_try_on_draws_different_faces_without_sending_messages() {
     let collection = build_collection(&col_dir);
     let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection);
+        .open_with(collection);
     let _ = app.update(Message::Wide(WIDE.0));
 
     // Locate the first card's stage: just above its family name "Brisa".
@@ -1466,7 +1478,7 @@ fn gallery_six_families_show_two_complete_rows_at_900x600() {
     let collection = cursor_core::collection::Collection::open(&col_dir).unwrap();
     let mut app = App::new(&app_dir, Box::new(MemorySystem::default()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection);
+        .open_with(collection);
     let _ = app.update(Message::Wide(NARROW.0));
 
     let last_card = {
@@ -1534,7 +1546,7 @@ fn real_included_packs_gallery_screenshots() {
         Lang::Es,
     )
     .unwrap()
-    .with_collection(collection);
+    .open_with(collection);
     std::fs::create_dir_all(&folder).unwrap();
     for (surface, tone) in [(Surface::Carbon, "dark"), (Surface::Alabaster, "light")] {
         let _ = app.update(Message::Theme(surface));
@@ -1587,7 +1599,7 @@ fn without_a_collection_the_app_starts_in_my_packs() {
         Lang::Es,
     )
     .unwrap()
-    .with_collection(cursor_core::collection::Collection::default());
+    .open_with(cursor_core::collection::Collection::default());
     assert!(sees(&app, "Trae tu primer pack"));
     assert!(sees(&app, "Mis packs") && sees(&app, "Descubrir"));
     assert!(look(&app, WIDE).find("Cursores").is_err());
@@ -1641,7 +1653,7 @@ fn gallery_state_is_fixed_and_applies_once_after_the_archive_is_ready() {
         let mut app = App::new(&root, Box::new(desktop.clone()), available, lang)
             .unwrap()
             .reaching(reach)
-            .with_collection(collection.clone());
+            .open_with(collection.clone());
 
         gallery_shot(&mut app, WIDE, &format!("estado-{label}-inicio-1240x780"));
         gallery_shot(&mut app, NARROW, &format!("estado-{label}-inicio-900x600"));
@@ -1728,7 +1740,7 @@ fn gallery_home_restores_the_start_of_the_chain_and_can_be_undone() {
         let was = desktop.read(&[key]).unwrap();
         let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone());
+            .open_with(collection.clone());
 
         if scenario == "external" {
             assert!(sees(&app, "Otro programa ha cambiado tus cursores."));
@@ -1742,7 +1754,7 @@ fn gallery_home_restores_the_start_of_the_chain_and_can_be_undone() {
         assert!(!sees(&app, "Volver a mis cursores"));
         let reopened = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone());
+            .open_with(collection.clone());
         assert!(!sees(&reopened, "Volver a mis cursores"));
         press(&mut app, "Deshacer");
         assert_eq!(desktop.read(&[key]).unwrap(), was);
@@ -1793,7 +1805,7 @@ fn gallery_home_leaves_an_uncertain_history_alone() {
         }
         let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone());
+            .open_with(collection.clone());
         if scenario == "other-desktop" {
             app = app
                 .with_theme_setting("kde:cursorTheme".into())
@@ -1840,7 +1852,7 @@ fn variable_blocks_wear_but_preserves_history_and_undo() {
     let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
         .reaching(cursor_ui::Reach::Never(cursor_ui::Why::Variable))
-        .with_collection(collection);
+        .open_with(collection);
     let _ = app.update(Message::Front(true));
     assert!(sees(&app, "Tu sesión fija los cursores con XCURSOR_THEME."));
     let _ = app.update(Message::GalleryWear(0));
@@ -1859,7 +1871,7 @@ fn import_replaces_included_preview_and_wears_the_imported_pack() {
     let root = temp.path().join("app");
     let mut app = App::new(&root, Box::new(Desktop::default()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
     say(&mut app, Message::GalleryPreview(0));
     assert!(sees(&app, "Brisa Cian"));
     let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
@@ -1881,7 +1893,7 @@ fn gallery_refreshes_when_entering_and_when_focused() {
     let desktop = Desktop::default();
     let mut app = App::new(temp.path(), Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
     say(&mut app, Message::GalleryWear(0));
     assert!(sees(&app, "En uso"));
     let _ = app.update(Message::Go(Page::Settings));
@@ -1934,7 +1946,7 @@ fn gallery_resumes_an_interrupted_change() {
     .unwrap();
     let mut app = App::new(temp.path(), Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection);
+        .open_with(collection);
     assert!(sees(&app, "Un cambio quedó a medias."));
     for (size, name) in [
         (WIDE, "estado-a-medias-es-1240x780"),
@@ -1967,7 +1979,7 @@ fn undo_cancels_wear_even_if_the_same_pack_is_requested_again() {
         .unwrap();
     let mut app = App::new(temp.path(), Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
     let first = app.update(Message::GalleryWear(0));
     let _ = app.update(Message::Undo(change.id));
     assert!(!sees(&app, "Poniendo Brisa Cian…"));
@@ -2042,7 +2054,7 @@ fn gallery_restores_values_of_files_deleted_after_application_and_says_which() {
         Lang::Es,
     )
     .unwrap()
-    .with_collection(collection);
+    .open_with(collection);
     press(&mut app, "Volver a mis cursores");
     assert_eq!(desktop.read(&["Arrow", "Hand"]).unwrap(), original);
     assert!(sees(
@@ -2085,7 +2097,7 @@ fn unavailable_desktop_does_not_wear_or_poison_linux_history() {
     let root = temp.path().join("app");
     let mut app = App::new(&root, Box::new(MemorySystem::default()), false, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
     let _ = app.update(Message::GalleryWear(0));
     let falsely_worn = sees(&app, "Ahora llevas Brisa Cian");
     say(&mut app, Message::GalleryPreview(1));
@@ -2126,7 +2138,7 @@ fn leaving_the_gallery_drops_what_was_being_prepared() {
     let root = temp.path().join("app");
     let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection);
+        .open_with(collection);
     let left = || {
         std::fs::read_dir(root.join("packs"))
             .unwrap()
@@ -2187,7 +2199,7 @@ fn a_pack_with_the_same_card_and_other_pointers_is_not_the_included_one() {
     let open = || {
         App::new(&root, Box::new(MemorySystem::default()), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone())
+            .open_with(collection.clone())
     };
     let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
     let mut other = collection.pack(&collection.packs()[0]).unwrap();
@@ -2198,7 +2210,7 @@ fn a_pack_with_the_same_card_and_other_pointers_is_not_the_included_one() {
     let desktop = Desktop::default();
     let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
     let _ = app.update(Message::Go(Page::Library));
     let _ = app.update(Message::Wear);
     let _ = app.update(Message::Go(Page::Gallery));
@@ -2212,7 +2224,7 @@ fn a_pack_with_the_same_card_and_other_pointers_is_not_the_included_one() {
     let used = || {
         let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone());
+            .open_with(collection.clone());
         // What is not in the notes is looked at when the window is already there.
         let at_once = sees(&app, "En uso");
         say(&mut app, Message::Wide(WIDE.0));
@@ -2253,7 +2265,7 @@ fn a_very_long_name_leaves_the_way_back_in_its_place() {
         Lang::Es,
     )
     .unwrap()
-    .with_collection(collection);
+    .open_with(collection);
     let _ = app.update(Message::Go(Page::Library));
     let _ = app.update(Message::Wear);
     let _ = app.update(Message::Quiet);
@@ -2304,7 +2316,7 @@ fn an_interrupted_change_can_be_finished_without_the_file_of_before() {
         Lang::Es,
     )
     .unwrap()
-    .with_collection(collection);
+    .open_with(collection);
     press(&mut app, "Terminar de volver");
     assert_eq!(desktop.read(&["Arrow"]).unwrap(), state(&gone));
     assert!(sees(
@@ -2343,7 +2355,7 @@ fn what_the_eye_shows_is_what_is_used_even_with_wrong_notes() {
         let desktop = Desktop::default();
         let mut app = App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone());
+            .open_with(collection.clone());
         say(&mut app, Message::GalleryPreview(0));
         assert!(sees(&app, "Brisa Cian"));
         assert!(!std::fs::read_to_string(&notes).unwrap().contains(name));
@@ -2370,7 +2382,7 @@ fn two_windows_see_what_the_other_one_uses_and_keep_its_notes() {
     let open = || {
         App::new(&root, Box::new(desktop.clone()), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone())
+            .open_with(collection.clone())
     };
     let (mut one, mut two) = (open(), open());
     // What it looks for when it opens is over before the other one does anything.
@@ -2392,7 +2404,7 @@ fn two_windows_see_what_the_other_one_uses_and_keep_its_notes() {
     let root = temp.path().join("other");
     let mut app = App::new(&root, Box::new(Desktop::default()), true, Lang::Es)
         .unwrap()
-        .with_collection(collection.clone());
+        .open_with(collection.clone());
     let library = cursor_core::library::Library::open(root.join("packs")).unwrap();
     let brought = library
         .add(&collection.pack(&collection.packs()[0]).unwrap())
@@ -2433,7 +2445,7 @@ fn a_blocked_history_or_a_conflict_leads_to_the_history() {
         }
         let mut app = App::new(&root, Box::new(desktop), true, Lang::Es)
             .unwrap()
-            .with_collection(collection.clone());
+            .open_with(collection.clone());
         assert!(!sees(&app, "Terminar de volver"), "{scenario}");
         press(&mut app, "Revisar en Historial");
         assert_eq!(sees(&app, "Seguir sin ese registro"), blocked, "{scenario}");
@@ -2478,4 +2490,39 @@ fn the_sizes_are_off_with_their_reason_when_the_session_fixes_the_theme() {
         assert_eq!(sees(&app, reason), !on);
         gallery_shot(&mut app, NARROW, &format!("estado-tamanos-{on}-es-900x600"));
     }
+}
+
+#[test]
+fn the_gallery_keeps_the_room_for_its_pictures_and_they_come_at_once() {
+    let temp = tempfile::tempdir().unwrap();
+    let collection = build_collection(&temp.path().join("included"));
+    let mut app = App::new(
+        &temp.path().join("app"),
+        Box::new(MemorySystem::default()),
+        true,
+        Lang::Es,
+    )
+    .unwrap()
+    .with_collection(collection);
+    let _ = app.update(Message::Wide(WIDE.0));
+    let places = |app: &App| {
+        let mut ui = look(app, WIDE);
+        ["Cursores", "Brisa", "Usar"].map(|words| ui.find(words).unwrap().visible_bounds())
+    };
+    let picture = |app: &App| {
+        let theme = app.theme();
+        look(app, WIDE).snapshot(&theme).unwrap()
+    };
+    let before = places(&app);
+    let empty = temp.path().join("empty");
+    assert!(picture(&app).matches_hash(&empty).unwrap());
+
+    let task = app.begin();
+    let messages = finish(task);
+    assert!(messages.len() <= 1, "every picture at once");
+    for message in messages {
+        let _ = app.update(message);
+    }
+    assert_eq!(places(&app), before, "nothing moves");
+    assert!(!picture(&app).matches_hash(&empty).unwrap());
 }

@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-use cursor_core::{Error, Frame, Image, Pointer, Step, ani, cur, limits, read, write};
+use cursor_core::{Error, Frame, Image, Pointer, Step, ani, cur, limits, read, read_first, write};
 
 fn image(side: u32, hotspot: (u32, u32), seed: u8) -> Image {
     let pixels = (0..side * side)
@@ -257,4 +257,33 @@ fn a_png_that_is_larger_than_declared_keeps_its_aim() {
             .collect::<Vec<_>>(),
         [(32, (24, 2))]
     );
+}
+
+#[test]
+fn the_first_moment_is_checked_as_much_as_the_whole() {
+    let frames: Vec<Frame> = (0..4)
+        .map(|n| Frame::new(vec![image(16, (1, 1), n), image(32, (2, 2), n)]).unwrap())
+        .collect();
+    let step = |frame| Step { frame, jiffies: 3 };
+    let still = Pointer::still(frames[0].clone());
+    let moving = Pointer::animated(frames.clone(), vec![step(2), step(0), step(3)]).unwrap();
+    assert_eq!(read_first(&write(&still).unwrap()).unwrap(), still);
+
+    let good = write(&moving).unwrap();
+    assert_eq!(read_first(&good).unwrap(), still);
+    let same = |bytes: &[u8]| match (read(bytes), read_first(bytes)) {
+        (Ok(whole), Ok(first)) => assert_eq!(first.frames()[..], whole.frames()[..1]),
+        (Err(whole), Err(first)) => assert_eq!(first.to_string(), whole.to_string()),
+        (whole, first) => panic!("{whole:?} and {first:?}"),
+    };
+    for end in (0..good.len()).step_by(37) {
+        same(&good[..end]);
+    }
+    for at in (0..good.len()).step_by(7).chain(0..220) {
+        for value in [0, 1, 255] {
+            let mut bad = good.clone();
+            bad[at] = value;
+            same(&bad);
+        }
+    }
 }

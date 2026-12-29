@@ -32,7 +32,8 @@ def dependencies():
         metadata = json.loads(cargo("metadata", "--format-version", "1", "--filter-platform", target))
         for package in metadata["packages"]:
             key = (package["name"], "v" + package["version"])
-            if package["source"] and key in used:
+            # Our copy of iced_tiny_skia is in vendor, and Cargo gives no source for it.
+            if (package["source"] or key[0] == "iced_tiny_skia") and key in used:
                 packages[key] = package
     return packages
 

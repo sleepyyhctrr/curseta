@@ -90,7 +90,7 @@ Build tools, procedural macros and test dependencies are excluded.
 - **iced_program v0.14.0** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **iced_renderer v0.14.0** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **iced_runtime v0.14.0** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
-- **iced_tiny_skia v0.14.1** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
+- **iced_tiny_skia v0.14.1** · MIT · [LICENSE](#notice-b02a8907c034)
 - **iced_widget v0.14.2** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **iced_winit v0.14.1** · MIT · [Iced workspace LICENSE](#notice-b02a8907c034)
 - **image v0.25.10** · MIT OR Apache-2.0 · [LICENSE-APACHE](#notice-0cec06e0e55f), [LICENSE-MIT](#notice-77949ead506e)
@@ -4891,7 +4891,7 @@ DEALINGS IN THE SOFTWARE.
 - iced_program v0.14.0 · Iced workspace LICENSE
 - iced_renderer v0.14.0 · Iced workspace LICENSE
 - iced_runtime v0.14.0 · Iced workspace LICENSE
-- iced_tiny_skia v0.14.1 · Iced workspace LICENSE
+- iced_tiny_skia v0.14.1 · LICENSE
 - iced_widget v0.14.2 · Iced workspace LICENSE
 - iced_winit v0.14.1 · Iced workspace LICENSE
 

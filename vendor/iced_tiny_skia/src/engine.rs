@@ -42,6 +42,36 @@ impl Engine {
             return;
         }
 
+        // PUNTEROLA: a small region in the middle of a large quad only sees its colour.
+        // Filling the whole quad through the mask gives the same pixels, much slower.
+        if let Background::Color(color) = background
+            && quad.shadow.color.a == 0.0
+            && clip_bounds.is_within(&plain_interior(quad, transformation))
+        {
+            fill_region(pixels, clip_bounds, *color);
+            return;
+        }
+
+        Self::draw_whole_quad(
+            quad,
+            background,
+            transformation,
+            pixels,
+            clip_mask,
+            clip_bounds,
+        );
+    }
+
+    fn draw_whole_quad(
+        quad: &Quad,
+        background: &Background,
+        transformation: Transformation,
+        pixels: &mut tiny_skia::PixmapMut<'_>,
+        clip_mask: &mut tiny_skia::Mask,
+        clip_bounds: Rectangle,
+    ) {
+        let physical_bounds = quad.bounds * transformation;
+
         let clip_mask = (!physical_bounds.is_within(&clip_bounds))
             .then_some(clip_mask as &_);
 
@@ -652,6 +682,52 @@ pub fn into_color(color: Color) -> tiny_skia::Color {
         .expect("Convert color from iced to tiny_skia")
 }
 
+/// PUNTEROLA: the part of a quad without borders, round corners or soft edges.
+fn plain_interior(quad: &Quad, transformation: Transformation) -> Rectangle {
+    let radius = <[f32; 4]>::from(quad.border.radius)
+        .into_iter()
+        .fold(0.0, f32::max);
+    // One more pixel of the screen, for the soft edge.
+    let edge =
+        radius.max(quad.border.width) * transformation.scale_factor() + 1.0;
+    let bounds = quad.bounds * transformation;
+
+    Rectangle {
+        x: bounds.x + edge,
+        y: bounds.y + edge,
+        width: (bounds.width - edge * 2.0).max(0.0),
+        height: (bounds.height - edge * 2.0).max(0.0),
+    }
+}
+
+/// PUNTEROLA: the same pixels that [`adjust_clip_mask`] lets through.
+fn fill_region(
+    pixels: &mut tiny_skia::PixmapMut<'_>,
+    region: Rectangle,
+    color: Color,
+) {
+    let Some(rect) = tiny_skia::Rect::from_xywh(
+        region.x,
+        region.y,
+        region.width,
+        region.height,
+    ) else {
+        return;
+    };
+
+    pixels.fill_path(
+        &tiny_skia::PathBuilder::from_rect(rect),
+        &tiny_skia::Paint {
+            shader: tiny_skia::Shader::SolidColor(into_color(color)),
+            anti_alias: false,
+            ..tiny_skia::Paint::default()
+        },
+        tiny_skia::FillRule::EvenOdd,
+        tiny_skia::Transform::identity(),
+        None,
+    );
+}
+
 fn into_transform(transformation: Transformation) -> tiny_skia::Transform {
     let translation = transformation.translation();
 
@@ -857,4 +933,183 @@ pub fn adjust_clip_mask(clip_mask: &mut tiny_skia::Mask, bounds: Rectangle) {
         false,
         tiny_skia::Transform::default(),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::{Border, Point, Shadow};
+
+    const SCALES: [f32; 8] = [0.25, 0.4, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+    const SIZE: Size = Size::new(240.0, 160.0);
+
+    /// The same numbers in every run.
+    struct Dice(u64);
+
+    impl Dice {
+        fn roll(&mut self, from: f32, to: f32) -> f32 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+
+            from + (to - from) * ((self.0 >> 40) as f32 / (1u64 << 24) as f32)
+        }
+
+        fn pick<T: Copy>(&mut self, options: &[T]) -> T {
+            let last = options.len() - 1;
+
+            options[(self.roll(0.0, options.len() as f32) as usize).min(last)]
+        }
+
+        fn color(&mut self) -> Color {
+            Color::from_rgba(
+                self.roll(0.0, 1.0),
+                self.roll(0.0, 1.0),
+                self.roll(0.0, 1.0),
+                self.pick(&[1.0, 1.0, 0.6, 0.2]),
+            )
+        }
+
+        fn quad(&mut self) -> Quad {
+            Quad {
+                bounds: Rectangle::new(
+                    Point::new(self.roll(-20.0, 60.0), self.roll(-20.0, 40.0)),
+                    Size::new(self.roll(20.0, 260.0), self.roll(20.0, 180.0)),
+                ),
+                border: Border {
+                    color: self.color(),
+                    width: self.pick(&[0.0, 1.0, 2.5, 6.0]),
+                    radius: self.pick(&[0.0, 4.0, 12.0, 40.0]).into(),
+                },
+                shadow: Shadow::default(),
+                snap: false,
+            }
+        }
+
+        fn region(&mut self) -> Rectangle {
+            Rectangle::new(
+                Point::new(self.roll(0.0, 200.0), self.roll(0.0, 130.0)),
+                Size::new(self.roll(2.0, 40.0), self.roll(2.0, 30.0)),
+            )
+        }
+    }
+
+    fn canvas(scale: f32) -> (tiny_skia::Pixmap, tiny_skia::Mask) {
+        let (width, height) =
+            ((SIZE.width * scale) as u32, (SIZE.height * scale) as u32);
+        let mut pixels = tiny_skia::Pixmap::new(width, height).unwrap();
+        pixels.fill(tiny_skia::Color::from_rgba8(30, 60, 90, 255));
+
+        (pixels, tiny_skia::Mask::new(width, height).unwrap())
+    }
+
+    #[test]
+    fn the_short_way_gives_the_same_pixels() {
+        let mut dice = Dice(0x5EED);
+        let mut engine = Engine::new();
+        let mut short = 0;
+
+        for round in 0..2400 {
+            let scale = SCALES[round % SCALES.len()];
+            let transformation = Transformation::scale(scale);
+            let (mut new, mut mask) = canvas(scale);
+            let mut original = new.clone();
+            let region = dice.region() * transformation;
+            adjust_clip_mask(&mut mask, region);
+
+            for _ in 0..3 {
+                let quad = dice.quad();
+                let background = Background::Color(dice.color());
+                let interior = plain_interior(&quad, transformation);
+                short += usize::from(region.is_within(&interior));
+
+                engine.draw_quad(
+                    &quad,
+                    &background,
+                    transformation,
+                    &mut new.as_mut(),
+                    &mut mask,
+                    region,
+                );
+
+                if region.intersects(&(quad.bounds * transformation)) {
+                    Engine::draw_whole_quad(
+                        &quad,
+                        &background,
+                        transformation,
+                        &mut original.as_mut(),
+                        &mut mask,
+                        region,
+                    );
+                }
+
+                assert!(
+                    new.data() == original.data(),
+                    "round {round}, scale {scale}, {region:?}, {quad:?}"
+                );
+            }
+        }
+
+        assert!(short > 1000, "only {short} quads took the short way");
+    }
+
+    #[test]
+    fn the_plain_interior_has_a_single_colour() {
+        let mut dice = Dice(0xC0105);
+
+        for round in 0..400 {
+            let scale = SCALES[round % SCALES.len()];
+            let transformation = Transformation::scale(scale);
+            let (mut pixels, mut mask) = canvas(scale);
+            let (width, height) = (pixels.width(), pixels.height());
+            let quad = dice.quad();
+            let whole =
+                Rectangle::with_size(Size::new(width as f32, height as f32));
+            adjust_clip_mask(&mut mask, whole);
+
+            Engine::draw_whole_quad(
+                &quad,
+                &Background::Color(Color::WHITE),
+                transformation,
+                &mut pixels.as_mut(),
+                &mut mask,
+                whole,
+            );
+
+            let interior = plain_interior(&quad, transformation);
+
+            for (x, y) in (0..height)
+                .flat_map(|y| (0..width).map(move |x| (x, y)))
+                .filter(|(x, y)| {
+                    // The pixels that the mask lets through, by their centre.
+                    interior
+                        .contains(Point::new(*x as f32 + 0.5, *y as f32 + 0.5))
+                })
+            {
+                let pixel = pixels.pixel(x, y).unwrap();
+                assert_eq!(
+                    (pixel.red(), pixel.green(), pixel.blue()),
+                    (255, 255, 255),
+                    "round {round}, scale {scale}, {x} {y}, {quad:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_small_quad_has_no_interior() {
+        let quad = Quad {
+            bounds: Rectangle::with_size(Size::new(20.0, 20.0)),
+            border: Border {
+                radius: 10.0.into(),
+                ..Border::default()
+            },
+            ..Quad::default()
+        };
+
+        for scale in SCALES {
+            let interior = plain_interior(&quad, Transformation::scale(scale));
+            assert_eq!((interior.width, interior.height), (0.0, 0.0));
+        }
+    }
 }

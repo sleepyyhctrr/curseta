@@ -3,7 +3,7 @@
 use cursor_core::system::PointerSystem;
 #[cfg(not(windows))]
 use cursor_ui::Why;
-use cursor_ui::{App, Lang, Outfit, Reach, art, view};
+use cursor_ui::{App, Gallery, Lang, Outfit, Reach, art, view};
 use iced::Size;
 
 /// The desktop, where changes are visible, and the optional theme installer.
@@ -62,6 +62,11 @@ fn rehearsal(why: Why) -> Desktop {
 }
 
 fn start() -> Result<App, String> {
+    // Before anything else: its pictures are read while the rest opens.
+    let gallery: Gallery = std::env::current_exe()
+        .map(|exe| cursor_core::collection::Collection::of_the_program(&exe))
+        .unwrap_or_default()
+        .into();
     let home = if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA")
     } else {
@@ -84,13 +89,14 @@ fn start() -> Result<App, String> {
         Some((outfit, theme_setting)) => app.with_theme_setting(theme_setting).dressed_by(outfit),
         None => app,
     };
-    let collection = std::env::current_exe()
-        .map(|exe| cursor_core::collection::Collection::of_the_program(&exe))
-        .unwrap_or_default();
-    Ok(app.with_collection(collection))
+    Ok(app.with_collection(gallery))
 }
 
 fn main() -> std::process::ExitCode {
+    // Looking at every font of the computer takes a while, and it can be done while the packs are read.
+    std::thread::spawn(|| {
+        iced::advanced::graphics::text::font_system();
+    });
     let app = match start() {
         Ok(app) => std::cell::RefCell::new(Some(app)),
         Err(problem) => {
@@ -103,9 +109,12 @@ fn main() -> std::process::ExitCode {
         }
     };
     let boot = move || {
-        app.take()
+        let mut app = app
+            .take()
             .or_else(|| start().ok())
-            .unwrap_or_else(|| std::process::exit(1))
+            .unwrap_or_else(|| std::process::exit(1));
+        let begun = app.begin();
+        (app, begun)
     };
     let mut program = iced::application(boot, App::update, view)
         .title("Punterola")

@@ -532,18 +532,23 @@ impl Installed {
         crate::read(&files::read_limited(&path, crate::limits::FILE as u64).ok()?).ok()
     }
 
+    /// The first moment of one of its pointers. The rest are checked too, one by one and without keeping them.
+    pub fn first_moment(&self, role: Role) -> Option<crate::Pointer> {
+        let path = self.file(self.files.get(&role)?).ok()?;
+        crate::read_first(&files::read_limited(&path, crate::limits::FILE as u64).ok()?).ok()
+    }
+
     /// Reads its pointers again, to show them.
     pub fn pointers(&self) -> Result<BTreeMap<Role, crate::Pointer>> {
-        self.files
-            .iter()
-            .map(|(role, name)| {
-                let path = self.file(name)?;
-                Ok((
-                    *role,
-                    crate::read(&files::read_limited(&path, crate::limits::FILE as u64)?)?,
-                ))
-            })
-            .collect()
+        let files: Vec<_> = self.files.iter().collect();
+        crate::together::try_together(&files, |(role, name)| {
+            let path = self.file(name)?;
+            Ok((
+                **role,
+                crate::read(&files::read_limited(&path, crate::limits::FILE as u64)?)?,
+            ))
+        })
+        .map(|pointers| pointers.into_iter().collect())
     }
 
     /// What Windows has to have for this pack. A role that the pack does not bring gets the one of Windows, so that two packs

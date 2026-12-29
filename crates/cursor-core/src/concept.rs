@@ -39,6 +39,16 @@ impl Concept {
     }
 
     pub fn draw(&self, sides: &[u32]) -> Result<Pointer> {
+        let moves = matches!(self.role, Role::Wait | Role::AppStarting);
+        self.moments(sides, if moves { 24 } else { 1 })
+    }
+
+    /// Only its first moment, for where it stays still.
+    pub fn draw_still(&self, sides: &[u32]) -> Result<Pointer> {
+        self.moments(sides, 1)
+    }
+
+    fn moments(&self, sides: &[u32], count: u32) -> Result<Pointer> {
         let numbers = [
             self.border_width,
             self.shadow,
@@ -57,11 +67,6 @@ impl Concept {
             colour(&self.border),
         ) else {
             return Err(Error::Preset("colours are written as #RRGGBB"));
-        };
-        let count: u32 = if matches!(self.role, Role::Wait | Role::AppStarting) {
-            24
-        } else {
-            1
         };
         let mut frames = Vec::new();
         for n in 0..count {

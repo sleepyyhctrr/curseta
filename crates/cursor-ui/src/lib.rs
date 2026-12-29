@@ -17,7 +17,8 @@ use cursor_core::concept::Concept;
 use cursor_core::history::{Change, History, HistoryReport, Phase};
 use cursor_core::library::{Installed, Library, PackDetails, PreparedPack};
 use cursor_core::system::{PointerSystem, State, Value};
-use cursor_core::{Pack, Result, Role, write};
+use cursor_core::{Pack, Result, Role, together, write};
+use iced::futures::channel::oneshot::{self, Receiver};
 use iced::widget::image::Handle;
 use iced::{Point, Subscription, Task, Theme, event, keyboard, window};
 use serde::{Deserialize, Serialize};
@@ -76,6 +77,53 @@ pub struct PreparedPreview {
 pub struct PreparedWear {
     pack: PreparedPack,
     faces: Vec<Handle>,
+}
+
+/// The pictures of the gallery, made while the application opens.
+#[derive(Debug, Default)]
+pub struct PreparedPictures(Vec<(String, art::Faces)>);
+
+/// The packs that come with the program. Their pictures begin to be read as soon as it is made.
+pub struct Gallery {
+    collection: Collection,
+    families: Vec<Family>,
+    pictures: Receiver<PreparedPictures>,
+}
+
+impl From<Collection> for Gallery {
+    fn from(collection: Collection) -> Self {
+        let mut families: Vec<Family> = Vec::new();
+        for (i, pack) in collection.packs().iter().enumerate() {
+            if let Some(family) = families.iter_mut().find(|f| f.name == pack.family) {
+                family.variants.push(i);
+            } else {
+                families.push(Family {
+                    name: pack.family.clone(),
+                    style: pack.style,
+                    variants: vec![i],
+                    chosen: 0,
+                });
+            }
+        }
+        // Only the first variant of each family; the others are read on demand.
+        let first: Vec<Included> = families
+            .iter()
+            .map(|family| collection.packs()[family.variants[0]].clone())
+            .collect();
+        let packs = collection.clone();
+        let pictures = aside(move || {
+            let faces = together(&first, |pack| {
+                let faces = art::decode_faces(&packs.picture(pack).ok()?)?;
+                Some((pack.id.clone(), faces))
+            });
+            PreparedPictures(faces.into_iter().flatten().collect())
+        });
+        Self {
+            collection,
+            families,
+            pictures,
+        }
+    }
 }
 
 /// Messages are cloned, and this can only be taken once.
@@ -169,6 +217,7 @@ pub enum Message {
     GalleryReady(u64, Prepared<PreparedWear>),
     GalleryPreview(usize),
     GalleryPreviewReady(u64, Prepared<PreparedPreview>),
+    GalleryPictures(Arc<PreparedPictures>),
     /// Included packs that were found in the library, by their identifier and folder.
     Recognised(Vec<(String, PathBuf)>),
     /// What is looked for in the catalogue.
@@ -329,6 +378,7 @@ pub struct App {
     collection: Collection,
     pub(crate) families: Vec<Family>,
     pub(crate) gallery_pictures: BTreeMap<String, art::Faces>,
+    coming: Option<Receiver<PreparedPictures>>,
     pub(crate) gallery_wanted: String,
     pub(crate) gallery_style: Option<Style>,
     pub(crate) from_gallery: bool,
@@ -432,6 +482,7 @@ impl App {
             collection: Collection::default(),
             families: Vec::new(),
             gallery_pictures: BTreeMap::new(),
+            coming: None,
             gallery_wanted: String::new(),
             gallery_style: None,
             from_gallery: false,
@@ -483,24 +534,13 @@ impl App {
     }
 
     /// Adds the packs that come with the program. Without any, the application starts in the library as before.
-    pub fn with_collection(mut self, collection: Collection) -> Self {
-        let mut families: Vec<Family> = Vec::new();
-        for (i, pack) in collection.packs().iter().enumerate() {
-            if let Some(family) = families.iter_mut().find(|f| f.name == pack.family) {
-                family.variants.push(i);
-            } else {
-                families.push(Family {
-                    name: pack.family.clone(),
-                    style: pack.style,
-                    variants: vec![i],
-                    chosen: 0,
-                });
-            }
-        }
-        self.collection = collection;
+    pub fn with_collection(mut self, gallery: impl Into<Gallery>) -> Self {
+        let gallery = gallery.into();
+        self.collection = gallery.collection;
         self.recognise_included();
-        self.families = families;
+        self.families = gallery.families;
         self.gallery_pictures.clear();
+        self.coming = Some(gallery.pictures);
         if !self.families.is_empty() {
             // Pre-select the variant that is already in use, if any.
             for family in &mut self.families {
@@ -513,18 +553,43 @@ impl App {
                     family.chosen = pos;
                 }
             }
-            // Decode only the visible variant of each family; other variants decode on demand.
-            let visible: Vec<usize> = self
-                .families
-                .iter()
-                .filter_map(|f| f.variants.get(f.chosen).copied())
-                .collect();
-            for idx in visible {
-                self.ensure_gallery_picture(idx);
-            }
             self.page = Page::Gallery;
         }
         self
+    }
+
+    /// Hangs the pictures of the gallery. They are nearly always ready by now, and the window opens with them. Otherwise
+    /// it opens with their room, and they come all at once.
+    pub fn begin(&mut self) -> Task<Message> {
+        let Some(mut coming) = self.coming.take() else {
+            return Task::none();
+        };
+        match coming.try_recv() {
+            Ok(None) => Task::perform(coming, |pictures| {
+                Message::GalleryPictures(Arc::new(pictures.unwrap_or_default()))
+            }),
+            ready => {
+                self.hang(&ready.ok().flatten().unwrap_or_default());
+                Task::none()
+            }
+        }
+    }
+
+    fn hang(&mut self, pictures: &PreparedPictures) {
+        for (id, faces) in &pictures.0 {
+            self.gallery_pictures
+                .entry(id.clone())
+                .or_insert_with(|| faces.clone());
+        }
+        // The pack in use may be another variant, and the other thread may not have worked.
+        let visible: Vec<usize> = self
+            .families
+            .iter()
+            .filter_map(|f| f.variants.get(f.chosen).copied())
+            .collect();
+        for index in visible {
+            self.ensure_gallery_picture(index);
+        }
     }
 
     /// Finds the included packs that are already in the library by what was noted the last time. The others are compared
@@ -588,22 +653,22 @@ impl App {
             self.root.clone(),
             self.recognised.clone(),
         );
-        Some(Task::perform(
-            async move {
-                let found: Vec<(Included, PathBuf)> = wanted
-                    .into_iter()
-                    .filter_map(|(inc, alike)| {
-                        let folder = same_contents(&collection.pack(&inc).ok()?, &alike)?;
-                        Some((inc, folder))
-                    })
-                    .collect();
-                for (inc, folder) in &found {
-                    note(&root, &path, inc, Some(folder));
-                }
-                found.into_iter().map(|(inc, f)| (inc.id, f)).collect()
-            },
-            Message::Recognised,
-        ))
+        let found = aside(move || -> Vec<(String, PathBuf)> {
+            let found: Vec<(Included, PathBuf)> = wanted
+                .into_iter()
+                .filter_map(|(inc, alike)| {
+                    let folder = same_contents(&collection.pack(&inc).ok()?, &alike)?;
+                    Some((inc, folder))
+                })
+                .collect();
+            for (inc, folder) in &found {
+                note(&root, &path, inc, Some(folder));
+            }
+            found.into_iter().map(|(inc, f)| (inc.id, f)).collect()
+        });
+        Some(Task::perform(found, |found| {
+            Message::Recognised(found.unwrap_or_default())
+        }))
     }
 
     fn recognised(&mut self, found: Vec<(String, PathBuf)>) {
@@ -700,7 +765,7 @@ impl App {
                     border: "#1D1A27".into(),
                     ..Concept::sample(role)
                 };
-                Some((role, picture::still(&concept.draw(&[96]).ok()?, 96)?))
+                Some((role, picture::still(&concept.draw_still(&[96]).ok()?, 96)?))
             })
             .collect();
     }
@@ -808,28 +873,38 @@ impl App {
                     .zip(std::mem::take(&mut self.faces))
                     .map(|(pack, faces)| (pack.folder.clone(), (pack, faces)))
                     .collect();
-                self.faces = self
+                let kept: Vec<Option<Vec<Handle>>> = self
                     .packs
                     .iter()
                     .map(|pack| {
                         if prepared
                             .as_ref()
                             .is_some_and(|(path, _)| *path == pack.folder)
-                            && let Some((_, faces)) = prepared.take()
                         {
-                            return faces;
+                            return prepared.take().map(|(_, faces)| faces);
                         }
-                        if let Some((old, faces)) = old_faces.remove(&pack.folder)
-                            && old.files == pack.files
-                        {
-                            return faces;
-                        }
-                        [Role::Arrow, Role::Hand, Role::Wait, Role::IBeam]
-                            .into_iter()
-                            .filter_map(|role| pack.pointer(role))
-                            .filter_map(|p| picture::still(&p, 64))
-                            .collect()
+                        let (old, faces) = old_faces.remove(&pack.folder)?;
+                        (old.files == pack.files).then_some(faces)
                     })
+                    .collect();
+                let new: Vec<&Installed> = self
+                    .packs
+                    .iter()
+                    .zip(&kept)
+                    .filter(|(_, faces)| faces.is_none())
+                    .map(|(pack, _)| pack)
+                    .collect();
+                let mut new = together(&new, |pack| -> Vec<Handle> {
+                    [Role::Arrow, Role::Hand, Role::Wait, Role::IBeam]
+                        .into_iter()
+                        .filter_map(|role| pack.first_moment(role))
+                        .filter_map(|p| picture::still(&p, 64))
+                        .collect()
+                })
+                .into_iter();
+                self.faces = kept
+                    .into_iter()
+                    .map(|faces| faces.or_else(|| new.next()).unwrap_or_default())
                     .collect();
             }
             Err(e) => self.fail(&e),
@@ -876,7 +951,7 @@ impl App {
             .map(|p| p.folder.clone());
         self.worn_arrow = self
             .worn_pack()
-            .and_then(|pack| pack.pointer(Role::Arrow))
+            .and_then(|pack| pack.first_moment(Role::Arrow))
             .and_then(|pointer| picture::still(&pointer, 24));
         // The list is by name, so the chosen one may have moved.
         self.selected = chosen.and_then(|f| self.packs.iter().position(|p| p.folder == f));
@@ -962,6 +1037,10 @@ impl App {
     pub fn update(&mut self, message: Message) -> Task<Message> {
         // What only moves a picture is drawn alone. Anything else may change words, and they need a clean window.
         self.fresh ^= !matches!(message, Message::Moved(_) | Message::Over(..));
+        if let Message::GalleryPictures(pictures) = &message {
+            self.hang(pictures);
+            return Task::none();
+        }
         let previous = self.page;
         let task = self.act(message);
         if self.page != previous {
@@ -1356,6 +1435,8 @@ impl App {
             Message::GalleryReady(request, result) => self.finish_wearing(request, result),
             Message::GalleryPreview(family_idx) => return self.preview_included(family_idx),
             Message::GalleryPreviewReady(request, result) => self.finish_preview(request, result),
+            // See `update`: nothing else changes with them.
+            Message::GalleryPictures(_) => {}
             Message::Recognised(found) => self.recognised(found),
             Message::Wanted(words) => self.wanted = words,
             Message::Style(style) => self.style = style,
@@ -1689,7 +1770,9 @@ impl App {
                         .pointers
                         .into_iter()
                         .map(|(role, pointer)| {
-                            (role, Picture::new(pointer, side, backdrop, hotspot))
+                            let picture = Picture::new(pointer, side, backdrop, hotspot);
+                            picture.prepare();
+                            (role, picture)
                         })
                         .collect();
                     Ok(Arc::new(Mutex::new(Some(PreparedPreview {
@@ -1785,12 +1868,11 @@ impl App {
         self.role = role;
         self.alike.clear();
         if let Some(role) = role {
-            let pictures = self
-                .packs
-                .iter()
-                .enumerate()
-                .filter_map(|(i, p)| Some(((i, role), picture::still(&p.pointer(role)?, 48)?)));
-            self.alike = pictures.collect();
+            let pictures = together(&self.packs, |p| picture::still(&p.first_moment(role)?, 48));
+            self.alike = (0..)
+                .zip(pictures)
+                .filter_map(|(i, picture)| Some(((i, role), picture?)))
+                .collect();
         }
     }
 
@@ -2215,6 +2297,14 @@ pub fn press(key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Option<Mess
         },
         _ => None,
     }
+}
+
+/// Does something long on a thread of its own, which begins now. Iced has a single one for every task, and there the packs
+/// that are asked for would wait. Without room for a thread, there is no answer.
+fn aside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
+    let (say, answer) = oneshot::channel();
+    let _ = std::thread::Builder::new().spawn(move || say.send(work()));
+    answer
 }
 
 fn bring(path: &Path, library: &Path) -> Result<Vec<PathBuf>> {
