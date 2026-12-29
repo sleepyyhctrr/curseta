@@ -20,9 +20,10 @@ pub(crate) fn unpack_with(data: &[u8], budget: &mut ImportBudget) -> Result<File
         [b'B', b'Z', b'h', ..] => all(bzip2::read::BzDecoder::new(data), budget)?,
         [0xFD, b'7', b'z', b'X', b'Z', ..] => {
             // A streaming decoder bounds its dictionary as well as the bytes it produces.
-            let stream = xz2::stream::Stream::new_stream_decoder(96 * 1024 * 1024, 0)
-                .map_err(|error| Error::Pack(error.to_string()))?;
-            all(xz2::read::XzDecoder::new_stream(data, stream), budget)?
+            all(
+                lzma_rust2::XzReader::new_mem_limit(data, true, 96 * 1024),
+                budget,
+            )?
         }
         _ if data.get(257..262) == Some(b"ustar") => return untar(data, budget),
         _ => return Err(Error::Pack("it is not a .zip or a .tar".into())),
@@ -275,7 +276,8 @@ mod tests {
         gz.write_all(&plain).unwrap();
         let mut bz = bzip2::write::BzEncoder::new(Vec::new(), bzip2::Compression::fast());
         bz.write_all(&plain).unwrap();
-        let mut xz = xz2::write::XzEncoder::new(Vec::new(), 1);
+        let mut xz =
+            lzma_rust2::XzWriter::new(Vec::new(), lzma_rust2::XzOptions::with_preset(1)).unwrap();
         xz.write_all(&plain).unwrap();
         for packed in [
             plain,
@@ -293,7 +295,8 @@ mod tests {
 
     #[test]
     fn xz_expansion_uses_the_remaining_import_budget() {
-        let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 1);
+        let mut encoder =
+            lzma_rust2::XzWriter::new(Vec::new(), lzma_rust2::XzOptions::with_preset(1)).unwrap();
         encoder.write_all(&[0; 4096]).unwrap();
         let data = encoder.finish().unwrap();
         let mut budget = ImportBudget::default();
