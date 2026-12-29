@@ -1,7 +1,19 @@
 [
-  { "role": "Arrow", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [5, 3] },
-  { "role": "Hand", "fill": ["#F6F6F8", "#C9D6D6"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [11, 3] },
-  { "role": "IBeam", "fill": ["#F6F6F8", "#C9D6D6"], "border": "#071013", "border_width": 1.2, "shadow": 0.25, "hotspot": [16, 16] },
-  { "role": "Wait", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.2, "shadow": 0.25, "hotspot": [16, 16] },
-  { "role": "SizeAll", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.2, "shadow": 0.25, "hotspot": [16, 16] }
+  {"role": "Arrow", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [5, 3]},
+  {"role": "Help", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [3, 3]},
+  {"role": "AppStarting", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [3, 3]},
+  {"role": "Wait", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "Crosshair", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.2, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "IBeam", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.2, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "NWPen", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [5, 27]},
+  {"role": "No", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "SizeNS", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "SizeWE", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "SizeNWSE", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "SizeNESW", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "SizeAll", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 16]},
+  {"role": "UpArrow", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [16, 3.5]},
+  {"role": "Hand", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [11, 3]},
+  {"role": "Pin", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [3, 3]},
+  {"role": "Person", "fill": ["#8AF5E6", "#12A594"], "border": "#071013", "border_width": 1.5, "shadow": 0.35, "hotspot": [3, 3]}
 ]

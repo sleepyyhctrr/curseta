@@ -22,7 +22,10 @@ impl Concept {
     pub fn sample(role: Role) -> Self {
         let hotspot = match role {
             Role::Arrow => (5.0, 3.0),
+            Role::Help | Role::AppStarting | Role::Pin | Role::Person => (3.0, 3.0),
             Role::Hand => (11.0, 3.0),
+            Role::NWPen => (5.0, 27.0),
+            Role::UpArrow => (16.0, 3.5),
             _ => (16.0, 16.0),
         };
         Self {
@@ -55,7 +58,11 @@ impl Concept {
         ) else {
             return Err(Error::Preset("colours are written as #RRGGBB"));
         };
-        let count: u32 = if self.role == Role::Wait { 24 } else { 1 };
+        let count: u32 = if matches!(self.role, Role::Wait | Role::AppStarting) {
+            24
+        } else {
+            1
+        };
         let mut frames = Vec::new();
         for n in 0..count {
             let turn = n as f32 / count as f32;
@@ -154,47 +161,21 @@ fn shape(role: Role, x: f32, y: f32, turn: f32) -> f32 {
         let (dx, dy) = ((x - cx).abs() - w + r, (y - cy).abs() - h + r);
         dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r
     };
-    match role {
-        Role::Hand => [
-            // The index finger is the first one, with the other three beside it and the thumb below.
-            bar(11.0, 11.5, 2.1, 9.0, 2.1),
-            bar(15.1, 16.0, 1.9, 4.6, 1.9),
-            bar(18.7, 16.6, 1.8, 4.2, 1.8),
-            bar(22.1, 17.6, 1.7, 3.8, 1.7),
-            bar(16.35, 21.8, 7.45, 6.2, 3.4),
-            bar(7.4, 19.6, 1.7, 3.2, 1.7),
-            bar(9.0, 21.6, 2.4, 2.0, 1.6),
-        ]
-        .into_iter()
-        .fold(f32::MAX, f32::min),
-        Role::IBeam => bar(16.0, 16.0, 1.1, 10.0, 0.5)
-            .min(bar(16.0, 6.0, 4.0, 1.1, 0.5))
-            .min(bar(16.0, 26.0, 4.0, 1.1, 0.5)),
-        Role::Wait => {
-            // Three quarters of a ring that goes round.
-            let angle = turn * std::f32::consts::TAU;
-            let (dx, dy) = (x - 16.0, y - 16.0);
-            let (rx, ry) = (
-                dx * angle.cos() + dy * angle.sin(),
-                dy * angle.cos() - dx * angle.sin(),
-            );
-            let ring = (dx.hypot(dy) - 9.0).abs() - 2.2;
-            ring.max(rx.min(ry))
-        }
-        Role::SizeAll => {
-            let tip = |a: [(f32, f32); 3]| polygon(&a, x, y);
-            [
-                bar(16.0, 16.0, 9.0, 1.2, 0.3),
-                bar(16.0, 16.0, 1.2, 9.0, 0.3),
-                tip([(16.0, 3.0), (20.5, 8.5), (11.5, 8.5)]),
-                tip([(16.0, 29.0), (11.5, 23.5), (20.5, 23.5)]),
-                tip([(3.0, 16.0), (8.5, 11.5), (8.5, 20.5)]),
-                tip([(29.0, 16.0), (23.5, 20.5), (23.5, 11.5)]),
-            ]
-            .into_iter()
-            .fold(f32::MAX, f32::min)
-        }
-        _ => polygon(
+    let all = |parts: &[f32]| parts.iter().copied().fold(f32::MAX, f32::min);
+    let ball = |cx: f32, cy: f32, r: f32| (x - cx).hypot(y - cy) - r;
+    let stroke = |ax: f32, ay: f32, bx: f32, by: f32, w: f32| segment((ax, ay), (bx, by), x, y) - w;
+    // Three quarters of a ring that goes round.
+    let ring = |cx: f32, cy: f32, r: f32, w: f32| {
+        let angle = turn * std::f32::consts::TAU;
+        let (dx, dy) = (x - cx, y - cy);
+        let (rx, ry) = (
+            dx * angle.cos() + dy * angle.sin(),
+            dy * angle.cos() - dx * angle.sin(),
+        );
+        ((dx.hypot(dy) - r).abs() - w).max(rx.min(ry))
+    };
+    let arrow = |x: f32, y: f32| {
+        polygon(
             &[
                 (5.0, 3.0),
                 (5.0, 25.0),
@@ -206,17 +187,118 @@ fn shape(role: Role, x: f32, y: f32, turn: f32) -> f32 {
             ],
             x,
             y,
+        )
+    };
+    // The arrow with company is smaller, to leave room.
+    let small = || arrow((x - 3.0) / 0.7 + 5.0, (y - 3.0) / 0.7 + 3.0) * 0.7;
+    // Two tips joined by a bar, turned by a cosine and a sine.
+    let double = |c: f32, s: f32| {
+        let (dx, dy) = (x - 16.0, y - 16.0);
+        let (px, py) = (dx * c + dy * s + 16.0, dy * c - dx * s + 16.0);
+        let bar = segment((16.0, 9.0), (16.0, 23.0), px, py) - 1.3;
+        all(&[
+            bar,
+            polygon(&[(16.0, 4.0), (21.0, 10.0), (11.0, 10.0)], px, py),
+            polygon(&[(16.0, 28.0), (11.0, 22.0), (21.0, 22.0)], px, py),
+        ])
+    };
+    let half = std::f32::consts::FRAC_1_SQRT_2;
+    match role {
+        Role::Arrow => arrow(x, y),
+        Role::Help => {
+            let hook = (ball(23.5, 17.0, 3.6).abs() - 1.4).max((23.5 - x).min(y - 17.0));
+            all(&[
+                small(),
+                hook,
+                stroke(23.5, 20.6, 23.5, 22.6, 1.4),
+                ball(23.5, 27.2, 1.7),
+            ])
+        }
+        Role::AppStarting => small().min(ring(22.6, 22.5, 4.6, 1.5)),
+        Role::Pin => {
+            let drop = ball(23.5, 19.0, 4.4).min(polygon(
+                &[(19.4, 20.6), (27.6, 20.6), (23.5, 29.0)],
+                x,
+                y,
+            ));
+            small().min(drop.max(-ball(23.5, 19.0, 1.6)))
+        }
+        Role::Person => all(&[
+            small(),
+            ball(23.5, 17.0, 3.1),
+            bar(23.5, 26.0, 5.0, 3.4, 3.0),
+        ]),
+        Role::Hand => all(&[
+            // The index finger is the first one, with the other three beside it and the thumb below.
+            bar(11.0, 11.5, 2.1, 9.0, 2.1),
+            bar(15.1, 16.0, 1.9, 4.6, 1.9),
+            bar(18.7, 16.6, 1.8, 4.2, 1.8),
+            bar(22.1, 17.6, 1.7, 3.8, 1.7),
+            bar(16.35, 21.8, 7.45, 6.2, 3.4),
+            bar(7.4, 19.6, 1.7, 3.2, 1.7),
+            bar(9.0, 21.6, 2.4, 2.0, 1.6),
+        ]),
+        Role::IBeam => all(&[
+            bar(16.0, 16.0, 1.1, 10.0, 0.5),
+            bar(16.0, 6.0, 4.0, 1.1, 0.5),
+            bar(16.0, 26.0, 4.0, 1.1, 0.5),
+        ]),
+        Role::Wait => ring(16.0, 16.0, 9.0, 2.2),
+        Role::Crosshair => bar(16.0, 16.0, 11.0, 1.0, 0.4).min(bar(16.0, 16.0, 1.0, 11.0, 0.4)),
+        Role::NWPen => {
+            polygon(
+                &[
+                    (5.0, 27.0),
+                    (7.2, 19.6),
+                    (21.4, 5.4),
+                    (26.6, 10.6),
+                    (12.4, 24.8),
+                ],
+                x,
+                y,
+            ) - 0.4
+        }
+        Role::No => (ball(16.0, 16.0, 9.6).abs() - 1.9).min(stroke(9.6, 9.6, 22.4, 22.4, 1.7)),
+        Role::SizeNS => double(1.0, 0.0),
+        Role::SizeWE => double(0.0, 1.0),
+        Role::SizeNWSE => double(half, -half),
+        Role::SizeNESW => double(half, half),
+        Role::SizeAll => all(&[
+            bar(16.0, 16.0, 9.0, 1.2, 0.3),
+            bar(16.0, 16.0, 1.2, 9.0, 0.3),
+            polygon(&[(16.0, 3.0), (20.5, 8.5), (11.5, 8.5)], x, y),
+            polygon(&[(16.0, 29.0), (11.5, 23.5), (20.5, 23.5)], x, y),
+            polygon(&[(3.0, 16.0), (8.5, 11.5), (8.5, 20.5)], x, y),
+            polygon(&[(29.0, 16.0), (23.5, 20.5), (23.5, 11.5)], x, y),
+        ]),
+        Role::UpArrow => polygon(
+            &[
+                (16.0, 3.5),
+                (24.0, 13.0),
+                (18.6, 13.0),
+                (18.6, 28.0),
+                (13.4, 28.0),
+                (13.4, 13.0),
+                (8.0, 13.0),
+            ],
+            x,
+            y,
         ),
     }
+}
+
+/// How far a point is from a line between two others.
+fn segment((ax, ay): (f32, f32), (bx, by): (f32, f32), x: f32, y: f32) -> f32 {
+    let (ex, ey, wx, wy) = (bx - ax, by - ay, x - ax, y - ay);
+    let t = ((wx * ex + wy * ey) / (ex * ex + ey * ey)).clamp(0.0, 1.0);
+    (wx - ex * t).hypot(wy - ey * t)
 }
 
 fn polygon(points: &[(f32, f32)], x: f32, y: f32) -> f32 {
     let (mut nearest, mut inside) = (f32::MAX, false);
     let before = points.iter().cycle().skip(points.len().saturating_sub(1));
     for (&(ax, ay), &(bx, by)) in points.iter().zip(before) {
-        let (ex, ey, wx, wy) = (bx - ax, by - ay, x - ax, y - ay);
-        let t = ((wx * ex + wy * ey) / (ex * ex + ey * ey)).clamp(0.0, 1.0);
-        nearest = nearest.min((wx - ex * t).hypot(wy - ey * t));
+        nearest = nearest.min(segment((ax, ay), (bx, by), x, y));
         if (ay > y) != (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax {
             inside = !inside;
         }
