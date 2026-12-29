@@ -32,10 +32,18 @@ pub struct Known {
     /// How the names of its variants begin.
     pub begins: Vec<String>,
     /// Something that the user should know before getting it.
-    pub note: Option<String>,
+    pub note: Option<Note>,
     /// Whether its author gives it ready for Windows. The others come as Linux themes, which Curseta also opens.
     pub windows: bool,
     pub style: Style,
+}
+
+/// A short catalogue note in both languages of the window.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Note {
+    pub es: String,
+    pub en: String,
 }
 
 pub fn all() -> Result<Vec<Known>> {
