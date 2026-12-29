@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Punterola
+GenericName=Cursor pack manager
+GenericName[es]=Gestor de packs de cursores
+Comment=Browse and apply desktop cursor packs
+Comment[es]=Explora y aplica packs de cursores de escritorio
+Exec=punterola-app
+Icon=io.github.sleepyyhctrr.punterola
+Terminal=false
+Categories=Utility;
+Keywords=cursor;pointer;theme;
+Keywords[es]=cursor;puntero;tema;

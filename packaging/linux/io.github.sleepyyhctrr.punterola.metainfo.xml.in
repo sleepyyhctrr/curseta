@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sleepyyhctrr.punterola</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Punterola</name>
+  <summary>Browse and apply desktop cursor packs</summary>
+  <summary xml:lang="es">Explora y aplica packs de cursores de escritorio</summary>
+  <description>
+    <p>Punterola lets you browse cursor packs, preview their pointers, apply a pack to your desktop and undo the change.</p>
+    <p xml:lang="es">Punterola permite explorar packs de cursores, previsualizar sus punteros, aplicar un pack al escritorio y deshacer el cambio.</p>
+  </description>
+  <launchable type="desktop-id">io.github.sleepyyhctrr.punterola.desktop</launchable>
+  <url type="homepage">https://github.com/sleepyyhctrr/punterola</url>
+  <url type="bugtracker">https://github.com/sleepyyhctrr/punterola/issues</url>
+  <releases>
+    <release version="@VERSION@" date="@DATE@" type="development"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>
