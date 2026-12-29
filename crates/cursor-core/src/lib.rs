@@ -6,6 +6,7 @@
 pub mod ani;
 pub mod archive;
 pub mod catalogue;
+pub mod collection;
 pub mod concept;
 pub mod cur;
 mod error;

@@ -7,7 +7,7 @@ use serde::Deserialize;
 use crate::Result;
 
 /// What a pack looks like, to find one by taste.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Style {
     /// Plain shapes with few details.
