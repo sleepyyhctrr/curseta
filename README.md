@@ -22,13 +22,13 @@ The pointers in these pictures are our own concepts. **Punterola does not includ
 
 ## What works
 
-- Uses the cursor theme setting of Xfce when `xfconf-query` is available.
-- Changes pointer size with undo on GNOME, Cinnamon, MATE and KDE. On Windows, Settings links to Mouse pointer & touch.
 - Opens `.zip`, `.tar.gz`, `.tar.xz`, `.tar.bz2` and folders, with `.cur`, `.ani`, `install.inf` and Linux XCursor themes.
 - Shows the 17 pointers with their animation, on dark, light or checker, and where they click.
 - Tries them inside of the window before touching anything.
 - Takes one pointer from another pack to make your own mixture, and every author keeps the credit.
-- Applies a pack on Windows, GNOME and KDE and gives back exactly what there was, with a history. Cinnamon and MATE are written but have only been tried with simulated programs.
+- Applies a pack on Windows, GNOME and KDE and gives back exactly what there was, with a history. Cinnamon, MATE and Xfce are written but have only been tried with simulated programs.
+- Changes the size of the pointer on GNOME, KDE, Cinnamon and MATE, and it can be undone. On Windows it leads to its Accessibility setting.
+- Lets you put a name, an author and a licence on what you make.
 - Lists 37 packs with their authors and licences, by style, to get them from their pages.
 - Six themes, eight accents, Spanish and English, the keyboard, and no processor at rest.
 
@@ -36,8 +36,8 @@ The pointers in these pictures are our own concepts. **Punterola does not includ
 
 - Installer, signed downloads and updates.
 - Seeing it work on more computers. On Linux it has been tried with the real programs of GNOME and KDE, but not yet on a real desktop. On Windows, not on a physical Windows 10, on several screens or with a screen reader.
-- XFCE and macOS. There, the application is only a rehearsal.
-
+- Screen readers: the library behind the window does not support them yet.
+- macOS. There, the application is only a rehearsal.
 - A real editor. *Concepts* is only an idea.
 
 ## Build
